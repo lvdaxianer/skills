@@ -23,6 +23,11 @@
 | 13 | 定时任务每次成功都固定打印开始/结束日志 | 🟡 应该 | `@Scheduled\|cron\|scheduler` 附近查无条件 `log.info.*start\|log.info.*done` |
 | 14 | 未建立 trace context 就输出业务日志 | 🔴 必须 | 业务入口到首条 `log.*` 之间查 `traceId` 生成/透传与 MDC/context 绑定 |
 | 15 | 承诺事后通过 traceId 补回未产生日志 | 🟡 应该 | `traceId` 查询/诊断说明附近查“事后补日志/回放日志” |
+| 16 | 没有每日归档定时器 | 🔴 必须 | `yyyyMMdd\.zip\|archive-cron\|归档定时器` |
+| 17 | 没有每日清理定时器或只靠人工清理 | 🔴 必须 | `retention-days\|cleanup-cron\|清理定时器` |
+| 18 | 归档失败前删除原始日志 | 🔴 必须 | `zip.*delete\|archive.*delete` 后继续核对成功校验和顺序 |
+| 19 | 清理误删活动/未归档文件 | 🔴 必须 | `rm.*\.log\|delete.*log` 后继续核对日期、路径和归档确认 |
+| 20 | 多实例并发归档或清理无锁 | 🟡 应该 | `@Scheduled\|cron\|leader\|lock` 附近查维护锁 |
 
 ---
 
@@ -289,6 +294,66 @@ traceId。下游 HTTP/RPC 请求才需要把当前 traceId 注入出站 Header�
 
 `traceId` 只能关联已经写入日志系统的事件，不能凭空生成被抑制的日志；普通成功
 执行应通过任务执行记录和 Metrics 提供结果。
+
+### 16. 没有每日归档定时器（日志目录无限增长）
+
+```text
+// ❌ 反例：只配置 info/error 文件，不配置跨日归档任务
+每天产生 info-20261124.log 和 error-20261124.log，但没有 yyyyMMdd.zip
+
+// ✅ 正例：每日定时器关闭上一日文件并生成已校验的 20261124.zip
+归档成功 → 原子提交 yyyyMMdd.zip → 允许清理任务继续
+```
+
+归档不能只依赖人工脚本。定时器必须遵守
+[`log-rotation-retention.md`](log-rotation-retention.md) 的时区、锁、幂等和失败保留规则。
+
+### 17. 没有每日清理定时器（保留配置不生效）
+
+```text
+// ❌ 反例：声明 retention-days=7，但从未有任务按配置删除超期归档
+logging.archive.retention-days=7
+
+// ✅ 正例：每日清理定时器在归档成功检查后执行
+归档成功 → 按 retention-days 选择旧包 → 校验路径/日期 → 删除合规目标
+```
+
+保留天数必须校验为 `>= 1`。清理定时器失败时保留现场并重试，不能静默跳过。
+
+### 18. 归档失败前删除原始日志（不可恢复）
+
+```text
+// ❌ 反例：先删除原始文件，再尝试创建 ZIP
+delete(infoFile);
+createZip(infoFile, errorFile);
+
+// ✅ 正例：先写临时 ZIP、校验、原子提交，最后才允许清理原始文件
+createTempZip();
+validateZip();
+atomicMoveToFinalName();
+deleteOnlyConfirmedArchivedSource();
+```
+
+ZIP 写入或校验失败时，原始日志必须保留，并输出带 stack 的 ERROR。
+
+### 19. 清理误删活动或未归档文件（数据丢失）
+
+清理任务不得按 `*.log` 或目录年龄直接删除。它必须确认目标位于归档目录边界内、
+文件名严格匹配日期格式、日期已超过保留窗口，且对应的 `yyyyMMdd.zip` 已校验成功；
+当天活动文件、临时 ZIP、无效名称和未确认归档的原始文件都必须跳过。
+
+### 20. 多实例维护任务无锁（重复归档和竞态删除）
+
+```text
+// ❌ 反例：每个实例都无条件执行同一份归档和清理
+@Scheduled(cron = "0 20 0 * * ?")
+void cleanup() { deleteExpiredArchives(); }
+
+// ✅ 正例：先获取服务级维护锁，未持锁实例安全跳过
+withMaintenanceLock("log-lifecycle", () -> archiveThenCleanup());
+```
+
+分布式锁、单实例调度或 leader 选举必须覆盖归档和清理两个阶段，且任务结束后释放锁。
 
 ---
 

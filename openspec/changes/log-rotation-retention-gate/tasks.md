@@ -8,7 +8,12 @@
   - 重点验证：文档存在且覆盖分流、日切、归档定时器、清理定时器、ZIP 命名、保留天数、失败保护和多实例锁。
   - 扩展验证：`openspec validate log-rotation-retention-gate --strict`、全量文档链接检查和日志领域审查。
   - 交付证据：参考规范文件、聚焦检查输出、OpenSpec strict 校验输出和任务审计记录。
-- [ ] 1.2 更新 `logging-boundaries/SKILL.md`、`references/decision-matrix.md`、`references/anti-patterns.md` 和 `scenarios/scheduled-job.md`，使入口、矩阵、反模式和定时任务示例一致
+- [x] 1.2 更新 `logging-boundaries/SKILL.md`、`references/decision-matrix.md`、`references/anti-patterns.md` 和 `scenarios/scheduled-job.md`，使入口、矩阵、反模式和定时任务示例一致
+  - 任务边界：只修改上述四份日志治理文档和当前任务清单，不修改归档参考规范、业务运行时代码或 OpenSpec 规格。
+  - 执行代理：主代理直接执行。回退原因：四份文档共享同一组术语和交叉引用，拆分并行写入会增加语义冲突，单写入者更易保持一致。
+  - 重点验证：四份文档都引用归档参考规范，并覆盖分流、按天归档、归档定时器、清理定时器、保留天数和失败保护。
+  - 扩展验证：链接检查、旧规则冲突检索、`openspec validate log-rotation-retention-gate --strict` 和全量文档审查。
+  - 交付证据：四份同步后的文档、关键词/链接检查输出和任务审计记录。
 
 ## 2. 验证与审查
 
