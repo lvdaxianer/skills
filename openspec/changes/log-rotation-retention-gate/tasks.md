@@ -17,5 +17,10 @@
 
 ## 2. 验证与审查
 
-- [ ] 2.1 新增文档契约测试并完成 RED/GREEN、OpenSpec 严格校验、链接/关键词一致性检查
+- [x] 2.1 新增文档契约测试并完成 RED/GREEN、OpenSpec 严格校验、链接/关键词一致性检查
+  - 任务边界：只新增 `logging-boundaries/tests/test-log-rotation-retention-contract.sh`，并修复测试暴露的日志门禁文档缺口；不修改业务运行时代码或改变已批准的行为契约。
+  - 执行代理：主代理直接执行。回退原因：测试需要集中读取同一组 Markdown 文档，单一写入者可保证断言与规范同步。
+  - 重点验证：契约测试先在缺口存在时 RED，再在补齐后 GREEN；覆盖分流、日切、ZIP、两个定时器、保留天数、失败保护、路径安全和锁。
+  - 扩展验证：OpenSpec strict、shell 语法、全量文档一致性和链接目标检查。
+  - 交付证据：可执行测试脚本、RED/GREEN 输出、修复后的文档和任务审计记录。
 - [ ] 2.2 完成计划一致性审计、`code-review-spec`、`logging-boundaries` 领域审查和任务审计，修复发现的问题
