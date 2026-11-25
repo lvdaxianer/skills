@@ -123,6 +123,20 @@ HTTP、MQ、RPC 及其派生异步调用必须传播同一个 `traceId`；每个
    - 高频（>100 QPS）→ 降级到 DEBUG 或用 Metrics
    - 低频关键 → INFO 保留
 
+## 日志文件生命周期门禁
+
+生产日志除了遵守级别、trace context 和脱敏规则，还 MUST 遵守文件生命周期门禁：
+
+- `info` 文件接收 INFO、WARN、ERROR；`error` 文件只接收 ERROR，ERROR 不得从 `info` 丢失。
+- 日志按显式时区的自然日切分，跨日后不得继续混写上一日活动文件。
+- 系统 MUST 提供每日归档定时器，将上一日已关闭的两个日志流压缩为严格命名的 `yyyyMMdd.zip`；ZIP 固定包含 `info.log` 和 `error.log`。
+- 系统 MUST 提供每日清理定时器，归档成功后按 `logging.archive.retention-days` 删除超期归档和已确认归档的旧原始日志；活动文件、未完成归档和未确认归档文件不得删除。
+- 归档必须使用临时文件、校验和原子提交，并具备幂等行为；失败时保留原始日志并输出带 stack 的 ERROR。
+- 多实例服务必须使用分布式锁、单实例调度或等价机制，避免并发归档和清理。
+
+完整配置、归档顺序、删除公式、路径安全和跨语言定时器契约见
+[`references/log-rotation-retention.md`](references/log-rotation-retention.md)。
+
 ---
 
 ## 场景细则
