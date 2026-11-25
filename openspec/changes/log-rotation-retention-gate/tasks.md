@@ -1,0 +1,16 @@
+# Tasks
+
+## 1. 建立日志归档与保留契约
+
+- [x] 1.1 新增归档参考规范，定义 INFO/ERROR 分流、自然日切分、`yyyyMMdd.zip` 包结构、归档定时器、清理定时器、保留天数和多实例安全边界
+  - 任务边界：只负责新增 `logging-boundaries/references/log-rotation-retention.md`，不修改其他治理文档或业务运行时代码。
+  - 执行代理：主代理直接执行。回退原因：本任务只有一个独立文档文件，委派无法形成安全的并行写入边界，增加合并与复核成本。
+  - 重点验证：文档存在且覆盖分流、日切、归档定时器、清理定时器、ZIP 命名、保留天数、失败保护和多实例锁。
+  - 扩展验证：`openspec validate log-rotation-retention-gate --strict`、全量文档链接检查和日志领域审查。
+  - 交付证据：参考规范文件、聚焦检查输出、OpenSpec strict 校验输出和任务审计记录。
+- [ ] 1.2 更新 `logging-boundaries/SKILL.md`、`references/decision-matrix.md`、`references/anti-patterns.md` 和 `scenarios/scheduled-job.md`，使入口、矩阵、反模式和定时任务示例一致
+
+## 2. 验证与审查
+
+- [ ] 2.1 新增文档契约测试并完成 RED/GREEN、OpenSpec 严格校验、链接/关键词一致性检查
+- [ ] 2.2 完成计划一致性审计、`code-review-spec`、`logging-boundaries` 领域审查和任务审计，修复发现的问题
