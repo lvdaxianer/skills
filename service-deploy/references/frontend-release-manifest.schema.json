@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/service-deploy/frontend-release-manifest.schema.json",
+  "title": "Nginx Frontend Release Manifest",
+  "description": "描述 html/releases/factory/<release-id> 中不可变前端静态版本的非敏感元数据。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "module",
+    "release_id",
+    "public_base_path",
+    "application_version",
+    "source_commit",
+    "build_time"
+  ],
+  "properties": {
+    "module": {
+      "const": "factory"
+    },
+    "release_id": {
+      "type": "string",
+      "pattern": "^factory-[0-9]{14}-[A-Za-z0-9][A-Za-z0-9._+~-]{0,63}-[0-9]{3}$"
+    },
+    "public_base_path": {
+      "const": "/factory/"
+    },
+    "application_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "source_commit": {
+      "type": "string",
+      "pattern": "^(manual|[0-9a-fA-F]{7,64})$"
+    },
+    "build_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "artifact_type": {
+      "const": "static-frontend"
+    },
+    "default_module": {
+      "type": "boolean",
+      "description": "只有明确为 true 时，部署侧才可配置 / 到 /factory/ 的跳转。"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*(?:^|/)\\.env(?:$|\\.))[A-Za-z0-9._~/-]+$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

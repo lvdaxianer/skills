@@ -58,6 +58,34 @@ Use this Skill whenever a service is deployed, upgraded, rolled back, restarted,
 - Storage checks MUST include free bytes, free inodes, package extraction space, runtime/log growth and rollback/retention reserve. Permission checks MUST validate resolved owner/group, mode and runtime-user read/write/execute access without auto-fixing them.
 - 权限检查 MUST report owner/group、文件模式和运行用户的读写执行结果；权限不满足时只能 dry-run，不得自动修复。
 
+## Nginx frontend module contract
+
+当请求只涉及独立 Nginx 前端时，不套用后端服务的生命周期入口，也不要求前端提供
+`start.sh`、`stop.sh` 或 `restart.sh`。前端的运行时是 Nginx，前端发布包只提供
+`deploy.sh`、`rollback.sh`、`doctor.sh` 和 `retention.sh` 等静态资源编排入口。
+
+前端根目录由现场确认，规范从 `<nginx-root>/html` 开始：
+
+```text
+<nginx-root>/html/
+├── factory -> releases/factory/<release-id>
+└── releases/factory/<release-id>/
+    ├── index.html
+    ├── assets/
+    ├── release-manifest.json
+    └── checksums.sha256
+```
+
+`html/factory` 必须是指向精确 release 的软链接；Nginx 固定使用该入口，不得指向
+具体版本目录。公网入口为 `/factory/`，`/factory` 必须跳转到 `/factory/`；只有显式
+声明 `default_module=factory` 时，根路径 `/` 才允许跳转到 `/factory/`。History 路由
+只能回退到同一 release 的 `index.html`，缺失 JS/CSS/字体/图片必须返回 `404`。
+
+发布前必须校验 manifest、checksum、资源引用、路径边界和敏感文件，执行 `nginx -t`
+后原子切换 `html/factory`。Nginx 由 systemd 管理时只执行 `systemctl reload nginx.service`；
+静态发布不得完整重启 Nginx。reload 或 HTTP 验收失败时，必须回切到记录的精确 release，
+不得猜测目录或选择第三个版本。
+
 ## Required inputs and preconditions
 
 Collect and validate before any stop or write action:
@@ -157,12 +185,15 @@ Read only the references relevant to the request, then execute these gates in or
 - [deployment-handbook.md](references/deployment-handbook.md): zero-experience quick path, one-click deployment/service operations, mode chapters, acceptance, upgrade, rollback, uninstall and handoff.
 - [deployment-preflight-matrix.md](references/deployment-preflight-matrix.md): read-only checks, pass conditions and stop actions for VM, Docker and existing Kubernetes.
 - [deployment-package-manifest.schema.json](references/deployment-package-manifest.schema.json): machine-readable package identity, supported modes, entrypoints, payloads and file checksums.
+- [frontend-nginx-standard.md](references/frontend-nginx-standard.md): independent Nginx static frontend layout, `/factory/` routing, caching, security, publish, rollback and retention.
+- [frontend-release-manifest.schema.json](references/frontend-release-manifest.schema.json): machine-readable frontend release metadata and public base-path contract.
 
 Reusable local helpers:
 
 - `scripts/current-contract-test.sh`: safe `lib`/release/service-root path contract test; it does not start a service unless explicitly asked.
 - `scripts/retention.sh`: preview by default and explicit `--apply` deletion of an exact safe set.
 - `scripts/package-contract-test.sh`: read-only package identity, entrypoint, payload, checksum, link and sensitive-file validator.
+- `scripts/frontend-nginx-contract-test.sh`: read-only fixture and real-root validator for `html/factory`, frontend release metadata, static references and sensitive files.
 
 ## Required report
 

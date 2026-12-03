@@ -122,6 +122,49 @@
 
 必须说明只支持已有集群，如何验证 context、Namespace、权限、镜像、ConfigMap/Secret、PVC/PV、StorageClass、绑定状态、服务暴露和 rollout。前端、后端、lib、conf 的覆盖目录可以为空，空目录使用镜像默认资源；数据库和 MinIO/对象存储必须有独立 PVC/PV 或外部托管证据。检测不到集群、PVC/PV 或绑定状态时必须停止，不使用 hostPath，并给出平台管理员需要提供的清单。
 
+### 独立 Nginx 前端章节
+
+本章节只适用于由 Nginx 直接提供静态文件的前端模块，不管理后端 API、数据库或后端进程。
+Nginx 部署目录由客户确认，手册从该目录的 `html/` 开始，不要求实施人员理解或修改更前面的路径：
+
+```text
+<nginx-root>/html/
+├── factory -> releases/factory/<release-id>
+└── releases/factory/<release-id>/
+    ├── index.html
+    ├── assets/
+    ├── release-manifest.json
+    └── checksums.sha256
+```
+
+前端固定通过 `/factory/` 访问，`/factory` 必须跳转到 `/factory/`。只有部署配置明确声明
+`default_module=factory` 时，根路径 `/` 才跳转到 `/factory/`；否则保持既有根路径行为。
+Nginx 固定使用 `html/factory`，History 路由回退到同一 release 的 `index.html`，缺失静态
+资源必须返回 `404`。构建产物的 base/public path 必须为 `/factory/`。
+
+目的：确认前端发布目录和活动版本是可审计的。
+
+操作：运行 `service-deploy/scripts/frontend-nginx-contract-test.sh --html-root <nginx-root>/html --release-id <release-id>`。
+
+正常现象：显示活动链接、manifest、checksum 和资源引用均通过，并且目标 release 与
+`html/factory` 的物理解析结果一致。
+
+如果不正常：立即停止，不要按“最新目录”猜版本，不要手工补文件；保留诊断输出并联系发布负责人。
+
+完成标志：契约校验通过，`nginx -t` 通过，`/factory/`、深层路由和静态资源验收通过。
+
+目的：发布或回滚静态前端。
+
+操作：使用前端包提供的 `deploy.sh` 或 `rollback.sh`；脚本必须在锁内写入新 release、原子切换
+`html/factory`，执行 `nginx -t`，并在 systemd 管理 Nginx 时执行 `systemctl reload nginx.service`。
+
+正常现象：旧 release 保留，新 release 目录不可变，HTTP 验收通过。
+
+如果不正常：回切记录的精确 release 并重新执行 `nginx -t`、reload 和完整验收；不要完整重启
+Nginx，不要选择未记录或第三个版本。
+
+完成标志：记录中包含 release ID、目标物理路径、manifest/checksum、验收结果和回滚目标。
+
 ## 6. 配置和客户目录确认
 
 手册必须用表格解释配置：用途、是否必填、示例、默认值、校验规则和安全说明。密码不写入手册、不回显、不进入日志；实施人员不应直接编辑 `.env`、YAML 或 JSON。
@@ -176,6 +219,7 @@
 - 升级：核对包版本和 SHA-256 → 执行 `<service-root>/bin/doctor.sh` → 客户目录确认 → 执行 `./deploy.sh` → 按验收单验收。
 - 重启：执行 `<service-root>/bin/restart.sh`；如果由 systemd 管理，脚本先执行依赖探针，再调用 `systemctl restart <service_name>.service`，最后等待状态和健康检查。
 - 回滚：停止继续操作 → 执行 `./rollback.sh` → 等待上一成功版本健康 → 重新执行验收；禁止自行猜 release。
+- 独立 Nginx 前端回滚：执行 `./rollback.sh <recorded-release-id>` → `nginx -t` →（systemd 管理时）`systemctl reload nginx.service` → 重新验收 `/factory/`、深层路由、静态资源和缺失资源 `404`；静态资源发布不执行完整 Nginx 重启。
 - 卸载：执行 `./uninstall.sh` → 二次确认是否保留数据 → 核对程序、配置、数据、日志和备份处理结果。
 
 如果新版本和记录的 previous release 都无法通过健康检查，必须停止、保留证据并联系负责人，不得选择第三个版本尝试。
