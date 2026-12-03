@@ -28,6 +28,10 @@ Mark every gate with a command output, record path or explicit operator confirma
 - [ ] Confirm required files, executable scripts, owner/group and release layout.
 - [ ] Check external env owner/group, mode, parser grammar, required key names/non-empty status and typed formats without printing values.
 - [ ] Resolve lifecycle mode, exact start/stop/status/health commands and environment-loading mechanism.
+- [ ] If this is an independent Nginx frontend, confirm the customer-approved Nginx root and validate only from `<nginx-root>/html`; do not invent or append a service directory prefix.
+- [ ] For the `factory` module, confirm `html/factory -> html/releases/factory/<release-id>` is the only active selector, the release ID is exact, and no `latest`, `current`, directory-order guess, dangling link or path escape exists.
+- [ ] Validate `release-manifest.json`, `checksums.sha256`, `public_base_path=/factory/`, `index.html`, static references, forbidden files and absence of production-public `.map` files; use `scripts/frontend-nginx-contract-test.sh` and retain its output.
+- [ ] Validate Nginx locations for `/factory`, `/factory/`, assets and History fallback: missing static assets return `404`; only an explicit `default_module=factory` permits `/` to redirect to `/factory/`.
 - [ ] Resolve `runtime_target` as `host-process` or `docker-container`; for Docker select exactly one `image_transport`: `registry`, `local-daemon` or `archive`. Record the immutable release tag, Registry manifest digest or local image ID, latest alias status, Compose/CLI manifest, project/name labels and mode-specific evidence.
 - [ ] For `registry`, verify Registry URL/auth, push/pull and manifest digest; for `local-daemon`, inspect the preloaded local image ID without `docker login`/`pull`; for `archive`, verify the archive SHA-256 before `docker load` and inspect the loaded image ID. Never require a Registry when the selected mode is local.
 - [ ] For Docker, read and apply `dockerfile-standard.md`: verify digest-pinned bases, scoped `.dockerignore`, runtime stage, non-root user, `/app` layout, local entrypoint and required packaged resources.
@@ -62,6 +66,7 @@ Mark every gate with a command output, record path or explicit operator confirma
 - [ ] State `started`; verify process/service user, cmdline, loaded artifact and port ownership.
 - [ ] For Docker, verify exact container/project identity, service/release labels, Registry digest or local image ID, configured user, mounts and port ownership.
 - [ ] For foreground mode, operator confirms process running before health checks; Ctrl+C remains the stop contract.
+- [ ] For an independent frontend, do not run frontend `start.sh`/`stop.sh`/`restart.sh`; after atomic link switch run `nginx -t`, then only `systemctl reload nginx.service` when systemd manages Nginx.
 
 ## 4. Health verification
 
@@ -70,6 +75,7 @@ Mark every gate with a command output, record path or explicit operator confirma
 - [ ] Check database, Redis, object storage and other declared dependencies.
 - [ ] Check Nginx config/proxy/TLS/listener boundary where applicable.
 - [ ] Run real read-only business smoke API; web stacks also check homepage and History fallback.
+- [ ] For an independent frontend, check `/factory/` and `/factory/index.html` status/content type, one static asset, one deep route, one missing asset (`404`), cache headers, security-denied files and release/version marker; do not use backend API checks as a frontend substitute.
 - [ ] Prove loaded JAR/executable comes from the root `lib` target; process existence or Actuator UP alone is insufficient.
 - [ ] For Docker, prove the effective image digest and override classpath/configuration match the lib-selected descriptor; container `running` alone is insufficient.
 - [ ] For Docker, verify registry/package/code/model repositories are blocked at runtime; allow only declared business dependencies such as database, Redis or object storage.
@@ -84,6 +90,7 @@ Mark every gate with a command output, record path or explicit operator confirma
 - [ ] After rollback health passes, update `latest` to the previous mode-specific identity and verify it; if alias update fails, preserve the healthy pinned service and record a retry-required alias failure.
 - [ ] If rollback passes, state `rolled-back`; if it fails, state `failed`, report incident and do not choose a third release.
 - [ ] After SSH interruption, run reconcile from durable state; never remove unknown locks or processes.
+- [ ] For an independent frontend rollback, select only the recorded exact release, revalidate `nginx -t`, reload `nginx.service` when applicable and repeat the complete frontend smoke matrix.
 
 ## 6. Record and retention
 
@@ -96,4 +103,5 @@ Mark every gate with a command output, record path or explicit operator confirma
 - [ ] For Docker compaction, never delete source layers during image build; only after the new release is verified and recorded, run retention preview/apply and record exact deleted source release IDs.
 - [ ] Protect the identity referenced by `latest`; a failed/unverified release MUST NOT move or replace the alias.
 - [ ] Release the lock and return the required report.
+- [ ] For frontend retention, preview before apply, keep five verified releases by default, and protect current, previous, failed, unverified and record-referenced `html/releases/factory/<release-id>` directories.
 - [ ] Do not let any one-click entrypoint automatically kill an unknown process, change a port, delete files, repair ownership, alter firewall rules or install Docker/Kubernetes.

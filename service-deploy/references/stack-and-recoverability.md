@@ -2,7 +2,7 @@
 
 ## Stack manifest
 
-For backend/frontend/nginx/database migration deployments, require one manifest containing `deployment_id`, component release IDs, compatibility range, artifact/image checksums, runtime target, lifecycle mode, migration status, persistence mounts and rollback order. Backend and frontend MUST share the same deployment ID when they are released as one user-visible stack; independently versioned components need an explicit compatibility range.
+For backend/frontend/nginx/database migration deployments, require one manifest containing `deployment_id`, component release IDs, compatibility range, artifact/image checksums, runtime target, lifecycle mode, migration status, persistence mounts and rollback order. Backend and frontend MUST share the same deployment ID when they are released as one user-visible stack; independently versioned components need an explicit compatibility range. An independent Nginx static module MUST additionally follow [frontend-nginx-standard.md](frontend-nginx-standard.md); that standard does not take ownership of backend API deployment.
 
 Recommended order:
 
@@ -17,7 +17,7 @@ On partial failure, reverse traffic exposure first, then frontend, backend and o
 
 For Docker stacks, each component uses an immutable Registry digest or local image ID and explicit host persistence manifest. Frontend/backend overrides are component-scoped and release-bound unless the stack manifest declares a shared release artifact; each component may use an ordered immutable `override_chain` of delta layers, so a later lib-only or html-only release does not copy older effective content. Persistent data remains outside releases. A container recreation MUST use the same declared volumes and complete release-bound override-chain checksums; a Compose project MUST not rely on an anonymous volume for business data.
 
-Nginx checks MUST include `nginx -t`, configured listen address/port, TLS certificate validity/ownership, upstream target and firewall boundary. Management ports such as `8081` MUST bind to the intended private interface or be firewall-restricted; they must not be publicly exposed. TLS, certificates, listeners and firewall rules belong to the infrastructure/operator boundary unless the manifest explicitly assigns them to the deployment.
+Nginx checks MUST include `nginx -t`, configured listen address/port, TLS certificate validity/ownership, upstream target and firewall boundary. For an independent frontend, also verify `html/factory`, `html/releases/factory/<release-id>`, `/factory/` redirect/fallback, static-asset `404`, cache/security headers and exact `systemctl reload nginx.service` behavior when systemd is used. Management ports such as `8081` MUST bind to the intended private interface or be firewall-restricted; they must not be publicly exposed. TLS, certificates, listeners and firewall rules belong to the infrastructure/operator boundary unless the manifest explicitly assigns them to the deployment.
 
 ## Recoverability
 
