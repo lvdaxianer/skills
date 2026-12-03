@@ -4,7 +4,7 @@
 
 ## 实施人员先确认的资源表
 
-./doctor.sh 必须先输出以下默认资源，实施人员逐项让客户确认：
+<service-root>/bin/doctor.sh 必须先输出以下默认资源，实施人员逐项让客户确认：
 
 | 资源 | 镜像默认值 | Kubernetes 持久化目标 | 默认读写 | 覆盖规则 |
 | --- | --- | --- | --- | --- |
@@ -33,7 +33,7 @@
 
 ## 立即停止条件
 
-出现任一情况，./doctor.sh 必须返回失败并停止：
+出现任一情况，<service-root>/bin/doctor.sh 必须返回失败并停止：
 
 - 没有现成集群、context、Namespace、权限或 StorageClass。
 - 必需 PVC/PV 不存在、未绑定、容量不足或访问模式不匹配。
@@ -41,6 +41,12 @@
 - 试图使用 hostPath、节点本地目录、匿名卷或 Pod writable layer 代替 PVC/PV。
 - 镜像未提供默认资源，且对应 PVC/PV 覆盖目录为空。
 - 覆盖挂载会隐藏镜像默认资源，或没有服务声明的独立 extension point。
+
+Kubernetes 的 release 选择来自客户确认的服务根目录 `lib` 物理目标及
+其 `rollback/releases/<release-id>/release-manifest.json`，而不是按目录
+时间排序。`bin/start.sh`、`bin/stop.sh`、`bin/restart.sh` 和 `bin/doctor.sh`
+只能操作确认的 Namespace 和精确 workload identity；不得用 `current`、
+`active-release` 或宽泛 label selector 替代。
 
 ## 资源回退和升级
 

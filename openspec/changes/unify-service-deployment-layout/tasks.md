@@ -3,7 +3,7 @@
 ## 1. 统一目录与生命周期规范
 
 - [x] 1.1 更新 `service-deploy/SKILL.md`、`release-layout.md`、`lifecycle-modes.md` 和相关部署手册，统一 `/home/[xxx]/deploy/[service]/` 五目录、`lib -> rollback/releases/<release-id>/lib`、四个 `bin` 脚本、`<service_name>.service` 和 `conf/<service_name>.env` 规则；通过 `rg` 检查活动规范不再把 `current`/`active-release` 作为活动选择器
-- [ ] 1.2 更新 deployment package、Docker、Kubernetes、rollback/retention、release record 和 manifest schema 的路径/入口字段，保留原有持久化、镜像身份、健康和敏感信息门禁；通过 JSON 解析、`openspec validate unify-service-deployment-layout --strict` 验证结构
+- [x] 1.2 更新 deployment package、Docker、Kubernetes、rollback/retention、release record 和 manifest schema 的路径/入口字段，保留原有持久化、镜像身份、健康和敏感信息门禁；通过 JSON 解析、`openspec validate unify-service-deployment-layout --strict` 验证结构
 
 ## 2. 契约脚本与测试
 
