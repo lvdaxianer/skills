@@ -1,12 +1,39 @@
 #!/usr/bin/env bash
+# 预览或显式执行 rollback/releases 下的精确版本清理。
 set -euo pipefail
 
-usage() { echo "usage: $0 preview|apply SERVICE_ROOT [COUNT] [--apply]" >&2; exit 2; }
-resolve_existing() {
-  if readlink -f -- "$1" 2>/dev/null; then return 0; fi
-  CDPATH= cd -P -- "$1" && pwd -P
+readonly RELEASE_ID_PATTERN='^[a-z0-9][a-z0-9-]*-[0-9]{14}-[A-Za-z0-9._~-]+-[0-9]{3}$'
+
+usage() {
+  echo "usage: $0 preview|apply SERVICE_ROOT [COUNT] [--apply]" >&2
+  exit 2
 }
-contains_line() { printf '%b\n' "$1" | grep -F -x -- "$2" >/dev/null 2>&1; }
+
+resolve_existing() {
+  local path resolved
+  path=$1
+  resolved=$(readlink -f -- "$path" 2>/dev/null) && {
+    printf '%s\n' "$resolved"
+    return 0
+  }
+  [ -e "$path" ] || return 1
+  CDPATH= cd -P -- "$path" && pwd -P
+}
+
+contains_line() {
+  printf '%b\n' "$1" | grep -F -x -- "$2" >/dev/null 2>&1
+}
+
+extract() {
+  local key record
+  key=$1
+  record=$2
+  sed -n "s/.*\"$key\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$record" | head -n 1
+}
+
+append_line() {
+  printf '%s\n%s' "$1" "$2"
+}
 
 mode=${1:-}
 root=${2:-}
@@ -14,73 +41,113 @@ count=${3:-5}
 apply=0
 [ "$mode" = preview ] || [ "$mode" = apply ] || usage
 [ -n "$root" ] || usage
-for arg in "$@"; do [ "$arg" = --apply ] && apply=1; done
-case "$count" in ''|*[!0-9]*) echo 'count must be a non-negative integer' >&2; exit 2 ;; esac
-root=$(resolve_existing "$root")
-releases=$(resolve_existing "$root/releases")
-case "$releases" in "$root"/releases) ;; *) echo 'invalid releases boundary' >&2; exit 1 ;; esac
-test -d "$releases" || { echo 'releases directory missing' >&2; exit 1; }
-current=$(readlink -f -- "$root/current" 2>/dev/null || true)
-current_boundary=ok
-if [ -d "$root/current" ] && [ ! -L "$root/current" ]; then
-  current_boundary=regular_directory
-  echo 'current is a regular directory; apply is blocked' >&2
-elif [ -e "$root/current" ] || [ -L "$root/current" ]; then
-  case "$current" in
-    "$releases"/*) ;;
-    *) current_boundary=orphan_or_escape; echo 'current is orphaned or outside releases; apply is blocked' >&2 ;;
+for arg in "$@"; do
+  [ "$arg" = --apply ] && apply=1
+done
+case "$count" in
+  ''|*[!0-9]*) echo 'count must be a non-negative integer' >&2; exit 2 ;;
+esac
+
+root=$(resolve_existing "$root") || { echo 'service root is not readable' >&2; exit 1; }
+rollback_root=$(resolve_existing "$root/rollback") || { echo 'rollback directory missing' >&2; exit 1; }
+releases=$(resolve_existing "$rollback_root/releases") || { echo 'rollback/releases missing' >&2; exit 1; }
+case "$releases" in
+  "$rollback_root"/releases) : ;;
+  *) echo 'invalid rollback/releases boundary' >&2; exit 1 ;;
+esac
+test -d "$releases" || { echo 'rollback/releases is not a directory' >&2; exit 1; }
+
+active_boundary=ok
+active_lib=
+active_id=
+lib_link="$root/lib"
+if [ -L "$lib_link" ]; then
+  active_lib=$(readlink -f -- "$lib_link" 2>/dev/null || true)
+  case "$active_lib" in
+    "$releases"/*/lib) : ;;
+    *) active_boundary=invalid; echo 'root lib is outside rollback/releases; apply is blocked' >&2 ;;
   esac
+  if [ "$active_boundary" = ok ]; then
+    active_release_root=$(CDPATH= cd -P -- "$(dirname -- "$active_lib")" && pwd -P)
+    if [ "$(CDPATH= cd -P -- "$(dirname -- "$active_release_root")" && pwd -P)" != "$releases" ]; then
+      active_boundary=invalid
+      echo 'root lib target is not a direct release child; apply is blocked' >&2
+    else
+      active_id=$(basename -- "$active_release_root")
+    fi
+  fi
 else
-  current_boundary=missing
-  echo 'current is missing; apply is blocked' >&2
+  active_boundary=missing
+  echo 'root lib is missing or not a symbolic link; apply is blocked' >&2
 fi
+
 protected_ids=
 known_ids=
 verified_ids=
-[ -n "$current" ] && protected_ids="$(basename -- "$current")\n"
-extract() { sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$2" | head -n 1; }
-for record in "$root"/release-records/*.json; do
+record_boundary=ok
+[ -n "$active_id" ] && protected_ids=$(append_line "$protected_ids" "$active_id")
+records_dir="$root/data/records"
+for record in "$records_dir"/*.json; do
   [ -f "$record" ] || continue
   rel_id=$(extract release_id "$record" || true)
   rel_state=$(extract status "$record" || true)
   previous=$(extract previous_release "$record" || true)
-  [ -n "$rel_id" ] && known_ids="${known_ids}${rel_id}\n"
-  [ -n "$previous" ] && protected_ids="${protected_ids}${previous}\n"
+  previous_lib=$(extract previous_lib "$record" || true)
+  [ -n "$rel_id" ] && known_ids=$(append_line "$known_ids" "$rel_id")
+  [ -n "$previous" ] && protected_ids=$(append_line "$protected_ids" "$previous")
+  if [ -n "$previous_lib" ]; then
+    case "$previous_lib" in
+      "$releases"/*/lib) protected_ids=$(append_line "$protected_ids" "$(basename -- "$(dirname -- "$previous_lib")")") ;;
+      *) record_boundary=invalid; echo 'recorded previous_lib is outside rollback/releases; apply is blocked' >&2 ;;
+    esac
+  fi
   case "$rel_state" in
-    verified) verified_ids="${verified_ids}${rel_id}\n" ;;
-    failed|rolled-back|prepared|validated|stopped|switched|started|'') protected_ids="${protected_ids}${rel_id}\n" ;;
+    verified) verified_ids=$(append_line "$verified_ids" "$rel_id") ;;
+    failed|rolled-back|prepared|validated|stopped|switched|started|'') protected_ids=$(append_line "$protected_ids" "$rel_id") ;;
   esac
 done
+
 for dir in "$releases"/*; do
   [ -d "$dir" ] || continue
-  rel_id=$(basename -- "$dir")
-  case "$rel_id" in
-    [a-z0-9]*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[A-Za-z0-9]*-[0-9][0-9][0-9]) : ;;
-    *) protected_ids="${protected_ids}${rel_id}\n"; continue ;;
-  esac
-  contains_line "$known_ids" "$rel_id" || protected_ids="${protected_ids}${rel_id}\n"
+  resolved=$(resolve_existing "$dir" || true)
+  if [ -z "$resolved" ] || [ "$(CDPATH= cd -P -- "$(dirname -- "$resolved")" && pwd -P)" != "$releases" ]; then
+    echo "refusing unsafe release candidate: $(basename -- "$dir")" >&2
+    continue
+  fi
+  rel_id=$(basename -- "$resolved")
+  [[ "$rel_id" =~ $RELEASE_ID_PATTERN ]] || {
+    protected_ids=$(append_line "$protected_ids" "$rel_id")
+    continue
+  }
+  contains_line "$known_ids" "$rel_id" || protected_ids=$(append_line "$protected_ids" "$rel_id")
 done
+
 newest=$(printf '%b' "$verified_ids" | sort -r | head -n "$count")
-protected_ids="${protected_ids}$(printf '%s\n' "$newest")"
+protected_ids=$(append_line "$protected_ids" "$newest")
 deleted_ids=
 for dir in "$releases"/*; do
   [ -d "$dir" ] || continue
   rel_id=$(basename -- "$dir")
   contains_line "$protected_ids" "$rel_id" && continue
-  resolved=$(resolve_existing "$dir")
-  case "$resolved" in "$releases"/*) ;; *) echo "refusing unsafe candidate: $rel_id" >&2; continue ;; esac
-  [ "$(dirname -- "$resolved")" = "$releases" ] || { echo "refusing nested candidate: $rel_id" >&2; continue; }
-  deleted_ids="${deleted_ids}${rel_id}\n"
+  resolved=$(resolve_existing "$dir" || true)
+  [ -n "$resolved" ] || { echo "refusing unsafe candidate: $rel_id" >&2; continue; }
+  [ "$(CDPATH= cd -P -- "$(dirname -- "$resolved")" && pwd -P)" = "$releases" ] || {
+    echo "refusing nested candidate: $rel_id" >&2
+    continue
+  }
+  deleted_ids=$(append_line "$deleted_ids" "$rel_id")
 done
-printf 'service_root=%s\nkeep_count=%s\ndeleted_releases=%s\n' "$root" "$count" "$(printf '%b' "$deleted_ids" | sed '/^$/d' | tr '\n' ' ' | sed 's/ $//' | sed 's/^$/none/')"
+
+deleted_summary=$(printf '%b' "$deleted_ids" | sed '/^$/d' | tr '\n' ' ' | sed 's/ $//' | sed 's/^$/none/')
+printf 'service_root=%s\nactive_lib=%s\nkeep_count=%s\ndeleted_releases=%s\n' \
+  "$root" "$active_lib" "$count" "$deleted_summary"
 if [ "$mode" = apply ] && [ "$apply" -eq 1 ]; then
-  [ "$current_boundary" = ok ] || { echo 'apply_status=blocked' ; exit 1; }
+  [ "$active_boundary" = ok ] && [ "$record_boundary" = ok ] || { echo 'apply_status=blocked'; exit 1; }
   while IFS= read -r rel_id; do
     [ -n "$rel_id" ] || continue
     candidate="$releases/$rel_id"
-    resolved=$(resolve_existing "$candidate")
-    case "$resolved" in "$releases"/*) ;; *) echo "refusing delete: $rel_id" >&2; exit 1 ;; esac
-    [ "$(dirname -- "$resolved")" = "$releases" ] || exit 1
+    resolved=$(resolve_existing "$candidate") || { echo "refusing delete: $rel_id" >&2; exit 1; }
+    [ "$(CDPATH= cd -P -- "$(dirname -- "$resolved")" && pwd -P)" = "$releases" ] || exit 1
     rm -rf -- "$resolved"
   done <<EOF
 $(printf '%b' "$deleted_ids")

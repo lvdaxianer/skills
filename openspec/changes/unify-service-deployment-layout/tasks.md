@@ -12,7 +12,7 @@
 
 ## 3. 集成验证与审计
 
-- [ ] 3.1 执行 OpenSpec 严格校验、全部 service-deploy 测试、脚本 shellcheck/语法检查和敏感信息扫描；审计实现与 proposal/spec/design 一致，确认没有遗留 `current` 活动选择语义或自动重启绕过依赖探针
+- [x] 3.1 执行 OpenSpec 严格校验、全部 service-deploy 测试、脚本 shellcheck/语法检查和敏感信息扫描；审计实现与 proposal/spec/design 一致，确认没有遗留 `current` 活动选择语义或自动重启绕过依赖探针
 
 ## Workflow follow-up
 

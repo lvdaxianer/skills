@@ -25,6 +25,6 @@ Nginx checks MUST include `nginx -t`, configured listen address/port, TLS certif
 
 Use a non-root service user with only release read/execute, conf read, logs write and run/record permissions. Root startup is a documented risk: a compromised package or command can modify the host. Apply log rotation with bounded retention/compression, alert at a warning disk threshold (for example 20%) and stop at a critical threshold (for example 10%) before staging new artifacts. Retention must not delete failed/unverified releases merely to recover space.
 
-After a crash or reboot, inspect the last state/record, current target, service user, cmdline, ports and health before starting anything. Do not start a second instance based only on a missing PID file.
+After a crash or reboot, inspect the last state/record, root `lib` target, service user, cmdline, ports and health before starting anything. Do not start a second instance based only on a missing PID file.
 
 For Docker, inspect the exact Compose project/container labels, Registry digest or local image ID, required mounts, persistent data paths and every layer in the `override_chain` before recreation. `manual-background` does not auto-recover after reboot; systemd is recommended for unattended Docker services. Never recover by `docker system prune`, broad container filters or volume deletion.

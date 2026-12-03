@@ -10,7 +10,7 @@
     "service": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"},
     "service_root": {"type": "string", "pattern": "^/[^\\n]*$"},
     "release_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}-[0-9]{14}-[A-Za-z0-9][A-Za-z0-9._+~-]{0,63}-[0-9]{3}$"},
-    "release_root": {"type": "string", "pattern": "^/[^\\n]*/releases/[^/]+$"},
+    "release_root": {"type": "string", "pattern": "^/[^\\n]*/rollback/releases/[^/]+$"},
     "runtime_target": {"const": "docker-container"},
     "deployment_mode": {"const": "docker"},
     "compose_project": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$"},
@@ -52,7 +52,7 @@
               "properties": {"purpose": {"const": "override"}},
               "required": ["purpose"]
             },
-            "then": {"properties": {"host_path": {"pattern": "^/[^\\n]*/releases/[^/]+/overrides/[^\\n]+$"}}}
+              "then": {"properties": {"host_path": {"pattern": "^/[^\\n]*/rollback/releases/[^/]+/overrides/[^\\n]+$"}}}
           }
         ]
       }
@@ -62,7 +62,7 @@
       "additionalProperties": false,
       "required": ["manifest_path", "manifest_sha256", "lib", "config"],
       "properties": {
-        "manifest_path": {"type": "string", "pattern": "^/[^\\n]*/releases/[^/]+/overrides/[^\\n]+$"},
+        "manifest_path": {"type": "string", "pattern": "^/[^\\n]*/rollback/releases/[^/]+/overrides/[^\\n]+$"},
         "manifest_sha256": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"},
         "lib": {
           "type": "array",
