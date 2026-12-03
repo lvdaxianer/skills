@@ -42,7 +42,7 @@ REQUIRED_PREFLIGHT_CHECKS = {
 }
 PREFLIGHT_PATH_REFS = {
     "service_root", "conf", "data", "logs", "backup", "release_root",
-    "docker_root", "run", "record_root",
+    "rollback", "docker_root", "run", "record_root", "records",
 }
 MODE_PREFLIGHT_CHECKS = {
     "vm": {"runtime", "process-identity"},
@@ -86,7 +86,7 @@ def check_identity(manifest):
         "schema_version", "package_name", "package_version", "application_version",
         "build_time", "source_commit", "supported_modes", "supported_os",
         "architectures", "offline_supported", "entrypoints", "mode_payloads",
-        "persistence_resources", "preflight", "files",
+        "persistence_resources", "preflight", "files", "service_entrypoints", "lifecycle",
     }
     missing = sorted(required.difference(manifest))
     if missing:
@@ -107,6 +107,45 @@ def check_identity(manifest):
     allowed = {"vm", "docker", "kubernetes"}
     if not set(manifest["supported_modes"]).issubset(allowed):
         fail("supported_modes 含未知部署方式")
+
+
+def check_service_contract(manifest):
+    """校验服务根目录入口、配置文件和 systemd unit 的稳定命名。"""
+    entrypoints = manifest["service_entrypoints"]
+    expected_entrypoints = {
+        "start": "bin/start.sh",
+        "stop": "bin/stop.sh",
+        "restart": "bin/restart.sh",
+        "doctor": "bin/doctor.sh",
+    }
+    if entrypoints != expected_entrypoints:
+        fail("service_entrypoints 必须精确指向 service root/bin 下的四个脚本")
+    lifecycle = manifest["lifecycle"]
+    required_fields = {"mode", "systemd_unit", "config_path"}
+    if not isinstance(lifecycle, dict) or not required_fields.issubset(lifecycle):
+        fail("lifecycle 缺少 mode、systemd_unit 或 config_path")
+    mode = lifecycle["mode"]
+    if mode not in {"systemd", "manual-foreground", "manual-background"}:
+        fail("lifecycle.mode 无效")
+    config_path = lifecycle["config_path"]
+    if not isinstance(config_path, str) or not re.fullmatch(r"conf/[a-z0-9][a-z0-9-]{0,62}\.env", config_path):
+        fail("lifecycle.config_path 必须是 conf/<service_name>.env")
+    if config_path != f"conf/{manifest['package_name']}.env":
+        fail("lifecycle.config_path 必须与 service_name 一致")
+    unit = lifecycle["systemd_unit"]
+    if mode == "systemd":
+        expected_unit = f"{manifest['package_name']}.service"
+        if unit != expected_unit:
+            fail(f"systemd lifecycle 必须使用 {expected_unit}")
+    elif unit is not None:
+        fail("手动 lifecycle 不得声明 systemd unit")
+    if unit is not None and not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}\.service", unit):
+        fail("systemd unit 必须是精确的 <service_name>.service")
+    secret_path = lifecycle.get("secret_config_path")
+    if secret_path is not None and not re.fullmatch(r"conf/[a-z0-9][a-z0-9-]{0,62}\.secret\.env", secret_path):
+        fail("lifecycle.secret_config_path 语法无效")
+    if secret_path is not None and secret_path != f"conf/{manifest['package_name']}.secret.env":
+        fail("lifecycle.secret_config_path 必须与 service_name 一致")
 
 
 def check_persistence_catalog(manifest):
@@ -231,7 +270,7 @@ def validate_storage_requirements(storage):
         if item["required"] is not True:
             fail("preflight.storage.paths.required 必须为 true")
         path_refs.add(item["path_ref"])
-    required_paths = {"service_root", "conf", "data", "logs", "backup"}
+    required_paths = {"service_root", "conf", "data", "logs", "backup", "rollback", "records"}
     if not required_paths.issubset(path_refs) or not path_refs.issubset(PREFLIGHT_PATH_REFS):
         fail("preflight.storage.paths 缺少必需目录或包含不安全引用")
 
@@ -267,12 +306,12 @@ def validate_resource_requirements(resources):
 
 
 def validate_dependency_requirements(dependencies):
-    """校验依赖名称和类型，不允许把连接凭据写进包清单。"""
+    """校验依赖探针、超时、重试和 required/optional 策略。"""
     if not isinstance(dependencies, list):
         fail("preflight.dependencies 必须是数组")
     allowed_kinds = {"database", "cache", "object-storage", "dns", "ntp", "proxy", "registry", "other"}
     for item in dependencies:
-        if not isinstance(item, dict) or not {"name", "kind", "required"}.issubset(item):
+        if not isinstance(item, dict) or not {"name", "kind", "required", "probe"}.issubset(item):
             fail("preflight.dependencies 缺少依赖字段")
         if not isinstance(item["name"], str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.:-]{0,63}", item["name"]):
             fail("preflight.dependencies.name 无效")
@@ -280,6 +319,23 @@ def validate_dependency_requirements(dependencies):
             fail("preflight.dependencies.kind 无效")
         if not isinstance(item["required"], bool):
             fail("preflight.dependencies.required 无效")
+        probe = item["probe"]
+        if not isinstance(probe, dict) or not {"type", "timeout_seconds", "retries"}.issubset(probe):
+            fail("preflight.dependencies.probe 缺少类型、超时或重试")
+        probe_type = probe["type"]
+        if probe_type not in {"command", "tcp", "http", "https"}:
+            fail("preflight.dependencies.probe.type 无效")
+        timeout = probe["timeout_seconds"]
+        retries = probe["retries"]
+        if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 300:
+            fail("preflight.dependencies.probe.timeout_seconds 无效")
+        if isinstance(retries, bool) or not isinstance(retries, int) or not 0 <= retries <= 10:
+            fail("preflight.dependencies.probe.retries 无效")
+        if probe_type == "command":
+            if not isinstance(probe.get("command"), str) or not probe["command"].strip():
+                fail("command probe 必须声明 command")
+        elif not isinstance(probe.get("endpoint_ref"), str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.:-]{0,63}", probe["endpoint_ref"]):
+            fail("协议 probe 必须声明安全 endpoint_ref")
 
 
 def check_entrypoints(manifest):
@@ -369,6 +425,7 @@ def main():
     """按固定顺序执行所有只读包契约检查。"""
     manifest = read_manifest()
     check_identity(manifest)
+    check_service_contract(manifest)
     check_persistence_catalog(manifest)
     check_preflight(manifest)
     check_entrypoints(manifest)

@@ -34,6 +34,10 @@ for entrypoint in deploy.sh service.sh doctor.sh rollback.sh uninstall.sh; do
   assert_contains "$entrypoint" "$skill_root/SKILL.md"
 done
 
+for entrypoint in start.sh stop.sh restart.sh doctor.sh; do
+  assert_contains "bin/$entrypoint" "$skill_root/SKILL.md"
+done
+
 for reference in deployment-package.md deployment-handbook.md deployment-preflight-matrix.md deployment-package-manifest.schema.json kubernetes-persistence.md; do
   assert_contains "$reference" "$skill_root/SKILL.md"
 done
@@ -69,6 +73,8 @@ required = {
     "persistence_resources",
     "files",
     "preflight",
+    "service_entrypoints",
+    "lifecycle",
 }
 missing = required.difference(schema.get("properties", {}))
 if missing:
@@ -91,6 +97,18 @@ for field in {"common_checks", "mode_checks", "ports", "storage", "permissions",
 for definition in {"preflightPort", "storageRequirements", "permissionRequirement", "resourceRequirements"}:
     if definition not in schema["$defs"]:
         raise SystemExit(f"preflight schema is missing definition: {definition}")
+entrypoints = schema["properties"]["service_entrypoints"]
+if set(entrypoints["required"]) != {"start", "stop", "restart", "doctor"}:
+    raise SystemExit("service entrypoint schema is incomplete")
+lifecycle = schema["properties"]["lifecycle"]
+if not {"mode", "systemd_unit", "config_path"}.issubset(lifecycle["required"]):
+    raise SystemExit("lifecycle schema is incomplete")
+dependency = schema["$defs"]["dependencyRequirement"]
+if "probe" not in dependency["required"]:
+    raise SystemExit("dependency probe schema is missing")
+probe = dependency["properties"]["probe"]
+if not {"type", "timeout_seconds", "retries"}.issubset(probe["required"]):
+    raise SystemExit("dependency probe fields are incomplete")
 PY
 
 echo "foolproof delivery contract test passed"
