@@ -24,7 +24,7 @@ release-bound override manifest and its checksum
 optional override-compaction evidence
 ```
 
-The root `lib` MUST resolve to the release descriptor under `rollback/releases/<release-id>/`. A container is accepted only when its labels, mode-specific image identity, Compose project, mounts and ports match the `lib`-selected descriptor. The selected release owns only its delta; every effective override MUST resolve through its recorded `override_chain` of release directories. Compose MUST use rendered physical release paths, such as `/service-root/rollback/releases/<release-id>/overrides` mounted as `/app/overrides/layers/00`, not `/service-root/lib` or a global `/service-root/overrides` path.
+The root `lib`, `html` and `conf` links MUST resolve to the matching directories under `rollback/releases/<release-id>/`. A container is accepted only when its labels, mode-specific image identity, Compose project, mounts and ports match the three-link-selected descriptor. The selected release owns only its delta; every effective override MUST resolve through its recorded `override_chain` of release directories. Compose MUST use rendered physical release paths, such as `/service-root/rollback/releases/<release-id>/{lib,html,conf}` mounted at declared override extension points, not unresolved root links or a global `/service-root/overrides` path.
 
 ## Build contract
 
@@ -51,8 +51,8 @@ After a verified release exists, classify every change before starting a build:
 
 | Change scope | Release action | Image action |
 | --- | --- | --- |
-| Only `rollback/releases/<new-id>/overrides/lib`, `html` or another declared override changes | Create a new release directory and new release-bound manifests | Reuse the previous verified image identity; do not build a new image |
-| External `conf`, `data` or `logs` changes only | Follow the relevant external-data/config procedure | No image build; do not silently turn it into an override |
+| Only `rollback/releases/<new-id>/lib`, `html` or `conf` incremental files change | Create a new release directory and new release-bound manifests | Reuse the previous verified image identity; do not build a new image |
+| External `data` or `logs` changes only | Follow the relevant external-data procedure | No image build; do not silently turn it into an override |
 | Application files packaged into the image, Dockerfile, base image, OS/runtime dependency, entrypoint, healthcheck, user, ports, default HTML/lib or other image content changes | Create a new image release | Build and verify a new image |
 
 If the new image intentionally includes the complete effective override content,
@@ -68,15 +68,16 @@ An override-only release MUST satisfy all of the following:
 2. `release_mode=override-only`, `build_mode=reused` and `base_release` identify
    that previous release.
 3. The new release stores only the changed override files in its own
-   `rollback/releases/<new-id>/overrides/` directory and writes a checksum manifest plus
+   `rollback/releases/<new-id>/{lib,html,conf}/` directories and writes a checksum manifest plus
    an ordered `override_chain` pointing to earlier release layers; it MUST NOT
    copy the full effective tree, edit an old release or use a global override
    directory.
 4. The new manifest records the same image identity as `base_release` and the
    rendered Compose file mounts every physical release path in `override_chain`,
-   newest first, never a root `lib` symlink path.
+   newest first, never a root selector symlink path.
 5. The normal stop, recreate/start, health, dependency, smoke and loaded-
-   override checks pass before the root `lib` link or `latest` changes.
+   override checks pass before any root `lib`/`html`/`conf` selector or `latest`
+   changes.
 
 If the previous image identity is missing, cannot be inspected, or cannot be
 retrieved under the selected transport, an override-only release is blocked.
@@ -114,7 +115,7 @@ allowed only during `initial-image` or `image-update`, never during
 If any build, image inspection, health, smoke, record or retention preview step
 fails, keep all source layers and the failed release. Never delete historical
 layers as part of `docker build`, `docker tag`, container recreation or a
-generic `rm` command. The root `lib` target, previous, active, failed, unverified and
+generic `rm` command. The root `lib`/`html`/`conf` targets, previous, active, failed, unverified and
 operator-protected releases remain protected. After cleanup, rollback to a
 deleted source release is unavailable unless its own self-contained image and
 required release evidence were retained, so the retention result must be
@@ -285,32 +286,33 @@ The service root is the only default host boundary. `DEPLOY_ROOT` is already tha
 
 | Class | Default host location | Container treatment | Backup requirement |
 | --- | --- | --- | --- |
-| runtime config/secrets | `<service-root>/conf/` | read-only bind mount or `EnvironmentFile` | encrypted/access-controlled backup |
-| TLS/Nginx config | `<service-root>/conf/tls/`, `<service-root>/conf/nginx/` | read-only | certificate/key backup under security policy |
+| runtime config/secrets | `<service-root>/conf/` -> selected release `conf/` | read-only bind mount or `EnvironmentFile` | encrypted/access-controlled backup |
+| TLS/Nginx config | selected release `<service-root>/conf/tls/`, `<service-root>/conf/nginx/` | read-only | certificate/key backup under security policy |
 | business files | `<service-root>/data/` | read-write only at declared subpaths | MUST have restore procedure |
 | containerized database/index | `<service-root>/data/volumes/<name>/` | dedicated read-write volume | MUST have database/index backup or rebuild evidence |
-| release-bound incremental override | `<service-root>/rollback/releases/<release-id>/overrides/` | read-only | record and backup manifest/files with the release |
+| release-bound incremental override | `<service-root>/rollback/releases/<release-id>/{lib,html,conf}/` | read-only extension mounts | record and backup manifest/files with the release |
 | logs | `<service-root>/data/logs/` or journald | write-only/log driver | bounded rotation and capacity alert |
 | release/audit state | `<service-root>/data/records/` and `rollback/` | not normally mounted | MUST be retained for recovery |
 | runtime state | `<service-root>/data/run/` | optional temporary mount | never the sole source of truth |
 | temp/cache | container `/tmp` or declared cache volume | ephemeral/rebuildable | no backup |
 
-Before any Docker stop, write, container creation or root `lib` switch, the
+Before any Docker stop, write, container creation or root `lib`/`html`/`conf`
+switch, the
 operator MUST show and record a customer confirmation for each default
 persistence resource:
 
 | Resource | Image default | Required Docker target | Override behavior |
 | --- | --- | --- | --- |
-| frontend | packaged static assets | confirmed absolute host path | read-only independent extension point |
+| frontend | packaged static assets | confirmed absolute host path | read-only release `html/` independent extension point |
 | backend | packaged application package | confirmed absolute host path | read-only independent extension point |
-| lib | packaged libraries | confirmed absolute host path | read-only `/app/overrides/lib`, never `/app/lib` |
-| conf | packaged non-sensitive defaults | confirmed absolute host path | read-only external configuration path |
+| lib | packaged libraries | confirmed absolute host path | read-only release `lib/` extension point, image defaults remain visible |
+| conf | packaged non-sensitive defaults | confirmed absolute host path | read-only release `conf/` extension point, image defaults remain visible |
 | database | no durable container default | separate confirmed data path or external owner | writable data mount, restore evidence required |
 | object-storage | no durable container default | separate confirmed data path or external owner | writable data mount, restore evidence required |
 
-An empty frontend/backend/lib/conf override directory is valid and means the
+An empty release `html`/`lib`/`conf` delta directory is valid and means the
 image default remains active. It does not remove the persistence requirement:
-the directory, owner, backup and restore procedure must still be recorded.
+the release directory, owner, backup and restore procedure must still be recorded.
 An unconfirmed resource or missing recovery evidence is a hard preflight
 failure and produces dry-run only.
 
@@ -321,18 +323,21 @@ Prefer an external database, Redis, Milvus/Elasticsearch and object store. If an
 ## Defaults and incremental overrides
 
 The image MAY contain default frontend assets, backend packages, configuration
-and default `/app/lib`. Each
-release's `overrides/` directory is an immutable delta layer. The selected
-release manifest MUST provide an ordered `override_chain`, newest layer first.
+and default `/app/lib`. Each release's direct `lib/`, `html/` and `conf/`
+directories are immutable delta layers. The selected release manifest MUST
+provide an ordered `override_chain`, newest layer first.
 The renderer MUST mount every layer at a separate container path using physical
 absolute host paths:
 
 ```yaml
 volumes:
   # Generated once per layer in override_chain; index 00 has highest precedence.
-  - /service-root/rollback/releases/<new-id>/overrides:/app/overrides/layers/00:ro
-  - /service-root/rollback/releases/<base-id>/overrides:/app/overrides/layers/01:ro
-  - /service-root/conf:/app/config/overrides:ro
+  - /service-root/rollback/releases/<new-id>/lib:/app/overrides/layers/00/lib:ro
+  - /service-root/rollback/releases/<new-id>/html:/app/overrides/layers/00/html:ro
+  - /service-root/rollback/releases/<new-id>/conf:/app/overrides/layers/00/conf:ro
+  - /service-root/rollback/releases/<base-id>/lib:/app/overrides/layers/01/lib:ro
+  - /service-root/rollback/releases/<base-id>/html:/app/overrides/layers/01/html:ro
+  - /service-root/rollback/releases/<base-id>/conf:/app/overrides/layers/01/conf:ro
 ```
 
 The service adapter MUST load `/app/overrides/layers/00` before `01`, then older
@@ -341,7 +346,8 @@ layers, and finally packaged defaults. For JARs this means the ordered layer
 adapter MUST either support ordered roots or create a read-only overlay view
 from the chain; if neither is possible, block the override-only release instead
 of copying or silently dropping older layers. Never mount a global
-`/service-root/overrides` directory or any override layer on `/app/lib`.
+`/service-root/overrides` directory or any release delta directly over `/app/lib`,
+`/app/html` or `/app/conf`.
 
 The service launcher MUST document deterministic precedence, normally:
 
@@ -352,8 +358,8 @@ override JARs before packaged JARs on the classpath
 
 The service-specific merge rules MUST be declared for properties, YAML or JSON. If a format cannot be safely merged, require a complete external replacement file and record that decision.
 
-`releases/<release-id>/overrides/manifest.yaml` or JSON MUST list every file in
-the selected release delta, its mode (`add`, `replace` or `merge`), SHA-256, reason and
+`releases/<release-id>/override-manifest.yaml` or JSON MUST list every file in
+the selected `lib`/`html`/`conf` release delta, its mode (`add`, `replace` or `merge`), SHA-256, reason and
 compatibility evidence. The release manifest MUST list every release ID in the
 effective `override_chain` and its layer checksum. Only regular files in
 declared extension points are allowed. Startup scripts, entrypoints, Docker
@@ -375,11 +381,15 @@ secrets.
 
 ### `systemd` (recommended for unattended services)
 
-The unit supervises a foreground Docker/Compose adapter and uses the `lib`-selected manifest. It MUST be named `<service_name>.service`, declare `User`, `WorkingDirectory`, `EnvironmentFile` or dedicated loader, dependency preflight, `Restart`, start/stop timeouts, `LimitNOFILE` and exact `ExecStart`/`ExecStop`. The adapter MUST not use `--volumes` on stop.
+The unit supervises a foreground Docker/Compose adapter and uses the
+selector-selected manifest. It MUST be named `<service_name>.service`, declare
+`User`, `WorkingDirectory`, `EnvironmentFile` or dedicated loader, dependency
+preflight, `Restart`, start/stop timeouts, `LimitNOFILE` and exact
+`ExecStart`/`ExecStop`. The adapter MUST not use `--volumes` on stop.
 
 ### `manual-foreground`
 
-Use the selected release's physically rendered Compose file, for example `docker compose -f /service-root/rollback/releases/<release-id>/container/compose.yaml up`, or an equivalent `docker run` command without `-d`. The operator owns the terminal and uses `Ctrl+C`; health checks begin only after the operator confirms the exact container is running. Do not resolve mount paths through the root `lib` symlink.
+Use the selected release's physically rendered Compose file, for example `docker compose -f /service-root/rollback/releases/<release-id>/container/compose.yaml up`, or an equivalent `docker run` command without `-d`. The operator owns the terminal and uses `Ctrl+C`; health checks begin only after the operator confirms the exact container is running. Do not resolve mount paths through the root `lib`/`html`/`conf` selector links.
 
 ### `manual-background`
 
@@ -423,13 +433,31 @@ Container running, `docker inspect` success or an HTTP `200` alone is insufficie
 
 ## Rollback and recovery
 
-On failure, stop only the new container identity, restore the recorded previous root `lib` target, Registry digest or local image ID, physical Compose manifest, persistence manifest and release-bound override manifest, recreate the exact previous container and rerun status/readiness/liveness/dependency/smoke checks. A previous image, verified archive or required mount that cannot be restored makes rollback `failed` and requires incident handling; do not select a third release. Application rollback never automatically rolls back a database schema.
+On failure, stop only the new container identity, restore the recorded previous
+root `lib`/`html`/`conf` targets, Registry digest or local image ID, physical
+Compose manifest, persistence manifest and release-bound override manifest,
+recreate the exact previous container and rerun status/readiness/liveness/
+dependency/smoke checks. A previous image, verified archive or required mount
+that cannot be restored makes rollback `failed` and requires incident handling;
+do not select a third release. Application rollback never automatically rolls
+back a database schema.
 
-After SSH interruption or host reboot, `reconcile` MUST inspect durable state, the root `lib` target, the selected transport's image identity/verified archive, mounts and labels before creating anything. `manual-background` has no automatic reboot recovery; use an operator runbook or choose systemd.
+After SSH interruption or host reboot, `reconcile` MUST inspect durable state,
+the root `lib`/`html`/`conf` targets, the selected transport's image identity/
+verified archive, mounts and labels before creating anything. `manual-background`
+has no automatic reboot recovery; use an operator runbook or choose systemd.
 
 ## Retention and image cleanup
 
-The five-release policy applies to release descriptors. Before deleting an old descriptor, resolve exact paths under `rollback/releases/` and confirm its image identity (Registry digest or local image ID) is not referenced by the root `lib` target, previous, active, failed, unverified, or another retained release. Delete a local image only by its exact image ID after that reference check. Registry retention is separate from local Docker cache and verified archive retention. An emergency disk cleanup MUST preserve persistent data, failed/unverified releases, verified rollback archives and all referenced images.
+The five-release policy applies to release descriptors. Before deleting an old
+descriptor, resolve exact paths under `rollback/releases/` and confirm its image
+identity (Registry digest or local image ID) is not referenced by the root
+`lib`/`html`/`conf` targets, previous, active, failed, unverified, or another
+retained release. Delete a local image only by its exact image ID after that
+reference check. Registry retention is separate from local Docker cache and
+verified archive retention. An emergency disk cleanup MUST preserve persistent
+data, failed/unverified releases, verified rollback archives and all referenced
+images.
 
 ## Kubernetes boundary
 

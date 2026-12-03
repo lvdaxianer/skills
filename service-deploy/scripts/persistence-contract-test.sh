@@ -46,7 +46,7 @@ FORBIDDEN_CONTAINER_PATHS = {
     "/app/entrypoint.sh",
     "/var/run/docker.sock",
 }
-FORBIDDEN_CONTAINER_SUBTREES = ("/app/bin", "/app/lib", "/app/html")
+FORBIDDEN_CONTAINER_SUBTREES = ("/app/bin", "/app/lib", "/app/html", "/app/conf")
 CODE_RESOURCE_CLASSES = {"frontend", "backend", "lib", "conf", "extension"}
 
 

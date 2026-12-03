@@ -69,4 +69,4 @@ Before load, require service-owned owner/group, mode `0640` or stricter, no worl
 
 ## Configuration acceptance
 
-The deployment record stores `environment_loading` and the config path, never values. A release-bundled env file is evidence to reject or ignore, not a source to copy. If systemd and Shell commands disagree about the loader, stop before the root `lib` switch.
+The deployment record stores `environment_loading` and the selected release `conf` path, never values. A release-bundled env file is allowed only as a validated file under the selected release `conf/`; secrets still require the declared protected source and MUST NOT be copied into a package. If systemd and Shell commands disagree about the loader, stop before the root selector switch.

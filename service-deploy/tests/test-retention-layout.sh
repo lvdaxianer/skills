@@ -10,10 +10,16 @@ trap 'rm -rf -- "$TEMP_ROOT"' EXIT
 SERVICE_ROOT="$TEMP_ROOT/service"
 RELEASES="$SERVICE_ROOT/rollback/releases"
 mkdir -p "$RELEASES/demo-20261203153000-v1.0.0-001/lib" \
+  "$RELEASES/demo-20261203153000-v1.0.0-001/html" \
+  "$RELEASES/demo-20261203153000-v1.0.0-001/conf" \
   "$RELEASES/demo-20261203153100-v1.1.0-002/lib" \
-  "$SERVICE_ROOT/conf" "$SERVICE_ROOT/data/records" "$SERVICE_ROOT/data/logs" \
+  "$RELEASES/demo-20261203153100-v1.1.0-002/html" \
+  "$RELEASES/demo-20261203153100-v1.1.0-002/conf" \
+  "$SERVICE_ROOT/data/records" "$SERVICE_ROOT/data/logs" \
   "$SERVICE_ROOT/bin"
 ln -s rollback/releases/demo-20261203153100-v1.1.0-002/lib "$SERVICE_ROOT/lib"
+ln -s rollback/releases/demo-20261203153100-v1.1.0-002/html "$SERVICE_ROOT/html"
+ln -s rollback/releases/demo-20261203153100-v1.1.0-002/conf "$SERVICE_ROOT/conf"
 
 cat > "$SERVICE_ROOT/data/records/old.json" <<'EOF'
 {"release_id":"demo-20261203153000-v1.0.0-001","status":"verified","previous_release":""}
@@ -27,6 +33,8 @@ EOF
 
 preview=$("$RETENTION" preview "$SERVICE_ROOT" 1)
 grep -Fq 'active_lib=' <<<"$preview"
+grep -Fq 'active_html=' <<<"$preview"
+grep -Fq 'active_conf=' <<<"$preview"
 grep -Fq 'apply_status=preview_only' <<<"$preview"
 grep -Fq 'deleted_releases=demo-20261203153000-v1.0.0-001' <<<"$preview"
 ! grep -Fq 'current=' <<<"$preview"
@@ -42,4 +50,6 @@ rm -f "$SERVICE_ROOT/data/records/invalid.json"
 test ! -d "$RELEASES/demo-20261203153000-v1.0.0-001"
 test -d "$RELEASES/demo-20261203153100-v1.1.0-002"
 test "$(readlink -f "$SERVICE_ROOT/lib")" = "$(readlink -f "$RELEASES/demo-20261203153100-v1.1.0-002/lib")"
+test "$(readlink -f "$SERVICE_ROOT/html")" = "$(readlink -f "$RELEASES/demo-20261203153100-v1.1.0-002/html")"
+test "$(readlink -f "$SERVICE_ROOT/conf")" = "$(readlink -f "$RELEASES/demo-20261203153100-v1.1.0-002/conf")"
 echo 'retention layout contract test passed'

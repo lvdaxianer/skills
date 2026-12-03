@@ -44,8 +44,8 @@
 | 存储/端口 | Docker 磁盘、宿主目录、挂载权限和端口通过 | 停止 |
 | 端口冲突 | 宿主端口映射无不明占用者，容器端口与 Compose identity 一致 | 停止，不删除其他容器 |
 | 宿主机资源 | 每个 host-persistent 资源都有客户确认的绝对宿主机路径，目录边界、权限、空间、备份和恢复检查通过 | 停止，不创建容器 |
-| 镜像默认资源 | 前端、后端、`lib`、`conf` 默认资源存在；空覆盖目录会回退镜像默认值 | 停止，不允许依赖容器 writable layer |
-| 挂载清单 | 每个挂载有用途、只读、备份和恢复方法，且不覆盖 `/app`、`/app/bin`、`/app/lib`、`/app/html` 或 entrypoint | 停止，不创建匿名业务 volume |
+| 镜像默认资源 | 前端、后端、`lib`、`html`、`conf` 默认资源存在；空 release 增量目录会回退镜像默认值 | 停止，不允许依赖容器 writable layer |
+| 挂载清单 | 每个挂载有用途、只读、备份和恢复方法；`lib/html/conf` 只能挂载到独立 extension point，不能覆盖 `/app`、`/app/bin` 或 entrypoint | 停止，不创建匿名业务 volume |
 | 启动行为 | 受限出网启动不下载/安装资源 | 停止，保留失败证据 |
 | 容器身份 | project、container、release label、镜像 ID 和端口可唯一确定 | 停止，不使用宽泛删除 |
 

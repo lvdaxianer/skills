@@ -100,10 +100,10 @@ service-root/bin/
 - 已验证的 immutable release tag。
 - `registry` 模式的 manifest digest，或 `local-daemon`/`archive` 模式的 local image ID。
 - 离线 `docker save` 归档及 SHA-256，或已验证 Registry 信息。
-- 渲染后的 Compose/CLI 清单，使用 `rollback/releases/<release-id>` 的物理绝对路径，不使用 `lib` 软链接解析挂载源。
+- 渲染后的 Compose/CLI 清单，使用 `rollback/releases/<release-id>/{lib,html,conf}` 的物理绝对路径，不使用根软链接解析挂载源。
 - 默认资源持久化确认表：前端、后端、`lib`、`conf`、数据库、MinIO/对象存储、索引和其他不可重建资源逐项确认。
-- 持久化挂载 manifest：客户确认的绝对宿主机路径、容器路径、用途、只读、备份和恢复方法；代码/配置覆盖目录可以为空但必须存在于清单。
-- release-bound override delta、override_chain、文件校验和和加载顺序。
+- 持久化挂载 manifest：客户确认的绝对宿主机路径、容器路径、用途、只读、备份和恢复方法；release 的 `lib/`、`html/`、`conf/` 增量目录可以为空但必须存在于清单。
+- release-bound `lib/html/conf` delta、override_chain、文件校验和和加载顺序。
 - 离线/受限出网启动、容器身份、健康和业务 smoke 证据。
 
 ### Kubernetes
@@ -116,6 +116,28 @@ service-root/bin/
 - 离线镜像导入或私有仓库方案。
 - rollout、readiness、业务 smoke、升级和回滚检查。
 - `kubectl` context 和 namespace 防误操作检查。
+
+Docker/Kubernetes 的 release 目录统一使用以下结构，三个根链接必须选择同一个 release：
+
+```text
+<service-root>/
+├── lib -> rollback/releases/<release-id>/lib
+├── html -> rollback/releases/<release-id>/html
+├── conf -> rollback/releases/<release-id>/conf
+├── data/
+├── bin/
+└── rollback/releases/<release-id>/
+    ├── lib/                         # 仅本次增量文件
+    ├── html/                        # 仅本次增量文件
+    ├── conf/                        # 仅本次增量文件
+    ├── release-manifest.json
+    └── checksums.sha256
+```
+
+容器只读加载 release 的增量目录，并继续使用镜像内未被覆盖的默认文件；不得把整棵
+外部目录挂载到 `/app`、`/app/bin` 或用一个外部目录完全遮蔽镜像默认资源。Docker 使用
+客户确认的宿主机物理 release 路径，Kubernetes 使用已存在的 PVC/PV 或声明的
+ConfigMap/Secret extension point，禁止 `hostPath`。
 
 ## 4. 构包和交付前验证
 
@@ -133,10 +155,10 @@ service-root/bin/
 
 | 资源 | 镜像是否有默认值 | 客户必须确认的目标 | 默认覆盖方式 |
 | --- | --- | --- | --- |
-| 前端 | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | 独立 frontend extension point，只读 |
-| 后端 | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | 独立 backend extension point，只读 |
-| `lib` | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | 独立 lib extension point，只读 |
-| `conf` | 可以有 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | 外部配置路径，只读 |
+| 前端 | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | release `html/` 增量 extension point，只读 |
+| 后端 | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | release backend 增量 extension point，只读 |
+| `lib` | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | release `lib/` 增量 extension point，只读 |
+| `conf` | 可以有 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | release `conf/` 增量 extension point，只读 |
 | 数据库数据 | 通常没有 | 独立宿主机路径/PVC/PV 或外部数据库 | 独立可写数据挂载 |
 | MinIO/对象存储数据 | 通常没有 | 独立宿主机路径/PVC/PV 或外部对象存储 | 独立可写数据挂载 |
 | 索引/其他不可重建数据 | 按服务声明 | 独立宿主机路径/PVC/PV 或 external-managed | 按清单声明 |

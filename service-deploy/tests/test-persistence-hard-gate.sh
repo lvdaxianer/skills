@@ -70,6 +70,8 @@ elif scenario == "k8s-unbound":
     manifest["resources"][0]["pvc"]["bound"] = False
 elif scenario == "masked-root":
     manifest["resources"][0]["container_path"] = "/app/lib"
+elif scenario == "masked-conf":
+    manifest["resources"][0]["container_path"] = "/app/conf"
 elif scenario == "external-managed":
     for item in manifest["resources"]:
         item.pop("host_path", None)
@@ -114,6 +116,7 @@ expect_fail "docker-relative" docker docker-relative
 expect_fail "k8s-hostpath" kubernetes k8s-hostpath
 expect_fail "k8s-unbound" kubernetes k8s-unbound
 expect_fail "masked-root" docker masked-root
+expect_fail "masked-conf" docker masked-conf
 expect_pass "valid-docker" docker valid
 expect_pass "valid-kubernetes" kubernetes valid
 expect_pass "valid-external" docker external-managed

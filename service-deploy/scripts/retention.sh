@@ -59,26 +59,48 @@ test -d "$releases" || { echo 'rollback/releases is not a directory' >&2; exit 1
 
 active_boundary=ok
 active_lib=
+active_html=
+active_conf=
 active_id=
 lib_link="$root/lib"
-if [ -L "$lib_link" ]; then
+html_link="$root/html"
+conf_link="$root/conf"
+if [ -L "$lib_link" ] && [ -L "$html_link" ] && [ -L "$conf_link" ]; then
   active_lib=$(readlink -f -- "$lib_link" 2>/dev/null || true)
+  active_html=$(readlink -f -- "$html_link" 2>/dev/null || true)
+  active_conf=$(readlink -f -- "$conf_link" 2>/dev/null || true)
   case "$active_lib" in
     "$releases"/*/lib) : ;;
-    *) active_boundary=invalid; echo 'root lib is outside rollback/releases; apply is blocked' >&2 ;;
+    *) active_boundary=invalid; echo 'root lib selector is outside rollback/releases; apply is blocked' >&2 ;;
+  esac
+  case "$active_html" in
+    "$releases"/*/html) : ;;
+    *) active_boundary=invalid; echo 'root html is outside rollback/releases; apply is blocked' >&2 ;;
+  esac
+  case "$active_conf" in
+    "$releases"/*/conf) : ;;
+    *) active_boundary=invalid; echo 'root conf is outside rollback/releases; apply is blocked' >&2 ;;
   esac
   if [ "$active_boundary" = ok ]; then
     active_release_root=$(CDPATH= cd -P -- "$(dirname -- "$active_lib")" && pwd -P)
     if [ "$(CDPATH= cd -P -- "$(dirname -- "$active_release_root")" && pwd -P)" != "$releases" ]; then
       active_boundary=invalid
-      echo 'root lib target is not a direct release child; apply is blocked' >&2
+      echo 'root lib/html/conf selectors are not direct children of one release; apply is blocked' >&2
     else
       active_id=$(basename -- "$active_release_root")
+      [ "$active_html" = "$active_release_root/html" ] || {
+        active_boundary=invalid
+        echo 'root html selects a different release; apply is blocked' >&2
+      }
+      [ "$active_conf" = "$active_release_root/conf" ] || {
+        active_boundary=invalid
+        echo 'root conf selects a different release; apply is blocked' >&2
+      }
     fi
   fi
 else
   active_boundary=missing
-  echo 'root lib is missing or not a symbolic link; apply is blocked' >&2
+  echo 'root lib/html/conf are missing or not symbolic links; apply is blocked' >&2
 fi
 
 protected_ids=
@@ -92,15 +114,28 @@ for record in "$records_dir"/*.json; do
   rel_id=$(extract release_id "$record" || true)
   rel_state=$(extract status "$record" || true)
   previous=$(extract previous_release "$record" || true)
-  previous_lib=$(extract previous_lib "$record" || true)
   [ -n "$rel_id" ] && known_ids=$(append_line "$known_ids" "$rel_id")
   [ -n "$previous" ] && protected_ids=$(append_line "$protected_ids" "$previous")
-  if [ -n "$previous_lib" ]; then
-    case "$previous_lib" in
-      "$releases"/*/lib) protected_ids=$(append_line "$protected_ids" "$(basename -- "$(dirname -- "$previous_lib")")") ;;
-      *) record_boundary=invalid; echo 'recorded previous_lib is outside rollback/releases; apply is blocked' >&2 ;;
+  for selector in lib html conf; do
+    previous_target=$(extract "previous_$selector" "$record" || true)
+    [ -n "$previous_target" ] || continue
+    case "$previous_target" in
+      "$releases"/*/"$selector")
+        previous_target_root=$(CDPATH= cd -P -- "$(dirname -- "$previous_target")" && pwd -P)
+        previous_target_release=$(basename -- "$previous_target_root")
+        if [ -n "$previous" ] && [ "$previous_target_release" != "$previous" ]; then
+          record_boundary=invalid
+          echo "recorded previous_$selector does not match previous_release; apply is blocked" >&2
+        else
+          protected_ids=$(append_line "$protected_ids" "$previous_target_release")
+        fi
+        ;;
+      *)
+        record_boundary=invalid
+        echo "recorded previous_$selector is outside rollback/releases; apply is blocked" >&2
+        ;;
     esac
-  fi
+  done
   case "$rel_state" in
     verified) verified_ids=$(append_line "$verified_ids" "$rel_id") ;;
     failed|rolled-back|prepared|validated|stopped|switched|started|'') protected_ids=$(append_line "$protected_ids" "$rel_id") ;;
@@ -139,8 +174,8 @@ for dir in "$releases"/*; do
 done
 
 deleted_summary=$(printf '%b' "$deleted_ids" | sed '/^$/d' | tr '\n' ' ' | sed 's/ $//' | sed 's/^$/none/')
-printf 'service_root=%s\nactive_lib=%s\nkeep_count=%s\ndeleted_releases=%s\n' \
-  "$root" "$active_lib" "$count" "$deleted_summary"
+printf 'service_root=%s\nactive_lib=%s\nactive_html=%s\nactive_conf=%s\nkeep_count=%s\ndeleted_releases=%s\n' \
+  "$root" "$active_lib" "$active_html" "$active_conf" "$count" "$deleted_summary"
 if [ "$mode" = apply ] && [ "$apply" -eq 1 ]; then
   [ "$active_boundary" = ok ] && [ "$record_boundary" = ok ] || { echo 'apply_status=blocked'; exit 1; }
   while IFS= read -r rel_id; do

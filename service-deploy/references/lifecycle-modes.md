@@ -13,10 +13,10 @@ Every service root MUST provide these executable boundaries:
 <service-root>/bin/doctor.sh
 ```
 
-Each script resolves the physical root `lib` link and rejects any target that
-is not `rollback/releases/<release-id>/lib`. Scripts load external configuration
-from `conf/<service_name>.env` and any declared secret file without printing
-values.
+Each script resolves the physical root `lib`, `html` and `conf` links and rejects
+any target that is not the matching `rollback/releases/<release-id>/{lib,html,conf}`
+set. Scripts load configuration from the selected release `conf/<service_name>.env`
+and any declared secret file without printing values.
 
 | `lifecycle.mode` | Start | Stop | Restart | Environment loading |
 | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ values.
 
 ## Stable entrypoints
 
-`start.sh` resolves the release from the root `lib` symlink, validates its
+`start.sh` resolves the release from the root `lib/html/conf` symlink set, validates its
 manifest/checksum and starts only that identity. `stop.sh` stops only the
 validated identity. `restart.sh` runs required dependency probes before any
 stop, then restarts the exact target and runs post-start health checks.
@@ -156,14 +156,14 @@ Compose/container stop, then the recorded container ID after verifying labels,
 digest, user, start time, mounts and ports. Never use broad `docker rm -f`,
 `docker kill` filters or `docker system prune -a`.
 
-Docker overrides are read-only mounts at separate ordered extension points such
-as `/app/overrides/layers/00/lib`; they MUST NOT be mounted over packaged
-`/app/lib`. Changing an override creates a new delta release, updates
+Docker `lib/html/conf` deltas are read-only mounts at separate ordered extension
+points such as `/app/overrides/layers/00/lib`; they MUST NOT be mounted over
+packaged `/app/lib`, `/app/html` or `/app/conf`. Changing an override creates a new delta release, updates
 `override_chain`, requires a restart and full health/smoke verification.
 
 ## kubernetes adapters
 
-Kubernetes uses the root `lib` target to resolve and validate the selected
+Kubernetes uses the root `lib/html/conf` targets to resolve and validate the selected
 release manifest before applying a workload. `bin/start.sh`, `stop.sh` and
 `restart.sh` call only the confirmed Namespace and exact workload identity.
 `doctor.sh` MUST verify the existing cluster, PVC/PV, image identity, ports and
@@ -174,7 +174,7 @@ volume or broad label selector is allowed.
 
 Use `trap` for `EXIT`, `INT` and `TERM` to release `rollback/deploy.lock` and
 remove only named temporary links/state files. Persist state before a
-network-sensitive step. On reconnect run `reconcile`: resolve the root `lib`,
+network-sensitive step. On reconnect run `reconcile`: resolve the root `lib/html/conf` selector set,
 inspect process/container/workload identity and continue verification or use the
 recorded rollback target. Never remove a lock directory by age or kill an
 unknown process.

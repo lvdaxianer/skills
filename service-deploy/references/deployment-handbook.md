@@ -47,7 +47,7 @@
 0. 返回
 ```
 
-每个入口都必须显示包版本、`lib` 解析出的 release 或目标身份，并在操作后执行适用的健康检查。手册不得要求实施人员记忆 `systemctl`、`docker compose` 或 `kubectl` 命令。
+每个入口都必须显示包版本、`lib/html/conf` 解析出的同一个 release 或目标身份，并在操作后执行适用的健康检查。手册不得要求实施人员记忆 `systemctl`、`docker compose` 或 `kubectl` 命令。
 
 ## 3. 部署前准备清单
 
@@ -116,11 +116,11 @@
 
 ### Docker 章节
 
-必须说明 Docker daemon、Compose/CLI、离线镜像导入或 Registry、端口、持久化挂载、日志、容器恢复、重启、升级和回滚。必须先展示默认资源确认表；前端、后端、lib、conf 使用客户确认的绝对宿主机路径作为可覆盖边界，数据库和 MinIO/对象存储使用独立数据路径。离线部署要明确写“不要执行 docker pull”。
+必须说明 Docker daemon、Compose/CLI、离线镜像导入或 Registry、端口、持久化挂载、日志、容器恢复、重启、升级和回滚。服务根目录的 `lib`、`html`、`conf` 与 `rollback` 同级，前三者是指向同一个 release 对应目录的软链接；release 中只保存增量文件，镜像默认文件继续生效。必须先展示默认资源确认表；前端、后端、lib、html、conf 使用客户确认的绝对宿主机 release 路径作为只读增量边界，数据库和 MinIO/对象存储使用独立数据路径。离线部署要明确写“不要执行 docker pull”。
 
 ### Kubernetes 章节
 
-必须说明只支持已有集群，如何验证 context、Namespace、权限、镜像、ConfigMap/Secret、PVC/PV、StorageClass、绑定状态、服务暴露和 rollout。前端、后端、lib、conf 的覆盖目录可以为空，空目录使用镜像默认资源；数据库和 MinIO/对象存储必须有独立 PVC/PV 或外部托管证据。检测不到集群、PVC/PV 或绑定状态时必须停止，不使用 hostPath，并给出平台管理员需要提供的清单。
+必须说明只支持已有集群，如何验证 context、Namespace、权限、镜像、ConfigMap/Secret、PVC/PV、StorageClass、绑定状态、服务暴露和 rollout。服务根目录的 `lib`、`html`、`conf` 与 `rollback` 同级，前三者共同选择一个 release；覆盖目录可以为空，空目录使用镜像默认资源，有内容时只作为只读增量 extension point。数据库和 MinIO/对象存储必须有独立 PVC/PV 或外部托管证据。检测不到集群、PVC/PV 或绑定状态时必须停止，不使用 hostPath，并给出平台管理员需要提供的清单。
 
 ### 独立 Nginx 前端章节
 
@@ -189,8 +189,9 @@ Nginx，不要选择未记录或第三个版本。
 | --- | --- | --- | --- | --- |
 | 前端 | 镜像内有默认值 | 宿主机绝对路径 | 现有 PVC/PV | 是，独立 extension point |
 | 后端 | 镜像内有默认值 | 宿主机绝对路径 | 现有 PVC/PV | 是，独立 extension point |
-| lib | 镜像内有默认值 | 宿主机绝对路径 | 现有 PVC/PV | 是，不能覆盖镜像 lib 根目录 |
-| conf | 镜像可有默认值 | 宿主机绝对路径 | 现有 PVC/PV | 是，外部配置路径 |
+| lib | 镜像内有默认值 | 宿主机 release 绝对路径 | 现有 PVC/PV | 是，release 增量 extension point |
+| html | 镜像内有默认值 | 宿主机 release 绝对路径 | 现有 PVC/PV | 是，release 增量 extension point |
+| conf | 镜像可有默认值 | 宿主机 release 绝对路径 | 现有 PVC/PV | 是，release 增量 extension point |
 | 数据库数据 | 不依赖镜像默认值 | 独立宿主机数据路径 | 独立 PVC/PV | 不适用，必须可恢复 |
 | MinIO/对象存储数据 | 不依赖镜像默认值 | 独立宿主机数据路径 | 独立 PVC/PV | 不适用，必须可恢复 |
 

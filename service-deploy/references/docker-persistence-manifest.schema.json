@@ -35,7 +35,7 @@
           {
             "not": {
               "properties": {
-                "container_path": {"enum": ["/", "/app/lib", "/app/entrypoint.sh", "/var/run/docker.sock"]}
+                "container_path": {"enum": ["/", "/app/lib", "/app/html", "/app/conf", "/app/entrypoint.sh", "/var/run/docker.sock"]}
               },
               "required": ["container_path"]
             }
@@ -52,7 +52,7 @@
               "properties": {"purpose": {"const": "override"}},
               "required": ["purpose"]
             },
-              "then": {"properties": {"host_path": {"pattern": "^/[^\\n]*/rollback/releases/[^/]+/overrides/[^\\n]+$"}}}
+              "then": {"properties": {"host_path": {"pattern": "^/[^\\n]*/rollback/releases/[^/]+/(lib|html|conf)(/[^\\n]*)?$"}}}
           }
         ]
       }
@@ -60,9 +60,9 @@
     "overrides": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["manifest_path", "manifest_sha256", "lib", "config"],
+      "required": ["manifest_path", "manifest_sha256", "lib", "html", "conf"],
       "properties": {
-        "manifest_path": {"type": "string", "pattern": "^/[^\\n]*/rollback/releases/[^/]+/overrides/[^\\n]+$"},
+        "manifest_path": {"type": "string", "pattern": "^/[^\\n]*/rollback/releases/[^/]+/override-manifest\\.json$"},
         "manifest_sha256": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"},
         "lib": {
           "type": "array",
@@ -79,7 +79,22 @@
             }
           }
         },
-        "config": {
+        "html": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "mode", "sha256", "reason"],
+            "properties": {
+              "path": {"type": "string", "pattern": "^[^/][^\\n]*$"},
+              "mode": {"enum": ["add", "replace"]},
+              "sha256": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"},
+              "reason": {"type": "string", "minLength": 1},
+              "compatibility": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "conf": {
           "type": "array",
           "items": {
             "type": "object",
@@ -163,7 +178,7 @@
           "not": {
             "properties": {
               "container_path": {
-                "enum": ["/", "/app", "/app/bin", "/app/lib", "/app/html", "/app/entrypoint.sh", "/var/run/docker.sock"]
+                "enum": ["/", "/app", "/app/bin", "/app/lib", "/app/html", "/app/conf", "/app/entrypoint.sh", "/var/run/docker.sock"]
               }
             }
           }
@@ -172,7 +187,7 @@
           "not": {
             "properties": {
               "container_path": {
-                "pattern": "^/app/(bin|lib|html)(/|$)"
+                "pattern": "^/app/(bin|lib|html|conf)(/|$)"
               }
             }
           }
