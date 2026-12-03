@@ -12,7 +12,7 @@ Require one of:
 - **forward/backward compatible**: old and new code can both operate during the switch;
 - **approved exception**: incompatible or irreversible migration has a verified backup, restore evidence, maintenance window and named human approval.
 
-Code rollback does not roll back database schema. If a migration has run, rollback must use the migration recovery plan; never claim that changing `current` restored the database. An irreversible migration without backup/approval is a hard stop before switch.
+Code rollback does not roll back database schema. If a migration has run, rollback must use the migration recovery plan; never claim that changing root `lib` restored the database. An irreversible migration without backup/approval is a hard stop before switch.
 
 ## Health matrix
 
@@ -25,7 +25,7 @@ Declare exact commands, timeout, retry count and interval before deployment. A r
 5. **Dependencies**: verify database, Redis, object storage and other declared dependencies using non-destructive probes.
 6. **Proxy**: validate `nginx -t` or equivalent, then test the configured proxy path and TLS/host routing.
 7. **Business smoke**: call at least one real read-only API operation; for a web app test homepage, History fallback and API proxy.
-8. **Loaded artifact**: inspect cmdline/classpath/working directory or a service diagnostic to prove the JAR/executable resolves beneath the new current release. For Docker, also inspect the Registry digest or local image ID, release label, effective override manifest and declared persistent mounts.
+8. **Loaded artifact**: inspect cmdline/classpath/working directory or a service diagnostic to prove the JAR/executable resolves beneath the selected `rollback/releases/<release-id>/lib`. For Docker, also inspect the Registry digest or local image ID, release label, effective override manifest and declared persistent mounts.
 
 For Docker, a container being `running`, `docker inspect` succeeding or an image healthcheck passing is not a complete health result. The service MUST still run the declared readiness, liveness, dependency and business smoke checks. If a local database, Redis, object store or index is containerized, probe the exact Compose service and verify its data mount is the declared persistent path.
 

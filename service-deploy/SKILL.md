@@ -160,7 +160,7 @@ Read only the references relevant to the request, then execute these gates in or
 
 Reusable local helpers:
 
-- `scripts/current-contract-test.sh`: legacy-named safe `lib`/release/service-root path contract test; it does not start a service unless explicitly asked.
+- `scripts/current-contract-test.sh`: safe `lib`/release/service-root path contract test; it does not start a service unless explicitly asked.
 - `scripts/retention.sh`: preview by default and explicit `--apply` deletion of an exact safe set.
 - `scripts/package-contract-test.sh`: read-only package identity, entrypoint, payload, checksum, link and sensitive-file validator.
 
