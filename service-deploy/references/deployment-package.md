@@ -22,16 +22,16 @@
 
 ## 1.1 一键部署 preflight 契约
 
-`preflight` MUST 声明通用检查、所支持模式检查、端口冲突策略、目标路径最小可用字节和 inode、owner/group/模式/读写执行能力、内存/CPU/文件描述符/进程数、依赖和回滚空间。构包校验只检查这些字段是否完整、安全且可解析；目标机的端口冲突、实际磁盘空间/inode、权限和依赖连通性由 `./doctor.sh` 只读检查。
+`preflight` MUST 声明通用检查、所支持模式检查、端口冲突策略、目标路径最小可用字节和 inode、owner/group/模式/读写执行能力、内存/CPU/文件描述符/进程数、依赖探针和回滚空间。构包校验只检查这些字段是否完整、安全且可解析；目标机的端口冲突、实际磁盘空间/inode、权限和依赖连通性由 `<service-root>/bin/doctor.sh` 只读检查。
 
 构包校验、doctor 和 deploy 的关系必须固定为：
 
 ```text
-package-contract-test.sh  ->  ./doctor.sh  ->  ./deploy.sh
+package-contract-test.sh  ->  <service-root>/bin/doctor.sh  ->  ./deploy.sh
        静态事实                 现场事实          变更门禁
 ```
 
-缺少 preflight、端口冲突、空间/inode、权限或报告绑定时，安装器只能输出 dry-run，不得停止、写入、创建容器/Pod 或切换 current。
+缺少 preflight、端口冲突、空间/inode、权限、依赖探针或报告绑定时，安装器只能输出 dry-run，不得停止、写入、创建容器/Pod 或切换 `lib`。
 
 ## 2. 推荐目录
 
@@ -73,6 +73,13 @@ deploy-package/
     ├── config.schema.json
     ├── health/
     └── smoke/
+
+# 安装到服务根目录后的稳定运行入口
+service-root/bin/
+├── start.sh
+├── stop.sh
+├── restart.sh
+└── doctor.sh
 ```
 
 如果某个模式不在包的支持矩阵中，manifest MUST 明确列出不支持原因；不能留下看起来可用但未验证的半套目录。
@@ -93,7 +100,7 @@ deploy-package/
 - 已验证的 immutable release tag。
 - `registry` 模式的 manifest digest，或 `local-daemon`/`archive` 模式的 local image ID。
 - 离线 `docker save` 归档及 SHA-256，或已验证 Registry 信息。
-- 渲染后的 Compose/CLI 清单，使用物理绝对路径，不使用 `current` 解析挂载源。
+- 渲染后的 Compose/CLI 清单，使用 `rollback/releases/<release-id>` 的物理绝对路径，不使用 `lib` 软链接解析挂载源。
 - 默认资源持久化确认表：前端、后端、`lib`、`conf`、数据库、MinIO/对象存储、索引和其他不可重建资源逐项确认。
 - 持久化挂载 manifest：客户确认的绝对宿主机路径、容器路径、用途、只读、备份和恢复方法；代码/配置覆盖目录可以为空但必须存在于清单。
 - release-bound override delta、override_chain、文件校验和和加载顺序。
@@ -115,7 +122,7 @@ deploy-package/
 1. 锁定源码提交、应用版本、包版本、系统和架构支持矩阵。
 2. 生成包目录、manifest、checksums 和文档。
 3. 运行 `scripts/package-contract-test.sh <package-root>`。
-4. 在干净的支持系统上执行 `doctor.sh`，验证端口冲突、磁盘空间/inode、权限和资源结果，再执行首次部署、重启、验收、升级和回滚。
+4. 在干净的支持系统上执行 `<service-root>/bin/doctor.sh`，验证端口冲突、磁盘空间/inode、权限、依赖探针和资源结果，再执行首次部署、重启、验收、升级和回滚。
 5. 在 Docker 模式验证离线镜像导入；在 Kubernetes 模式验证已有集群和 namespace 权限。
 6. 检查失败发布是否保留证据，检查数据目录和客户目录是否未被误写。
 7. 发布包文件、SHA-256、适用手册和交付验收单；禁止只发程序文件。
@@ -134,7 +141,7 @@ deploy-package/
 | MinIO/对象存储数据 | 通常没有 | 独立宿主机路径/PVC/PV 或外部对象存储 | 独立可写数据挂载 |
 | 索引/其他不可重建数据 | 按服务声明 | 独立宿主机路径/PVC/PV 或 external-managed | 按清单声明 |
 
-每一行都必须记录决定、确认人、确认时间、备份策略、恢复步骤和记录路径。未确认不得执行停止、写入、容器/Pod 创建或 `current` 切换；只能输出 dry-run。
+每一行都必须记录决定、确认人、确认时间、备份策略、恢复步骤和记录路径。未确认不得执行停止、写入、容器/Pod 创建或 `lib` 切换；只能输出 dry-run。
 
 ## 5. 包内禁止内容
 

@@ -17,6 +17,8 @@
     "offline_supported",
     "required_privilege",
     "entrypoints",
+    "service_entrypoints",
+    "lifecycle",
     "mode_payloads",
     "persistence_resources",
     "preflight",
@@ -102,6 +104,49 @@
         "rollback": { "$ref": "#/$defs/relativeExecutable" },
         "uninstall": { "$ref": "#/$defs/relativeExecutable" }
       }
+    },
+    "service_entrypoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "stop", "restart", "doctor"],
+      "properties": {
+        "start": { "type": "string", "const": "bin/start.sh" },
+        "stop": { "type": "string", "const": "bin/stop.sh" },
+        "restart": { "type": "string", "const": "bin/restart.sh" },
+        "doctor": { "type": "string", "const": "bin/doctor.sh" }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "systemd_unit", "config_path"],
+      "properties": {
+        "mode": {
+          "enum": ["systemd", "manual-foreground", "manual-background"]
+        },
+        "systemd_unit": {
+          "type": ["string", "null"],
+          "pattern": "^(null|[a-z0-9][a-z0-9-]{0,62}\\.service)$"
+        },
+        "config_path": {
+          "type": "string",
+          "pattern": "^conf/[a-z0-9][a-z0-9-]{0,62}\\.env$"
+        },
+        "secret_config_path": {
+          "type": ["string", "null"],
+          "pattern": "^(null|conf/[a-z0-9][a-z0-9-]{0,62}\\.secret\\.env)$"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "systemd" } } },
+          "then": { "properties": { "systemd_unit": { "type": "string" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "enum": ["manual-foreground", "manual-background"] } } },
+          "then": { "properties": { "systemd_unit": { "type": "null" } } }
+        }
+      ]
     },
     "mode_payloads": {
       "type": "object",
@@ -355,9 +400,11 @@
         "logs",
         "backup",
         "release_root",
+        "rollback",
         "docker_root",
         "run",
-        "record_root"
+        "record_root",
+        "records"
       ]
     },
     "storageRequirements": {
@@ -426,11 +473,33 @@
     "dependencyRequirement": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "kind", "required"],
+      "required": ["name", "kind", "required", "probe"],
       "properties": {
         "name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,63}$" },
         "kind": { "enum": ["database", "cache", "object-storage", "dns", "ntp", "proxy", "registry", "other"] },
-        "required": { "type": "boolean" }
+        "required": { "type": "boolean" },
+        "probe": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "timeout_seconds", "retries"],
+          "properties": {
+            "type": { "enum": ["command", "tcp", "http", "https"] },
+            "command": { "type": "string", "minLength": 1 },
+            "endpoint_ref": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,63}$" },
+            "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 300 },
+            "retries": { "type": "integer", "minimum": 0, "maximum": 10 }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "type": { "const": "command" } } },
+              "then": { "required": ["command"] }
+            },
+            {
+              "if": { "properties": { "type": { "enum": ["tcp", "http", "https"] } } },
+              "then": { "required": ["endpoint_ref"] }
+            }
+          ]
+        }
       }
     },
     "preflightPort": {
