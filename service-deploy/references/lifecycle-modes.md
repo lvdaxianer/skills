@@ -1,27 +1,63 @@
 # Lifecycle Modes, Process Identity and Environment Loading
 
 Select one mode before stop/start; do not infer it from files found on a host.
+Select `runtime_target=host-process` or `runtime_target=docker-container`
+separately. The lifecycle mode names remain the same for both targets.
 
-Select `runtime_target=host-process` or `runtime_target=docker-container` separately. The lifecycle mode names remain the same for both targets.
+Every service root MUST provide these executable boundaries:
 
-| `lifecycle.mode` | Start | Stop | PID file | Environment loading |
+```text
+<service-root>/bin/start.sh
+<service-root>/bin/stop.sh
+<service-root>/bin/restart.sh
+<service-root>/bin/doctor.sh
+```
+
+Each script resolves the physical root `lib` link and rejects any target that
+is not `rollback/releases/<release-id>/lib`. Scripts load external configuration
+from `conf/<service_name>.env` and any declared secret file without printing
+values.
+
+| `lifecycle.mode` | Start | Stop | Restart | Environment loading |
 | --- | --- | --- | --- | --- |
-| `systemd` | `systemctl start <unit>` | `systemctl stop <unit>` | Not required | unit `EnvironmentFile` |
-| `manual-foreground` | restricted env load then `exec` foreground command | operator `Ctrl+C` | Not required | explicit loader/parser |
-| `manual-background` | restricted env load then service-approved background command | exact stop command or full identity contract | Optional evidence | explicit loader/parser |
+| `systemd` | `<service_name>.service` | `<service_name>.service` | `systemctl restart <service_name>.service` | unit `EnvironmentFile` |
+| `manual-foreground` | restricted env load then `exec` foreground command | operator `Ctrl+C` | stop/start through stable scripts | explicit loader/parser |
+| `manual-background` | restricted env load then service-approved command | exact stop command or full identity contract | stable scripts | explicit loader/parser |
 
-For Docker, the exact identity contract additionally includes Compose project or container name/ID, release label, Registry digest or local image ID, configured user, start time, declared mounts and port ownership. A container ID alone is not sufficient.
+## Stable entrypoints
+
+`start.sh` resolves the release from the root `lib` symlink, validates its
+manifest/checksum and starts only that identity. `stop.sh` stops only the
+validated identity. `restart.sh` runs required dependency probes before any
+stop, then restarts the exact target and runs post-start health checks.
+`doctor.sh` is read-only and supports deployment preflight, dependency probes,
+status/readiness/liveness and business smoke checks according to the package
+manifest.
+
+The scripts MUST fail closed on an escaping, dangling or regular `lib`, a
+missing manifest/checksum, ambiguous process/container/workload identity or a
+missing configuration loader. They MUST NOT sort release directories, read a
+`current` link, use `active-release`, or use broad process/container filters.
 
 ## systemd
 
-The unit owns lifecycle and environment loading:
+The only supported Unit name is `/etc/systemd/system/<service_name>.service`.
+The file name, `FragmentPath`, service name and operator command MUST match
+exactly; aliases and templated Units are not standard deployment identities.
 
 ```ini
+[Unit]
+Description=<service_name>
+After=network-online.target
+Wants=network-online.target
+
 [Service]
-User=knowledge
-WorkingDirectory=/service-root/current
-EnvironmentFile=/service-root/conf/service-runtime.env
-ExecStart=/service-root/current/bin/run-main.sh
+User=<runtime-user>
+WorkingDirectory=<service-root>
+EnvironmentFile=<service-root>/conf/<service_name>.env
+ExecStart=<service-root>/bin/start.sh
+ExecStop=<service-root>/bin/stop.sh
+ExecStartPre=<service-root>/bin/doctor.sh --phase=dependencies
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=90
@@ -29,53 +65,122 @@ TimeoutStopSec=30
 LimitNOFILE=65536
 ```
 
-Verify the exact unit's `EnvironmentFile`, `ExecStart`, `WorkingDirectory`, `User`, restart policy and loaded process command line. Use `systemctl stop/start/status`; do not `source` the file in the deployment shell. `Restart=on-failure` is recommended for crashes, not as a substitute for health gates.
+The Unit MUST use the confirmed physical service root. `ExecStartPre` is a
+startup gate for initial start and automatic recovery. The operator-facing
+`bin/restart.sh` MUST run the same required dependency probes before calling:
+
+```sh
+systemctl restart <service_name>.service
+```
+
+It MUST NOT invoke `systemctl restart` recursively from the Unit's own
+`ExecStart`, `ExecStop` or `ExecReload`. `Restart=on-failure` is for process
+crashes, not a substitute for readiness, dependency or smoke checks.
+
+Verify the exact Unit's `EnvironmentFile`, `ExecStart`, `ExecStop`,
+`ExecStartPre`, `WorkingDirectory`, `User`, restart policy and loaded process
+command line. Direct execution of `bin/start.sh` does not inherit systemd's
+EnvironmentFile; the script must load the external configuration itself when
+run outside systemd.
 
 ## manual-foreground
 
-Use when an operator intentionally owns the terminal. The command must explicitly load the external env through the selected safe loader, then `exec` the main process:
+Use when an operator intentionally owns the terminal. The command must
+explicitly load the external env through the selected safe loader, then `exec`
+the main process:
 
 ```sh
 set -a
-. /service-root/conf/service-runtime.env
+. /service-root/conf/<service_name>.env
 set +a
-exec /usr/bin/java -cp "/service-root/current/lib/*" com.example.Main
+exec /usr/bin/java -cp "/service-root/lib/*" com.example.Main
 ```
 
-The example is valid only after restricted env validation. Operator presses `Ctrl+C` to stop. The Skill MUST wait for confirmation that the process is running before status/health checks and must record `environment_loading=explicit Shell loader` or `dedicated env parser`. It must not fabricate asynchronous health evidence.
+The example is valid only after restricted env validation. The operator presses
+`Ctrl+C` to stop. The Skill MUST wait for confirmation that the process is
+running before status/health checks and must record
+`environment_loading=explicit Shell loader` or `dedicated env parser`. It must
+not fabricate asynchronous health evidence.
 
 ## manual-background
 
-Allow only with an exact service-owned stop command or a unique process identity contract. The stop priority is:
+Allow only with an exact service-owned stop command or a unique process identity
+contract. The stop priority is:
 
 1. service-owned exact stop command that verifies its target;
 2. recorded PID plus all identity checks below;
 3. an exact `kill <validated-pid>` only after checks pass.
 
-Never use `killall java`, `pkill java`, `pkill -f java`, a basename-only match, or a PID-only kill. Before stop, validate the process owner equals the declared service user, `/proc/<pid>/cmdline` exactly contains the expected command signature, the target JAR/executable resolves inside the intended release, the process start time from `/proc/<pid>/stat` matches the recorded start time, and the configured listening port belongs to that PID (`ss -ltnp`/service-specific equivalent). If any check is unavailable, stop and report unsafe stop; do not switch or claim rollback.
+Never use `killall java`, `pkill java`, `pkill -f java`, a basename-only match,
+or a PID-only kill. Before stop, validate the process owner equals the declared
+service user, `/proc/<pid>/cmdline` contains the expected release `lib` path,
+the target executable resolves inside the intended release, the process start
+time matches recorded state, and the configured listening port belongs to that
+PID. If any check is unavailable, stop and report unsafe stop; do not switch or
+claim rollback.
 
-After background start, capture PID, start time, user, cmdline, artifact path and ports in temporary state. If startup or health fails, stop only the newly captured identity; if cleanup fails, do not start a rollback process until an operator resolves the orphan. A failed `stop` is a hard gate: do not continue current switching or retention.
+After background start, capture PID, start time, user, cmdline, artifact path
+and ports in temporary state. If startup or health fails, stop only the newly
+captured identity; if cleanup fails, do not start a rollback process until an
+operator resolves the orphan. A failed `stop` is a hard gate.
 
 ## docker-container adapters
 
 ### Docker systemd
 
-Use systemd to supervise a foreground `docker compose up` or an equivalent exact Docker adapter. The unit MUST use the physically resolved current manifest and MUST declare `User`, `WorkingDirectory`, environment loading, `Restart`, `RestartSec`, `TimeoutStartSec`, `TimeoutStopSec` and `LimitNOFILE`. `ExecStop` MUST stop the declared Compose project/container and MUST NOT delete volumes.
+Use `<service_name>.service` to supervise a foreground `docker compose up` or
+an equivalent exact Docker adapter. The Unit MUST use the physically resolved
+release manifest associated with the root `lib` link and MUST declare `User`,
+`WorkingDirectory`, environment loading, dependency preflight, `Restart`,
+`RestartSec`, `TimeoutStartSec`, `TimeoutStopSec` and `LimitNOFILE`.
+`ExecStop` MUST stop the declared Compose project/container and MUST NOT delete
+volumes.
 
 ### Docker manual-foreground
 
-Run the selected release's physically rendered Compose file, for example `docker compose -f /service-root/releases/<release-id>/container/compose.yaml up`, or an exact `docker run` without `-d`. The operator owns the terminal and presses `Ctrl+C`. The Skill waits for confirmation that the expected container identity is running before health checks; do not rely on `current` to resolve mount sources.
+Run the selected release's physically rendered Compose file, for example:
+
+```sh
+docker compose -f /service-root/rollback/releases/<release-id>/container/compose.yaml up
+```
+
+The operator owns the terminal and presses `Ctrl+C`. Do not use the root `lib`
+symlink as a mount source; the rendered descriptor must contain physical
+release paths.
 
 ### Docker manual-background
 
-Run the selected release's physically rendered Compose file with `docker compose ... up -d` or an exact `docker run --name <declared-name>`. Stop priority is exact service-owned Compose/container stop, then the recorded container ID after verifying labels, digest, user, start time, mounts and ports. Never use broad `docker rm -f`, `docker kill` filters or `docker system prune -a`. If identity or stop is ambiguous, fail closed and do not switch or roll back.
+Run the selected release's physically rendered Compose file with `up -d` or an
+exact `docker run --name <declared-name>`. Stop priority is exact service-owned
+Compose/container stop, then the recorded container ID after verifying labels,
+digest, user, start time, mounts and ports. Never use broad `docker rm -f`,
+`docker kill` filters or `docker system prune -a`.
 
-Docker overrides are read-only mounts at separate ordered extension points such as `/app/overrides/layers/00/lib` and `/app/overrides/layers/01/lib`; they MUST NOT be mounted over packaged `/app/lib`. Changing an override creates a new delta release, updates `override_chain`, requires an apply/restart and full health/smoke verification. The runtime must resolve the first matching file from newest to oldest layer, then the packaged default.
+Docker overrides are read-only mounts at separate ordered extension points such
+as `/app/overrides/layers/00/lib`; they MUST NOT be mounted over packaged
+`/app/lib`. Changing an override creates a new delta release, updates
+`override_chain`, requires a restart and full health/smoke verification.
+
+## kubernetes adapters
+
+Kubernetes uses the root `lib` target to resolve and validate the selected
+release manifest before applying a workload. `bin/start.sh`, `stop.sh` and
+`restart.sh` call only the confirmed Namespace and exact workload identity.
+`doctor.sh` MUST verify the existing cluster, PVC/PV, image identity, ports and
+required dependency probes before any Pod replacement. No `hostPath`, anonymous
+volume or broad label selector is allowed.
 
 ## Interruption and cleanup
 
-Use `trap` for `EXIT`, `INT`, `TERM` to release the deployment lock and remove only named temporary links/state files. Persist state before a network/SSH-sensitive step. On reconnect run `reconcile`: read state, resolve current, inspect process identity and continue verification or use the recorded rollback target. Never remove a lock directory by age or kill an unknown process.
+Use `trap` for `EXIT`, `INT` and `TERM` to release `rollback/deploy.lock` and
+remove only named temporary links/state files. Persist state before a
+network-sensitive step. On reconnect run `reconcile`: resolve the root `lib`,
+inspect process/container/workload identity and continue verification or use the
+recorded rollback target. Never remove a lock directory by age or kill an
+unknown process.
 
 ## Environment loading report
 
-Report only one of `systemd EnvironmentFile`, `explicit Shell loader`, `dedicated env parser`, or `not started`, plus the config path. Direct execution of `current/bin/start.sh` does not inherit a systemd `EnvironmentFile`; it must load the file itself or invoke a wrapper that does.
+Report only one of `systemd EnvironmentFile`, `explicit Shell loader`,
+`dedicated env parser`, or `not started`, plus the config path. Never output
+environment values, secrets or complete sensitive connection URLs.
