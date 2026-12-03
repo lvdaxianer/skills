@@ -28,7 +28,7 @@ required_checks = [
     "resources", "configuration", "dependencies", "conflict", "persistence",
     "lifecycle", "security", "observability", "rollback-space",
 ]
-path_refs = ["service_root", "conf", "data", "logs", "backup", "release_root"]
+path_refs = ["service_root", "conf", "data", "logs", "backup", "release_root", "rollback", "records"]
 preflight = {
     "common_checks": required_checks,
     "mode_checks": {
@@ -63,7 +63,30 @@ preflight = {
         "access": ["read", "write", "execute"],
         "required": True,
     }],
-    "dependencies": [],
+    "dependencies": [
+        {
+            "name": "elasticsearch",
+            "kind": "database",
+            "required": True,
+            "probe": {
+                "type": "http",
+                "endpoint_ref": "es_health",
+                "timeout_seconds": 5,
+                "retries": 2,
+            },
+        },
+        {
+            "name": "metrics",
+            "kind": "other",
+            "required": False,
+            "probe": {
+                "type": "tcp",
+                "endpoint_ref": "metrics_endpoint",
+                "timeout_seconds": 3,
+                "retries": 1,
+            },
+        },
+    ],
     "resources": {
         "minimum_memory_bytes": 1073741824,
         "minimum_cpu_cores": 1,
@@ -86,6 +109,10 @@ elif scenario == "unsafe-path-ref":
     preflight["storage"]["paths"][0]["path_ref"] = "/tmp/customer-root"
 elif scenario == "missing-mode-check":
     preflight["mode_checks"].pop("docker")
+elif scenario == "missing-probe":
+    preflight["dependencies"][0].pop("probe")
+elif scenario == "invalid-probe":
+    preflight["dependencies"][0]["probe"].pop("endpoint_ref")
 
 resources = []
 for resource_class in ["frontend", "backend", "lib", "conf", "database", "object-storage"]:
@@ -112,6 +139,18 @@ manifest = {
     "offline_supported": True,
     "required_privilege": "sudo",
     "entrypoints": {name: f"{name}.sh" for name in ["deploy", "service", "doctor", "rollback", "uninstall"]},
+    "service_entrypoints": {
+        "start": "bin/start.sh",
+        "stop": "bin/stop.sh",
+        "restart": "bin/restart.sh",
+        "doctor": "bin/doctor.sh",
+    },
+    "lifecycle": {
+        "mode": "systemd",
+        "systemd_unit": "example.service",
+        "config_path": "conf/example.env",
+        "secret_config_path": "conf/example.secret.env",
+    },
     "mode_payloads": {
         mode: {"path": f"modes/{mode}", "required_files": []}
         for mode in ["vm", "docker", "kubernetes"]
@@ -164,5 +203,7 @@ expect_fail invalid-threshold
 expect_fail unknown-check
 expect_fail unsafe-path-ref
 expect_fail missing-mode-check
+expect_fail missing-probe
+expect_fail invalid-probe
 
 echo "preflight contract test passed"
