@@ -38,7 +38,7 @@
 - [x] 6.1 运行 `for t in service-deploy/tests/test-*.sh; do bash "$t"; done`，预期全部通过。
 - [x] 6.2 运行 `bash -n service-deploy/scripts/*.sh service-deploy/tests/*.sh`、JSON 解析和 `openspec validate unify-service-root-layout --strict`，预期全部成功。
 - [x] 6.3 执行 per-task audit、代码审查和工作区卫生检查，确认无未授权文件、敏感值或错误旧 canonical 描述。
-- [ ] 6.4 按项目提交规范提交、合并到 `master`，主分支重跑测试，归档 OpenSpec change 并验证归档结果。
+- [x] 6.4 按项目提交规范提交、合并到 `master`，主分支重跑测试，归档 OpenSpec change 并验证归档结果。
 
 ## Workflow follow-up
 
