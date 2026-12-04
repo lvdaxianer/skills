@@ -8,23 +8,23 @@
 
 ### Requirement: Deployment root and layout are configurable
 
-部署流程 SHALL 接受绝对 `deploy_root` 和稳定的 `service_name`；`deploy_root` 是最终物理 `service_root`，不得再拼接 `service_name`。确认后的服务根目录 MUST 使用固定的 `lib/`、`conf/`、`data/`、`bin/` 和 `rollback/` 边界；根目录 `lib` MUST 是指向 `rollback/releases/<release-id>/lib` 的软链接，且不得创建或依赖 `current`、`active-release` 目录或文件。
+部署流程 SHALL 接受绝对 `deploy_root` 和稳定的 `service_name`；`deploy_root` 是最终物理 `service_root`，不得再拼接 `service_name`。确认后的服务根目录 MUST 遵循 canonical 目录树：`bin/` 为唯一日常运维入口，`releases/<release-id>/` 为不可变版本，`current` MUST 是 releases 内部的当前版本软链接，`conf/`、`data/`、`logs/`、`run/` 和 `release-records/` 位于 release 外部。
 
 #### Scenario: Use a custom deployment root
 - **WHEN** 客户确认 `/home/deployer/deploy/order-api` 作为服务根目录
-- **THEN** 物理机、Docker 和 Kubernetes 的部署材料 MUST 以该目录为唯一 service root，且不得追加 `service_name`；目录 MUST 提供 `lib`、`conf`、`data`、`bin` 和 `rollback`，活动版本通过 `lib -> rollback/releases/<release-id>/lib` 解析
+- **THEN** 物理机、Docker 和 Kubernetes 的部署材料 MUST 以该目录为唯一 service root，且不得追加 `service_name`；目录 MUST 提供 `bin/`、`releases/`、`current`、外置运行目录和 release records
 
 #### Scenario: Use the default deployment root
 - **WHEN** 用户只提供服务名和发布包而没有客户确认的绝对服务根目录
-- **THEN** 流程 MAY 展示建议值，但 MUST 保持 dry-run，不得创建目录、停止服务或切换 `lib`
+- **THEN** 流程 MAY 展示建议值，但 MUST 保持 dry-run，不得创建目录、停止服务或切换 `current`
 
 #### Scenario: Reject path escape
-- **WHEN** 解析后的目标路径不在 service root 下，或 `lib` 软链接目标不在 `rollback/releases/<release-id>/lib` 下
+- **WHEN** 解析后的目标路径不在 service root 下，或 `current` 不是 `releases/<release-id>` 下的物理目录
 - **THEN** 流程 MUST 在任何停止、容器创建或写入动作前失败
 
 #### Scenario: Reject current-style selectors
-- **WHEN** 包或现场声明 `current`、`active-release` 或按最新目录自动选择活动版本
-- **THEN** 校验 MUST 失败，并要求使用根目录 `lib` 的物理目标作为唯一活动版本选择
+- **WHEN** 包或现场声明根目录 `lib`、`rollback/releases`、`active-release`，或把运维入口放在 service root 根目录
+- **THEN** 校验 MUST 失败，并要求迁移到 `bin/`、`releases/` 和 `current` canonical 结构
 
 ### Requirement: Deployment mode is selected before preflight
 
@@ -56,67 +56,67 @@
 
 ### Requirement: Operator lifecycle actions use package entrypoints
 
-面向实施人员的服务操作 MUST 通过服务根目录 `bin/` 下的稳定入口完成；`start.sh`、`stop.sh`、`restart.sh` 和 `doctor.sh` MUST 存在且可执行。入口 MUST 解析根目录 `lib` 的物理目标，使用精确的 release、容器或 Kubernetes workload identity，并执行相应健康检查。
+面向实施人员的服务操作 MUST 通过 `<service_root>/bin/` 下稳定且可执行的 `doctor.sh`、`deploy.sh`、`service.sh`、`rollback.sh` 和 `uninstall.sh` 完成；`releases/<release-id>/bin/` 不得提供同名运维入口。
 
 #### Scenario: Restart the active release
-- **WHEN** 实施人员执行 `bin/restart.sh`
-- **THEN** 入口 MUST 解析根目录 `lib` 指向的 release，先执行声明的依赖探针，再重启精确目标，并重新执行 readiness、liveness 和业务 smoke check
+- **WHEN** 实施人员执行 `<service_root>/bin/service.sh` 的重启操作
+- **THEN** 入口 MUST 解析 `current` 指向的精确 release，先执行声明的依赖探针，再重启精确目标，并重新执行 readiness、liveness 和业务 smoke check
 
 #### Scenario: Missing lifecycle entrypoint
-- **WHEN** `bin/start.sh`、`bin/stop.sh`、`bin/restart.sh` 或 `bin/doctor.sh` 任一不存在、不可执行或不在确认的 service root 下
-- **THEN** 包校验 MUST 失败，且不得停止服务、切换 `lib` 或创建容器/Pod
+- **WHEN** service-root `bin/doctor.sh`、`deploy.sh`、`service.sh`、`rollback.sh` 或 `uninstall.sh` 任一不存在、不可执行或不在确认的 service root 下
+- **THEN** 包校验 MUST 失败，且不得停止服务、切换 `current` 或创建容器/Pod
 
 #### Scenario: Ambiguous lifecycle target
-- **WHEN** 根目录 `lib` 是悬空链接、目标越界、目标不在 `rollback/releases`，或无法从 manifest 解析唯一目标
+- **WHEN** `current` 是悬空链接、目标越界、目标不在 `releases/`，或 release 内脚本被当作稳定运维入口
 - **THEN** 入口 MUST 停止并报告需要人工 reconcile 的证据，不得按最新目录猜测或使用宽泛匹配
 
 ### Requirement: Each release uses an immutable, sortable name
 
-每次发布 SHALL 使用 `<service-name>-<YYYYMMDDHHmmss>-<version-or-git-short-sha>-<three-digit-sequence>`；四个字段 MUST 通过格式校验，服务级序列 MUST 单调递增且永不复用。release 目录 MUST 位于 `rollback/releases/` 下；无 Git SHA 且无有效包版本时 version MUST 为 `manual`。
+每次发布 SHALL 使用 `<service-name>-<YYYYMMDDHHmmss>-<version-or-git-short-sha>-<three-digit-sequence>`；release 目录 MUST 位于 `releases/` 下，服务级序列 MUST 单调递增且永不复用。
 
 #### Scenario: Allocate a release number concurrently
 - **WHEN** 两个发布同时申请序列
 - **THEN** 服务锁 MUST 使它们获得不同的三位序列，失败发布也消耗已分配序列
 
 #### Scenario: Missing source metadata
-- **WHEN** 无 Git SHA 且无有效包版本
-- **THEN** version 字段 MUST 为 `manual`
+- **WHEN** 无 Git SHA 且无有效包版本，或 release 试图写入 `rollback/releases/`
+- **THEN** version MUST 为 `manual`，且旧 release 位置 MUST 被拒绝
 
 #### Scenario: Release with a Git commit
 - **WHEN** 发布包关联提交 `c0de7043...` 且序号为 1
-- **THEN** 版本目录 MUST 类似 `rollback/releases/kbsearch-20261028100814-c0de704-001`
+- **THEN** 版本目录 MUST 类似 `releases/kbsearch-20261028100814-c0de704-001`
 
 #### Scenario: Release without a Git commit
 - **WHEN** 发布包没有提交记录但版本号为 `v1.2.3`
-- **THEN** 版本字段 MUST 使用 `v1.2.3`
+- **THEN** 版本字段 MUST 使用 `v1.2.3`，且目录仍 MUST 位于 `releases/`
 
 #### Scenario: Manual release without metadata
 - **WHEN** 发布包没有提交记录和版本号
-- **THEN** 版本字段 MUST 使用 `manual`
+- **THEN** 版本字段 MUST 使用 `manual`，且不得使用 `lib` 软链接猜测活动版本
 
 ### Requirement: Runtime configuration remains outside releases
 
-运行配置和持久化数据 MUST 留在 release 之外；全局环境文件 MUST 位于 `conf/<service_name>.env`，敏感环境变量 MAY 位于 `conf/<service_name>.secret.env`，并不得由发布包覆盖。部署包或镜像内的默认配置可以作为 fallback，但不得覆盖外置配置；Docker overlay MUST 通过显式 manifest 进入运行时，且不得遮蔽默认 `/app/lib`。
+运行配置和持久化数据 MUST 留在 release 之外；外置配置位于 `<service_root>/conf/`，数据、日志、运行状态和 release records 分别位于声明的外置目录。升级不得覆盖这些边界；Docker overlay MUST 通过显式 release manifest 进入运行时。
 
 #### Scenario: Preserve existing runtime configuration
-- **WHEN** 新版本发布且已有 `<service-root>/conf/` 或 `<service-root>/data/`
-- **THEN** 新版本 MUST 复用这些外置输入，升级不得清空或覆盖 `conf`、`data`；缺少必需配置、mount 或 override manifest 时 MUST 在 `lib` 切换或容器替换前失败
+- **WHEN** 新版本发布且已有 `<service_root>/conf/` 或 `<service_root>/data/`
+- **THEN** 新版本 MUST 复用这些外置输入，升级不得清空或覆盖它们；缺少必需配置、mount 或 override manifest 时 MUST 在 `current` 切换或容器替换前失败
 
 #### Scenario: Unsafe shell configuration
 - **WHEN** env 文件包含命令替换、函数、重定向、管道或执行语句
-- **THEN** Shell loader MUST 拒绝加载并在 `lib` 切换前失败
+- **THEN** Shell loader MUST 拒绝加载并在 `current` 切换前失败
 
 #### Scenario: Missing required key
 - **WHEN** 必填 key 缺失或值为空
-- **THEN** 部署 MUST 失败且不得切换 `lib`
+- **THEN** 部署 MUST 失败且不得切换 `current`
 
 #### Scenario: Missing required configuration or mount
 - **WHEN** 必需配置、required-persistent mount 或 override manifest 不存在、不可读或校验失败
-- **THEN** 发布 MUST 在 `lib` 切换或容器替换前失败，原活动版本保持不变
+- **THEN** 发布 MUST 在 `current` 切换或容器替换前失败，原活动版本保持不变
 
 #### Scenario: Missing required configuration
 - **WHEN** 必需配置或配置文件不可读
-- **THEN** 发布 MUST 在切换 `lib` 前失败，原活动版本保持不变
+- **THEN** 部署 MUST 在切换 `current` 前失败，原活动版本保持不变
 
 #### Scenario: Default library with incremental JAR
 - **WHEN** `overrides/lib/custom.jar` 校验通过
@@ -124,19 +124,19 @@
 
 ### Requirement: Lifecycle commands are service-provided
 
-`bin/start.sh`、`bin/stop.sh`、`bin/restart.sh` 和 `bin/doctor.sh` MUST 是所有部署模式的统一生命周期适配边界。对于 `runtime_target=docker-container`，生命周期命令 MUST 使用通过 Dockerfile 标准和 egress-restricted startup gate 的镜像；这不改变 `systemd`、`manual-foreground` 和 `manual-background` 模式，但 systemd Unit 名称必须严格为 `<service_name>.service`。
+稳定的 service-root `bin/` 入口 MUST 适配所有部署模式；版本内部运行脚本 MUST 位于所选 release 的 `bin/`，并由稳定入口解析精确 release、容器或 Kubernetes workload identity。
 
 #### Scenario: Start a Docker service without systemd
 - **WHEN** runtime target 为 `docker-container` 且没有 systemd unit
-- **THEN** `bin` 入口仍可使用 Compose 或 Docker CLI 的手动前台/后台模式，且必须执行相同的容器身份和健康门禁
+- **THEN** `<service_root>/bin/service.sh` 仍可使用 Compose 或 Docker CLI 的声明模式，且必须执行相同的容器身份和健康门禁
 
 #### Scenario: Test both current and release entry points
 - **WHEN** 服务包进入任一 host-process、Docker 或 Kubernetes 模式
-- **THEN** 包 MUST 从 `<service-root>/bin/` 调用四个标准脚本，并不得要求 `/service-root/current/bin` 或 release 内另一个生命周期入口
+- **THEN** contract test MUST 验证 `<service_root>/current/bin/<runtime-script>` 与 `<service_root>/releases/<release-id>/bin/<runtime-script>` 解析到相同物理 release，并验证 service-root `bin/` 运维入口存在
 
 #### Scenario: Start with service scripts
-- **WHEN** 服务提供根目录 `bin/stop.sh`、`bin/start.sh` 和 `bin/doctor.sh`
-- **THEN** 部署流程 MUST 使用这些脚本完成停止、启动、重启前依赖检查和状态/健康检查
+- **WHEN** 服务提供 service-root `bin/service.sh` 和目标 release 的内部运行脚本
+- **THEN** 部署流程 MUST 使用稳定入口完成停止、启动、重启前依赖检查和状态/健康检查
 
 #### Scenario: Start without systemd
 - **WHEN** 用户选择手动模式且没有 systemd unit
@@ -144,35 +144,35 @@
 
 #### Scenario: Use manual foreground mode
 - **WHEN** 用户选择 `manual-foreground`
-- **THEN** `bin/start.sh` MUST 输出或执行前台启动命令，并由用户通过 `Ctrl+C` 停止，流程不得要求 PID 文件或 systemd
+- **THEN** service-root `bin/service.sh` MUST 调用目标 release 的前台运行脚本，并由用户通过 `Ctrl+C` 停止，流程不得要求 PID 文件或 systemd
 
 #### Scenario: Use manual background mode
 - **WHEN** 用户选择 `manual-background`
-- **THEN** `bin/start.sh` MUST 使用声明的后台启动命令，`bin/stop.sh` MUST 使用精确、可审计的停止命令或进程身份校验，禁止使用宽泛的 `killall java`
+- **THEN** service-root `bin/service.sh` MUST 使用目标 release 的声明后台命令和精确进程身份校验，禁止使用宽泛的 `killall java`
 
 #### Scenario: Use systemd mode
 - **WHEN** 用户选择 `systemd`
-- **THEN** 流程 MUST 使用 `/etc/systemd/system/<service_name>.service`，并由该 Unit 调用确认 service root 下的 `bin/start.sh` 和 `bin/stop.sh`；Unit 名称、FragmentPath 和目标服务名 MUST 完全匹配
+- **THEN** systemd Unit MUST 调用确认 service root 下的稳定入口，并由入口解析当前 `current` 的物理目标
 
 #### Scenario: Systemd restart uses the service unit
-- **WHEN** systemd 管理的服务执行 `bin/restart.sh`
+- **WHEN** systemd 管理的服务执行 `<service_root>/bin/service.sh` 的重启操作
 - **THEN** 脚本 MUST 先执行重启前依赖探针，再调用 `systemctl restart <service_name>.service`，不得直接启动或杀掉底层进程
 
 #### Scenario: Use systemd for a Docker service
 - **WHEN** runtime target 为 `docker-container` 且 lifecycle mode 为 `systemd`
-- **THEN** `<service_name>.service` 只管理声明的 Docker/Compose adapter，adapter 必须使用根目录 `lib` 解析出的 release manifest、精确 project/container identity 和外置配置
+- **THEN** `<service_name>.service` 只管理声明的 Docker/Compose adapter，adapter 必须使用 `current` 解析出的 release manifest、精确 project/container identity 和外置配置
 
 #### Scenario: Manual background identity is insufficient
-- **WHEN** 只有 PID 文件而没有用户、完整 cmdline、release `lib` 路径、启动时间和端口归属校验
+- **WHEN** 只有 PID 文件而没有用户、完整 cmdline、release 路径、启动时间和端口归属校验
 - **THEN** stop 或 rollback MUST 停止并报告，不得继续切换
 
 #### Scenario: Preserve host lifecycle modes
 - **WHEN** runtime target 为 `host-process`
-- **THEN** 既有 systemd、manual-foreground、manual-background 行为和根目录 `bin` 的物理路径 contract test MUST 保持不变
+- **THEN** systemd、manual-foreground、manual-background 行为和 current/release 内部脚本的物理路径 contract test MUST 保持不变
 
 #### Scenario: Runtime startup is self-contained
 - **WHEN** image starts with registry、package、code 和 model repositories blocked and only declared business dependencies reachable
-- **THEN** startup、readiness、liveness 和 smoke checks may proceed；检测到未声明下载或安装时 MUST 失败、保留 failed release 且不改变旧 `lib` 目标
+- **THEN** startup、readiness、liveness 和 smoke checks MAY proceed；检测到未声明下载或安装时 MUST 失败、保留 failed release 且不改变旧 `current` 目标
 
 ### Requirement: Environment loading follows lifecycle mode
 
@@ -192,31 +192,31 @@
 
 ### Requirement: Release switching is atomic and rollbackable
 
-流程 MUST 在 `prepared` 和 `validated` 后停止服务、以同目录临时软链接原子替换根目录 `lib`、启动并验证；任何失败 MUST 保留 failed release，并按记录的旧 `lib` 物理目标回滚。不得创建或依赖 `current` 或 `active-release`。
+流程 MUST 在 `prepared` 和 `validated` 后停止服务，以同目录临时软链接原子替换 `current`，启动并验证；任何失败 MUST 保留 failed release，并按记录的 `previous_release` 恢复。不得创建或依赖 `lib` 或 `active-release` 选择器。
 
 #### Scenario: Successful switch
-- **WHEN** 目标版本校验和健康检查均通过
-- **THEN** 根目录 `lib` MUST 指向目标 `rollback/releases/<release-id>/lib`，并记录旧 `lib` 目标作为回滚目标
+- **WHEN** 目标版本校验和与健康检查均通过
+- **THEN** `current` MUST 指向目标 `releases/<release-id>`，并记录旧的 `previous_release`
 
 #### Scenario: Failed health check
 - **WHEN** 新版本启动后健康检查失败
-- **THEN** 根目录 `lib` MUST 恢复到旧物理目标，服务恢复到旧版本状态，新版本目录保留用于排查；若回滚健康检查也失败，流程 MUST 记录 incident，不得猜测或切换第三个版本
+- **THEN** `current` MUST 恢复到记录的 `previous_release`，新版本目录保留用于排查；若回滚健康检查也失败，流程 MUST 记录 incident，不得猜测或切换第三个版本
 
 ### Requirement: Retention cleanup protects rollback safety
 
-流程 SHALL 提供 `retention preview` 和显式 `retention apply`；默认保留五个 verified release，保护根目录 `lib` 的物理目标、记录的旧回滚目标、active、failed、unverified，并且删除集合 MUST 在解析后逐项确认位于 `rollback/releases` 目录。
+流程 SHALL 提供 `retention preview` 和显式 `retention apply`；默认保留五个 verified release，保护 `current`、`previous_release`、active、failed、unverified 以及被 override chain 引用的 release，删除集合 MUST 逐项解析并位于 `releases/` 内。
 
 #### Scenario: Preview before apply
 - **WHEN** operator 执行 retention preview
 - **THEN** 只输出或记录精确 deleted release IDs，不删除任何目录
 
 #### Scenario: Unsafe deletion candidate
-- **WHEN** 候选路径为 `rollback/releases` 之外、损坏目录、未知目录或根目录 `lib` 的目标
+- **WHEN** 候选路径位于 `releases/` 之外、是未知目录或被保护 release 引用
 - **THEN** apply MUST 拒绝该项并保留现场
 
 #### Scenario: More than five verified releases
 - **WHEN** 服务已有超过 5 个已验证版本且新发布成功
-- **THEN** 仅清理超出保留策略且不受保护的最旧版本
+- **THEN** 仅清理超出保留策略且不受保护的 `releases/` 下最旧版本
 
 #### Scenario: Failed release is retained
 - **WHEN** 新版本发布或健康检查失败
@@ -228,11 +228,11 @@
 
 #### Scenario: Required dependency fails
 - **WHEN** Elasticsearch 等 required 依赖的连接或只读健康探针失败
-- **THEN** `bin/restart.sh` MUST 不调用 systemd、Docker 或 Kubernetes 的重启动作，保持当前服务运行并输出修复证据
+- **THEN** `<service_root>/bin/service.sh restart` MUST 不调用 systemd、Docker 或 Kubernetes 的重启动作，保持当前服务运行并输出修复证据
 
 #### Scenario: Optional dependency fails
 - **WHEN** optional 依赖探针失败但所有 required 依赖通过
-- **THEN** `doctor.sh` MUST 标记告警，`bin/restart.sh` MAY 继续重启，但健康报告必须包含该告警
+- **THEN** `doctor.sh` MUST 标记告警，`<service_root>/bin/service.sh restart` MAY 继续重启，但健康报告必须包含该告警
 
 #### Scenario: Post-restart recovery fails
 - **WHEN** 重启后服务自身或 required 依赖健康检查失败
@@ -240,14 +240,14 @@
 
 ### Requirement: Release metadata is stored with the rollback unit
 
-每个 `rollback/releases/<release-id>/` MUST 包含版本 manifest 和文件校验清单，记录 release ID、应用版本、来源提交或 `manual`、构建时间、部署模式、artifact checksum、前一版本引用和 `lib` 目标。记录不得包含密码、Token、私钥或完整敏感连接串。
+每个 `releases/<release-id>/` MUST 包含版本 manifest 和文件校验清单，记录 release ID、应用版本、来源提交或 `manual`、构建时间、部署模式、artifact checksum 和 `previous_release`。记录不得包含密码、Token、私钥或完整敏感连接串。
 
 #### Scenario: Inspect active release through lib
-- **WHEN** `doctor.sh` 解析根目录 `lib`
-- **THEN** 它 MUST 解析到一个 `rollback/releases/<release-id>/lib`，读取同一 release 单元的 manifest 并校验路径、版本和 checksum 一致
+- **WHEN** `doctor.sh` 解析 `current`
+- **THEN** 它 MUST 解析到一个 `releases/<release-id>`，读取同一 release 单元的 manifest 并校验路径、版本和 checksum 一致，不得依赖根级 `lib` 选择器
 
 #### Scenario: Missing release metadata
-- **WHEN** `lib` 目标缺少 manifest、校验清单或内容校验失败
+- **WHEN** `current` 目标缺少 manifest、校验清单或内容校验失败
 - **THEN** `doctor.sh` 和部署流程 MUST 失败，且不得启动、重启或切换该版本
 
 ### Requirement: Deployment produces an auditable release record
@@ -272,14 +272,14 @@
 
 ### Requirement: Preflight validates port, storage and permission boundaries
 
-所选部署模式的 doctor MUST 只读检查声明端口的冲突和监听边界、目标路径的可用字节与 inode、运行用户的 owner/group 和读写执行能力；未知占用者或任一必需项失败 MUST 阻止部署。若端口属于根目录 `lib` 目标对应的精确服务身份，doctor MAY 放行但必须保留身份证据。
+所选部署模式的 doctor MUST 只读检查 service root、5 个稳定入口、`current` 边界、release 路径、端口、存储、owner/group 和运行用户读写执行能力；未知占用者或任一必需项失败 MUST 阻止部署。
 
 #### Scenario: Port is occupied by an unrelated identity
-- **WHEN** 声明端口已被无法证明属于当前服务的进程、容器或 workload 使用
+- **WHEN** 声明端口已被无法证明属于当前 `current` 目标的进程、容器或 workload 使用
 - **THEN** doctor MUST 标记失败、报告非敏感身份摘要并阻止停止/写入/替换
 
 #### Scenario: Upgrade sees the current service port
-- **WHEN** 声明端口由根目录 `lib` 目标对应的 release 或精确 Docker/Kubernetes identity 使用
+- **WHEN** 声明端口由 `current` 目标对应的 release 或精确 Docker/Kubernetes identity 使用
 - **THEN** doctor MAY 将该项标记为通过，但 MUST 保留身份证据并继续执行其他检查
 
 #### Scenario: Storage or permission is insufficient
@@ -296,16 +296,24 @@
 
 #### Scenario: All required checks pass
 - **WHEN** 所选模式的 package、目录、资源、依赖、配置和身份检查均通过
-- **THEN** doctor MUST 生成绑定 package、mode、物理目录和时间的可审计通过报告，部署才可继续
+- **THEN** doctor MUST 生成绑定 package、mode、物理目录、canonical layout 和时间的可审计通过报告，部署才可继续
 
 ### Requirement: Deployment consumes a fresh redacted preflight report
 
-部署流程 MUST 在任何停止、写入、容器/Pod 创建或 `lib` 切换前验证 doctor 报告的 package SHA、部署模式、物理目录、检查状态和有效期；报告缺失、过期、跨包或包含敏感内容时 MUST 保持 dry-run。报告生成/校验失败时只可保留脱敏字段名和证据路径。
+部署流程 MUST 在任何停止、写入、容器/Pod 创建或 `current` 切换前验证 doctor 报告的 package SHA、部署模式、物理目录、canonical layout、检查状态和有效期；报告缺失、过期、跨包或包含敏感内容时 MUST 保持 dry-run。
 
 #### Scenario: Report is stale or mismatched
-- **WHEN** doctor 报告与当前 package、mode、目录或有效期不匹配
+- **WHEN** doctor 报告与当前 package、mode、物理目录、入口布局或有效期不匹配
 - **THEN** deploy MUST 拒绝继续并要求重新运行 doctor
 
 #### Scenario: Report contains sensitive values
 - **WHEN** 诊断报告包含密码、Token、私钥、环境值或完整敏感连接串
 - **THEN** 报告生成/校验 MUST 失败并在错误中仅保留脱敏字段名和证据路径
+
+### Requirement: Mixed directory layers are a hard gate
+
+任何同时混用交付包入口、service-root 运维入口、release 内部运行脚本或旧目录选择器的布局 MUST 在 package、doctor 或 deploy 阶段被拒绝。
+
+#### Scenario: Service root contains mixed entrypoints
+- **WHEN** service root 根目录、`service_root/bin/` 和 `releases/<release-id>/bin/` 同时出现职责重复或未声明的入口
+- **THEN** 校验 MUST 失败并保持 dry-run，不得继续到停止、写入或 current 切换
