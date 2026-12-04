@@ -22,7 +22,7 @@ Every package supporting host-process, Docker or Kubernetes MUST declare one log
 
 ### Requirement: Persistence targets are mode-specific and fail closed
 
-All supported modes MUST expose the same logical service-root layout. VM deployments MUST use customer-confirmed absolute host directories; Docker MUST map customer-confirmed host paths or named volumes to the declared logical paths; Kubernetes MUST use an existing reachable cluster and existing bound or bindable PVC/PV for each persisted logical path. Kubernetes MUST NOT silently use `hostPath`, create a cluster, or fall back to Docker/VM. External-managed rows MUST name the external owner and non-sensitive recovery evidence.
+All modes MUST expose the same logical service-root layout. VM MUST use confirmed absolute host directories; Docker MUST map confirmed host paths or volumes; Kubernetes MUST use an existing cluster and bound or bindable PVC/PV. Kubernetes MUST reject `hostPath`, cluster creation and Docker/VM fallback. External-managed rows MUST name the owner and recovery evidence.
 
 #### Scenario: VM persistence passes
 
