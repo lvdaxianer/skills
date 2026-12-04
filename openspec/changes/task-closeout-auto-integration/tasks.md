@@ -21,7 +21,7 @@
 
 - [x] 4.1 运行收尾审计回归测试、`bash -n` 和可用时的 `shellcheck`，记录全部结果
 - [x] 4.2 运行 `openspec validate task-closeout-auto-integration --type change --strict`，核对任务清单、规格和实现覆盖
-- [ ] 4.3 完成差异审查、中文报告规则审查和最终任务审计，确认 source branch ancestry、任务 worktree 清理及 `master` 集成结果
+- [x] 4.3 完成差异审查、中文报告规则审查和最终任务审计，确认 source branch ancestry、任务 worktree 清理及 `master` 集成结果
 
 ## Workflow follow-up
 
