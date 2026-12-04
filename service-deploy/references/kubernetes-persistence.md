@@ -1,5 +1,12 @@
 # Kubernetes 持久化硬门禁
 
+## 统一逻辑服务目录
+
+Kubernetes 使用与 VM、Docker 相同的逻辑服务目录：`bin`、`lib`、`releases`、
+`conf`、`data`、`logs`、`run` 和 `release-records`。每个持久化路径必须映射到
+现有、可访问且已绑定的 PVC/PV，或明确声明为 external-managed。缺少 PVC/PV 时
+硬失败；不得使用 `hostPath`、匿名节点存储、新建集群或 Docker/VM 回退。
+
 本文件只适用于已有、可访问且由客户确认的 Kubernetes 集群。它不负责安装集群，也不把 Kubernetes 降级为 Docker 或物理机运行。
 
 ## 实施人员先确认的资源表

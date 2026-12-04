@@ -1,5 +1,14 @@
 # Docker Deployment, Persistence and Incremental Overrides
 
+## Unified service-root mapping
+
+Docker MUST expose the same logical service-root contract as VM and Kubernetes:
+`bin`, `lib`, `releases`, `conf`, `data`, `logs`, `run` and `release-records`. The
+container may map these paths from customer-confirmed host paths or named volumes,
+but the application contract does not change. `lib` resolves the active
+`releases/<release-id>/lib`; `current` is not a runtime selector. No mount may mask
+`/app`, `/app/bin`, `/app/lib`, `/app/html` or the entrypoint.
+
 ## Scope and target selection
 
 Docker is an optional `runtime_target=docker-container`; it does not remove the existing `host-process` target or the three lifecycle modes `systemd`, `manual-foreground` and `manual-background`. Kubernetes, Helm, Swarm and cluster scheduling are outside this reference.
@@ -24,7 +33,7 @@ release-bound override manifest and its checksum
 optional override-compaction evidence
 ```
 
-`current` MUST point to the release descriptor under `releases/<release-id>/`. A container is accepted only when its labels, mode-specific image identity, Compose project, mounts and ports match the current descriptor. The current release owns only its delta; every effective override MUST resolve through its recorded `override_chain` of release directories. Compose MUST use rendered physical release paths, such as `/service-root/releases/<release-id>/overrides` mounted as `/app/overrides/layers/00`, not `/service-root/current` or a global `/service-root/overrides` path.
+`lib` MUST resolve to the release descriptor under `releases/<release-id>/lib`. A container is accepted only when its labels, mode-specific image identity, Compose project, mounts and ports match the lib-selected descriptor. The selected release owns only its delta; every effective override MUST resolve through its recorded `override_chain` of release directories. Compose MUST use rendered physical release paths, such as `/service-root/releases/<release-id>/overrides` mounted as `/app/overrides/layers/00`, not a selector path or a global `/service-root/overrides` path.
 
 ## Build contract
 
@@ -74,9 +83,9 @@ An override-only release MUST satisfy all of the following:
    directory.
 4. The new manifest records the same image identity as `base_release` and the
    rendered Compose file mounts every physical release path in `override_chain`,
-   newest first, never a `current` symlink path.
+   newest first, never a selector symlink path.
 5. The normal stop, recreate/start, health, dependency, smoke and loaded-
-   override checks pass before `current` or `latest` changes.
+   override checks pass before `lib` or `latest` changes.
 
 If the previous image identity is missing, cannot be inspected, or cannot be
 retrieved under the selected transport, an override-only release is blocked.
@@ -291,7 +300,7 @@ The service root is the only default host boundary. `DEPLOY_ROOT` is already tha
 | containerized database/index | `<service-root>/volumes/<name>/` | dedicated read-write volume | MUST have database/index backup or rebuild evidence |
 | release-bound incremental override | `<service-root>/releases/<release-id>/overrides/` | read-only | record and backup manifest/files with the release |
 | logs | `<service-root>/logs/` or journald | write-only/log driver | bounded rotation and capacity alert |
-| release/audit state | `<service-root>/release-records/` and `current` | not normally mounted | MUST be retained for recovery |
+| release/audit state | `<service-root>/release-records/` and `lib` target | not normally mounted | MUST be retained for recovery |
 | runtime state | `<service-root>/run/` | optional temporary mount | never the sole source of truth |
 | temp/cache | container `/tmp` or declared cache volume | ephemeral/rebuildable | no backup |
 
@@ -375,11 +384,11 @@ secrets.
 
 ### `systemd` (recommended for unattended services)
 
-The unit supervises a foreground Docker/Compose adapter and uses the current manifest. It MUST declare `User`, `WorkingDirectory`, `EnvironmentFile` or dedicated loader, `Restart`, start/stop timeouts, `LimitNOFILE` and exact `ExecStart`/`ExecStop`. The adapter MUST not use `--volumes` on stop.
+The unit supervises a foreground Docker/Compose adapter and uses the lib-selected manifest. It MUST declare `User`, `WorkingDirectory`, `EnvironmentFile` or dedicated loader, `Restart`, start/stop timeouts, `LimitNOFILE` and exact `ExecStart`/`ExecStop`. The adapter MUST not use `--volumes` on stop.
 
 ### `manual-foreground`
 
-Use the selected release's physically rendered Compose file, for example `docker compose -f /service-root/releases/<release-id>/container/compose.yaml up`, or an equivalent `docker run` command without `-d`. The operator owns the terminal and uses `Ctrl+C`; health checks begin only after the operator confirms the exact container is running. Do not resolve mount paths through `current`.
+Use the selected release's physically rendered Compose file, for example `docker compose -f /service-root/releases/<release-id>/container/compose.yaml up`, or an equivalent `docker run` command without `-d`. The operator owns the terminal and uses `Ctrl+C`; health checks begin only after the operator confirms the exact container is running. Do not resolve mount paths through a selector link.
 
 ### `manual-background`
 
@@ -423,9 +432,9 @@ Container running, `docker inspect` success or an HTTP `200` alone is insufficie
 
 ## Rollback and recovery
 
-On failure, stop only the new container identity, restore the recorded previous `current`, Registry digest or local image ID, physical Compose manifest, persistence manifest and release-bound override manifest, recreate the exact previous container and rerun status/readiness/liveness/dependency/smoke checks. A previous image, verified archive or required mount that cannot be restored makes rollback `failed` and requires incident handling; do not select a third release. Application rollback never automatically rolls back a database schema.
+On failure, stop only the new container identity, restore the recorded previous `lib`, Registry digest or local image ID, physical Compose manifest, persistence manifest and release-bound override manifest, recreate the exact previous container and rerun status/readiness/liveness/dependency/smoke checks. A previous image, verified archive or required mount that cannot be restored makes rollback `failed` and requires incident handling; do not select a third release. Application rollback never automatically rolls back a database schema.
 
-After SSH interruption or host reboot, `reconcile` MUST inspect durable state, `current`, the selected transport's image identity/verified archive, mounts and labels before creating anything. `manual-background` has no automatic reboot recovery; use an operator runbook or choose systemd.
+After SSH interruption or host reboot, `reconcile` MUST inspect durable state, `lib`, the selected transport's image identity/verified archive, mounts and labels before creating anything. `manual-background` has no automatic reboot recovery; use an operator runbook or choose systemd.
 
 ## Retention and image cleanup
 

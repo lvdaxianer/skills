@@ -4,7 +4,7 @@ This mapping records the observed deployment failure classes without including h
 
 | SceneForge finding | v2 control | Acceptance evidence |
 | --- | --- | --- |
-| `current/bin/startup.sh` resolved the wrong service root through a symlink | Physical `$0` resolution plus three-parent version-local root calculation | Contract test calls current and physical release paths and compares service-root/releases/current |
+| legacy selector script resolved the wrong service root through a symlink | Physical `$0` resolution from service-root/bin plus lib boundary calculation | Layout contract test calls the stable service-root entrypoints and compares service-root/releases/lib |
 | Release directories had no enforced sequence grammar | Strict release ID regex and service-local sequence allocator | `sequence.state` mode `0600`, exclusive lock, failed attempt consumes number |
 | Archive integrity was implicit | SHA-256, optional/conditional signature and provenance gate | `sha256sum -c`, provenance result in record |
 | Tar path traversal/tarbomb risk was unspecified | Reject absolute/`../` members, unsafe links, forbidden external directories and extra top-level layout | Pre-extraction member scan and staging-only promotion |

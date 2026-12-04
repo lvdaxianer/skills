@@ -97,37 +97,36 @@
     "entrypoints": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["deploy", "service", "doctor", "rollback", "uninstall"],
+      "required": ["install"],
       "properties": {
-        "deploy": { "$ref": "#/$defs/relativeExecutable" },
-        "service": { "$ref": "#/$defs/relativeExecutable" },
-        "doctor": { "$ref": "#/$defs/relativeExecutable" },
-        "rollback": { "$ref": "#/$defs/relativeExecutable" },
-        "uninstall": { "$ref": "#/$defs/relativeExecutable" }
+        "install": { "const": "install.sh" }
       }
     },
     "service_entrypoints": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["doctor", "deploy", "service", "rollback", "uninstall"],
+      "required": ["doctor", "deploy", "service", "rollback", "uninstall", "start", "stop", "status", "healthcheck"],
       "properties": {
         "doctor": { "type": "string", "const": "bin/doctor.sh" },
         "deploy": { "type": "string", "const": "bin/deploy.sh" },
         "service": { "type": "string", "const": "bin/service.sh" },
         "rollback": { "type": "string", "const": "bin/rollback.sh" },
-        "uninstall": { "type": "string", "const": "bin/uninstall.sh" }
+        "uninstall": { "type": "string", "const": "bin/uninstall.sh" },
+        "start": { "type": "string", "const": "bin/start.sh" },
+        "stop": { "type": "string", "const": "bin/stop.sh" },
+        "status": { "type": "string", "const": "bin/status.sh" },
+        "healthcheck": { "type": "string", "const": "bin/healthcheck.sh" }
       }
     },
     "service_layout": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["service_root", "service_bin", "release_root", "release_bin", "current", "conf", "data", "logs", "run", "release_records"],
+      "required": ["service_root", "service_bin", "release_root", "lib", "conf", "data", "logs", "run", "release_records"],
       "properties": {
         "service_root": { "const": "." },
         "service_bin": { "const": "bin" },
         "release_root": { "const": "releases/<release-id>" },
-        "release_bin": { "const": "releases/<release-id>/bin" },
-        "current": { "const": "current" },
+        "lib": { "const": "lib" },
         "conf": { "const": "conf" },
         "data": { "const": "data" },
         "logs": { "const": "logs" },

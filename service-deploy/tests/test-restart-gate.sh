@@ -19,8 +19,8 @@ assert_contains() {
 write_fixture() {
   local root=$1
   local release="$root/releases/demo-20261203153100-v1.1.0-001"
-  mkdir -p "$root/bin" "$root/conf" "$release/bin" "$root/fake-bin"
-  ln -s releases/demo-20261203153100-v1.1.0-001 "$root/current"
+  mkdir -p "$root/bin" "$root/conf" "$release/lib" "$root/fake-bin"
+  ln -s releases/demo-20261203153100-v1.1.0-001/lib "$root/lib"
   cat > "$root/bin/doctor.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -57,23 +57,13 @@ case "${1:-}" in
     ;;
 esac
 EOF
-  cat > "$release/bin/start.sh" <<'EOF'
+  for helper in start stop status healthcheck; do
+    cat > "$root/bin/$helper.sh" <<'EOF'
 #!/usr/bin/env bash
 exit 0
 EOF
-  cat > "$release/bin/stop.sh" <<'EOF'
-#!/usr/bin/env bash
-exit 0
-EOF
-  cat > "$release/bin/status.sh" <<'EOF'
-#!/usr/bin/env bash
-exit 0
-EOF
-  cat > "$release/bin/healthcheck.sh" <<'EOF'
-#!/usr/bin/env bash
-exit 0
-EOF
-  chmod 0750 "$root/bin/doctor.sh" "$root/bin/service.sh" "$release/bin/"*.sh
+  done
+  chmod 0750 "$root/bin/"*.sh
   cat > "$root/fake-bin/systemctl" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -105,14 +95,13 @@ passed_root="$TEMP_ROOT/passed"
 write_fixture "$passed_root"
 run_restart_case "$passed_root" pass
 test "$(cat "$passed_root/systemctl.calls")" = 'restart demo.service'
-test ! -e "$passed_root/bin/start.sh"
-test -x "$passed_root/current/bin/start.sh"
-test -x "$passed_root/current/bin/stop.sh"
+test -x "$passed_root/bin/start.sh"
+test -x "$passed_root/bin/stop.sh"
 
 env_root="$TEMP_ROOT/env"
 release="$env_root/releases/demo-20261203153100-v1.1.0-001"
-mkdir -p "$env_root/bin" "$env_root/conf" "$release/bin"
-ln -s releases/demo-20261203153100-v1.1.0-001 "$env_root/current"
+mkdir -p "$env_root/bin" "$env_root/conf" "$release/lib"
+ln -s releases/demo-20261203153100-v1.1.0-001/lib "$env_root/lib"
 cat > "$env_root/conf/demo.env" <<'EOF'
 APP_MODE=prod
 ES_ENDPOINT=https://es.internal:9200
@@ -153,13 +142,13 @@ cat > "$unit_file" <<EOF
 [Service]
 EnvironmentFile=$env_root/conf/demo.env
 EnvironmentFile=-$env_root/conf/demo.secret.env
-ExecStart=$env_root/current/bin/start.sh
-ExecStop=$env_root/current/bin/stop.sh
+ExecStart=$env_root/bin/start.sh
+ExecStop=$env_root/bin/stop.sh
 EOF
 assert_contains "EnvironmentFile=$env_root/conf/demo.env" "$unit_file"
 assert_contains "EnvironmentFile=-$env_root/conf/demo.secret.env" "$unit_file"
-assert_contains "ExecStart=$env_root/current/bin/start.sh" "$unit_file"
-assert_contains "ExecStop=$env_root/current/bin/stop.sh" "$unit_file"
+assert_contains "ExecStart=$env_root/bin/start.sh" "$unit_file"
+assert_contains "ExecStop=$env_root/bin/stop.sh" "$unit_file"
 if grep -Eq 'ES_PASSWORD=|redacted-fixture-secret' "$unit_file"; then
   echo 'systemd unit leaked env value' >&2
   exit 1
@@ -167,5 +156,5 @@ fi
 
 assert_contains 'health gates' "$SKILL_ROOT/references/lifecycle-modes.md"
 assert_contains 'EnvironmentFile' "$SKILL_ROOT/references/lifecycle-modes.md"
-assert_contains 'Direct execution of `current/bin/start.sh`' "$SKILL_ROOT/references/lifecycle-modes.md"
+assert_contains 'Direct execution of `bin/start.sh`' "$SKILL_ROOT/references/lifecycle-modes.md"
 echo 'restart gate contract test passed'

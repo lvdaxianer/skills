@@ -89,7 +89,7 @@ def safe_absolute_path(value, field):
 def check_header(manifest):
     """校验顶层字段和部署模式。"""
     require_object(manifest, "manifest")
-    for field in ("schema_version", "service", "deployment_mode", "service_root", "resources"):
+    for field in ("schema_version", "service", "deployment_mode", "service_root", "service_layout", "resources"):
         if field not in manifest:
             fail(f"manifest 缺少字段：{field}")
     if manifest["schema_version"] != "1":
@@ -97,6 +97,19 @@ def check_header(manifest):
     if manifest["deployment_mode"] not in SUPPORTED_MODES:
         fail("deployment_mode 不是支持的部署方式")
     safe_absolute_path(manifest["service_root"], "service_root")
+    layout = manifest["service_layout"]
+    expected_layout = {
+        "bin": "bin",
+        "lib": "lib",
+        "releases": "releases",
+        "conf": "conf",
+        "data": "data",
+        "logs": "logs",
+        "run": "run",
+        "release-records": "release-records",
+    }
+    if layout != expected_layout:
+        fail("service_layout 必须精确声明统一逻辑目录")
     if not isinstance(manifest["resources"], list) or not manifest["resources"]:
         fail("resources 必须是非空数组")
 

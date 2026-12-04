@@ -30,7 +30,7 @@ assert_file "$skill_root/scripts/package-contract-test.sh"
 assert_file "$skill_root/scripts/persistence-contract-test.sh"
 assert_file "$skill_root/tests/test-persistence-hard-gate.sh"
 
-for entrypoint in deploy.sh service.sh doctor.sh rollback.sh uninstall.sh; do
+for entrypoint in deploy.sh service.sh doctor.sh rollback.sh uninstall.sh start.sh stop.sh status.sh healthcheck.sh install.sh; do
   assert_contains "$entrypoint" "$skill_root/SKILL.md"
 done
 
@@ -98,12 +98,11 @@ for definition in {"preflightPort", "storageRequirements", "permissionRequiremen
     if definition not in schema["$defs"]:
         raise SystemExit(f"preflight schema is missing definition: {definition}")
 entrypoints = schema["properties"]["service_entrypoints"]
-if set(entrypoints["required"]) != {"doctor", "deploy", "service", "rollback", "uninstall"}:
+if set(entrypoints["required"]) != {"doctor", "deploy", "service", "rollback", "uninstall", "start", "stop", "status", "healthcheck"}:
     raise SystemExit("service entrypoint schema is incomplete")
 layout = schema["properties"]["service_layout"]
 if set(layout["required"]) != {
-    "service_root", "service_bin", "release_root", "release_bin", "current",
-    "conf", "data", "logs", "run", "release_records",
+    "service_root", "service_bin", "release_root", "lib", "conf", "data", "logs", "run", "release_records",
 }:
     raise SystemExit("service layout schema is incomplete")
 lifecycle = schema["properties"]["lifecycle"]

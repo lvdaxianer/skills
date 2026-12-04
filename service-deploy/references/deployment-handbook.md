@@ -20,19 +20,15 @@
 
 ## 2. 一页快速开始
 
-手册最前面必须给出以下入口，命令路径以包根目录为准：
+手册最前面必须区分一次性 bootstrap 与安装后入口：
 
 ```bash
-./doctor.sh       # 只检测，不安装
-./deploy.sh       # 首次部署或升级
-./service.sh      # 启动、停止、重启、状态、日志菜单
-./rollback.sh     # 回滚上一成功发布
-./uninstall.sh    # 卸载程序，数据默认保留
+./install.sh      # 包根唯一一次性入口
 ```
 
-快速路径必须明确三层 preflight：先校验部署包，再运行 `./doctor.sh` 做只读现场检查，最后由 `./deploy.sh` 校验绑定报告后才允许变更。端口冲突、磁盘空间/inode 不足、权限不足或报告为 dry-run 时不得继续。
+快速路径必须明确三层 preflight：先校验部署包，再由安装器运行 service root 的 doctor 做只读现场检查，最后由 service root 的 deploy 校验绑定报告后才允许变更。端口冲突、磁盘空间/inode 不足、权限不足或报告为 dry-run 时不得继续。
 
-以上五个命令只属于交付包根目录，是首次安装、升级和交付边界。安装成功后，日常运维必须切换到已安装服务根目录的唯一入口：
+install.sh 只属于交付包根目录，是首次安装、升级和交付边界。安装成功后，日常运维必须切换到已安装服务根目录的唯一入口：
 
 ```text
 <service-root>/bin/
@@ -40,10 +36,14 @@
 ├── deploy.sh
 ├── service.sh
 ├── rollback.sh
-└── uninstall.sh
+├── uninstall.sh
+├── start.sh
+├── stop.sh
+├── status.sh
+└── healthcheck.sh
 ```
 
-服务根目录的 `bin/` 只能放这五个运维入口；版本内部的 `start.sh`、`stop.sh`、`status.sh`、`healthcheck.sh` 只能位于 `releases/<release-id>/bin/`，不得把它们提升为日常入口。
+服务根目录的 `bin/` 统一放九个入口；`releases/<release-id>/` 不得再放 `bin/`，不得把版本内部脚本作为第二层入口。
 
 `service.sh` 至少提供以下选项：
 

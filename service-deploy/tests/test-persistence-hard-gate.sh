@@ -26,7 +26,7 @@ for resource_class in classes:
     item = {
         "resource_class": resource_class,
         "default_in_image": resource_class not in {"database", "object-storage"},
-        "persistence_decision": "host-persistent" if deployment_mode == "docker" else "cluster-persistent",
+        "persistence_decision": "host-persistent" if deployment_mode in {"vm", "docker"} else "cluster-persistent",
         "container_path": f"/app/overrides/{resource_class}",
         "read_only": resource_class not in {"database", "object-storage"},
         "override_allowed": resource_class not in {"database", "object-storage"},
@@ -39,7 +39,7 @@ for resource_class in classes:
             "record_path": "/srv/example/release-records/persistence-confirmation.json",
         },
     }
-    if deployment_mode == "docker":
+    if deployment_mode in {"vm", "docker"}:
         item["host_path"] = f"/srv/example/persistence/{resource_class}"
     else:
         item["pvc"] = {
@@ -55,6 +55,16 @@ manifest = {
     "service": "example",
     "deployment_mode": deployment_mode,
     "service_root": "/srv/example",
+    "service_layout": {
+        "bin": "bin",
+        "lib": "lib",
+        "releases": "releases",
+        "conf": "conf",
+        "data": "data",
+        "logs": "logs",
+        "run": "run",
+        "release-records": "release-records",
+    },
     "resources": resources,
 }
 
@@ -118,6 +128,7 @@ expect_fail "k8s-unbound" kubernetes k8s-unbound
 expect_fail "masked-root" docker masked-root
 expect_fail "masked-conf" docker masked-conf
 expect_pass "valid-docker" docker valid
+expect_pass "valid-vm" vm valid
 expect_pass "valid-kubernetes" kubernetes valid
 expect_pass "valid-external" docker external-managed
 
