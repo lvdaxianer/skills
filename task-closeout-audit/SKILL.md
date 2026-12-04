@@ -1,14 +1,14 @@
 ---
 name: task-closeout-audit
-description: "仅在用户显式调用 /task-closeout-audit 时使用：审计当前 Git 仓库中的任务分支和 worktree，依据合并证据自动清理安全资源，并始终用中文回答。保留未合并、未知、脏、锁定、超出范围和孤立资源。"
+description: "仅在用户显式调用 /task-closeout-audit 时使用：审计当前 Git 仓库中的任务分支和 worktree，依据待整合内容和合并证据自动整合或清理安全资源，并始终用中文回答。保留未知 source 仍有内容、锁定、超出范围和孤立资源。"
 compatibility: Requires Git and a Bash-compatible shell; no network or external package is needed.
 ---
 
 # 任务收尾审计
 
 仅在用户显式调用 `/task-closeout-audit` 时使用。它会回答任务是否合并、
-临时分支是否仍存在、worktree 是否仍存在，并对证据充分且安全的资源自动
-完成清理。
+临时分支是否仍存在、worktree 是否仍存在，并对有待整合内容的任务自动完成
+整合，对没有待整合内容的资源自动完成清理。
 
 ## 用户可见输出语言（强制）
 
@@ -29,8 +29,18 @@ compatibility: Requires Git and a Bash-compatible shell; no network or external 
 | `PRESENT` / `ABSENT` | 存在 / 不存在 |
 | `CLEAN` / `UNCOMMITTED` | 干净 / 有未提交修改 |
 | `CLEANED` | 已清理 |
-| `SKIPPED_DIRTY` | 已跳过：存在未提交修改 |
+| `INTEGRATED` | 已自动整合 |
+| `NOT_NEEDED` | 不需要整合 |
+| `SKIPPED_DIRTY` | 已跳过：存在未提交修改且无法安全整合 |
 | `SKIPPED_CURRENT_WORKTREE` | 已跳过：当前正在使用的 worktree |
+| `SKIPPED_LOCKED_WORKTREE` | 已跳过：worktree 已锁定 |
+| `SKIPPED_UNKNOWN_SOURCE` | 已跳过：缺少可用来源分支 |
+| `SKIPPED_UNKNOWN_CONTENT` | 已跳过：无法确认待整合内容 |
+| `SKIPPED_SOURCE_DIRTY` | 已跳过：来源 worktree 有未提交修改 |
+| `TASK_COMMIT_FAILED` | 整合失败：任务改动提交失败 |
+| `MERGE_FAILED` | 整合失败：合并冲突或合并命令失败 |
+| `SOURCE_WORKTREE_FAILED` | 整合失败：来源 worktree 准备失败 |
+| `SOURCE_CLEANUP_FAILED` | 整合失败：临时来源 worktree 清理失败 |
 | 其他 `SKIPPED_*` | 已跳过：按实际原因用中文说明 |
 | `WORKTREE_REMOVE_FAILED` | worktree 删除失败 |
 | `BRANCH_DELETE_FAILED` | 分支删除失败 |
@@ -39,18 +49,17 @@ compatibility: Requires Git and a Bash-compatible shell; no network or external 
 
 ## 清理安全边界
 
-- 只有当可读的 `.source_branch` 指向现有本地 source branch，且
-  `git merge-base --is-ancestor <task-branch> <source-branch>` 成功时，才
-  报告“已合并”。
-- 对已确认合并的任务，不再询问确认：删除 `.claude/worktrees/` 下干净、
-  非当前 worktree，然后用 `git branch -d` 删除本地任务分支。
-- 只有在 worktree 没有用户修改、仅剩 Skill 自己的 `.source_branch` 元数据
-  时，脚本才可使用 `git worktree remove --force`；不会强制删除脏或锁定的
-  worktree。
-- 保留未合并、未知、脏、锁定、当前、路径缺失、超出约定目录和孤立资源。
-  worktree 删除失败时，不得继续删除关联分支。
-- 不执行合并、切换分支、重置文件、清理 worktree 注册表、删除远程分支，
-  也不能根据本地记录缺失推断历史上已经成功完成。
+- 任务分支存在 source branch 尚未包含的独有提交，或 worktree 存在除
+  `.source_branch` 外的本地改动时，视为仍有待整合内容。
+- 可读的 `.source_branch` 必须指向现有本地 source branch；目标有效且安全时，
+  自动提交任务本地改动、合并任务分支，再清理任务 worktree 和本地分支。
+- 没有待整合内容的任务，即使 merge evidence 为未合并或未知，也可以在路径、
+  当前 worktree、锁定状态和分支删除检查通过后直接清理。
+- source metadata 缺失或 source 分支不存在时，不猜测合并目标；仍有提交或本地
+  改动的任务必须保留并报告未知证据。
+- 当前、锁定、路径缺失、超出约定目录、source 脏、合并冲突、提交失败或删除
+  失败的资源仍必须保留；worktree 删除失败时不得继续删除关联分支。
+- 不删除远程分支，不清理孤立 worktree，不重置 source worktree 的用户改动。
 
 ## 执行步骤
 
@@ -88,6 +97,6 @@ compatibility: Requires Git and a Bash-compatible shell; no network or external 
 ## 内部资源
 
 - `scripts/audit_task_closeout.sh`：确定性的 Git 审计和安全自动清理脚本。
-- `tests/test_audit_task_closeout.sh`：覆盖已清理、脏、锁定、未合并、未知、
-  当前和孤立状态的临时仓库回归测试。
+- `tests/test_audit_task_closeout.sh`：覆盖已清理、自动整合、无内容直清、未知
+  有内容保留、锁定、source 脏、冲突、当前和孤立状态的临时仓库回归测试。
 - `evals/evals.json`：显式调用、安全边界和中文输出评测提示。
