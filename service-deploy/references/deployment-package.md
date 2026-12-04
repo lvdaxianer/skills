@@ -31,17 +31,13 @@ package-contract-test.sh  ->  ./doctor.sh  ->  ./deploy.sh
        静态事实                 现场事实          变更门禁
 ```
 
-缺少 preflight、端口冲突、空间/inode、权限或报告绑定时，安装器只能输出 dry-run，不得停止、写入、创建容器/Pod 或切换 current。
+缺少 preflight、端口冲突、空间/inode、权限或报告绑定时，安装器只能输出 dry-run，不得停止、写入、创建容器/Pod 或切换 lib。
 
 ## 2. 推荐目录
 
 ```text
 deploy-package/
-├── deploy.sh
-├── service.sh
-├── doctor.sh
-├── rollback.sh
-├── uninstall.sh
+├── install.sh                  # 唯一一次性包根入口
 ├── package-manifest.json
 ├── checksums.sha256
 ├── docs/
@@ -70,6 +66,7 @@ deploy-package/
 │       └── scripts/
 └── app/
     ├── application/
+    ├── bin/                    # 安装后 service_root/bin 的九个脚本
     ├── config.schema.json
     ├── health/
     └── smoke/
@@ -77,7 +74,7 @@ deploy-package/
 
 如果某个模式不在包的支持矩阵中，manifest MUST 明确列出不支持原因；不能留下看起来可用但未验证的半套目录。
 
-交付包根目录的五个脚本只负责交付、首次安装和升级。安装完成后，部署器必须在最终 `<service-root>/bin/` 物理化同名五个运维入口；后续日常运维不得回到包根目录，也不得直接调用 `releases/<release-id>/bin/` 的版本内部脚本。
+交付包根目录只有 install.sh，负责一次性校验、首次安装和升级引导。安装完成后，部署器必须在最终 `<service-root>/bin/` 物理化九个入口；后续日常运维不得回到包根目录，也不得直接调用 release 内部 shell。
 
 ## 3. 三种模式必须准备的内容
 
@@ -95,7 +92,7 @@ deploy-package/
 - 已验证的 immutable release tag。
 - `registry` 模式的 manifest digest，或 `local-daemon`/`archive` 模式的 local image ID。
 - 离线 `docker save` 归档及 SHA-256，或已验证 Registry 信息。
-- 渲染后的 Compose/CLI 清单，使用物理绝对路径，不使用 `current` 解析挂载源。
+- 渲染后的 Compose/CLI 清单，使用物理绝对路径，不使用 `current` 或其他隐式 selector 解析挂载源。
 - 默认资源持久化确认表：前端、后端、`lib`、`conf`、数据库、MinIO/对象存储、索引和其他不可重建资源逐项确认。
 - 持久化挂载 manifest：客户确认的绝对宿主机路径、容器路径、用途、只读、备份和恢复方法；代码/配置覆盖目录可以为空但必须存在于清单。
 - release-bound override delta、override_chain、文件校验和和加载顺序。
@@ -136,7 +133,7 @@ deploy-package/
 | MinIO/对象存储数据 | 通常没有 | 独立宿主机路径/PVC/PV 或外部对象存储 | 独立可写数据挂载 |
 | 索引/其他不可重建数据 | 按服务声明 | 独立宿主机路径/PVC/PV 或 external-managed | 按清单声明 |
 
-每一行都必须记录决定、确认人、确认时间、备份策略、恢复步骤和记录路径。未确认不得执行停止、写入、容器/Pod 创建或 `current` 切换；只能输出 dry-run。
+每一行都必须记录决定、确认人、确认时间、备份策略、恢复步骤和记录路径。未确认不得执行停止、写入、容器/Pod 创建或 `lib` 切换；只能输出 dry-run。
 
 ## 5. 包内禁止内容
 

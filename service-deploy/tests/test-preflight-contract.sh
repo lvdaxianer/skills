@@ -9,10 +9,12 @@ trap 'rm -rf "$TEMP_ROOT"' EXIT
 write_package() {
   local package_root=$1
   local scenario=$2
-  mkdir -p "$package_root" "$package_root/modes/vm" "$package_root/modes/docker" "$package_root/modes/kubernetes"
-  for entrypoint in deploy service doctor rollback uninstall; do
-    printf '#!/usr/bin/env bash\nexit 0\n' > "$package_root/$entrypoint.sh"
-    chmod 755 "$package_root/$entrypoint.sh"
+  mkdir -p "$package_root" "$package_root/app/bin" "$package_root/modes/vm" "$package_root/modes/docker" "$package_root/modes/kubernetes"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$package_root/install.sh"
+  chmod 755 "$package_root/install.sh"
+  for entrypoint in deploy service doctor rollback uninstall start stop status healthcheck; do
+    printf '#!/usr/bin/env bash\nexit 0\n' > "$package_root/app/bin/$entrypoint.sh"
+    chmod 755 "$package_root/app/bin/$entrypoint.sh"
   done
 
   python3 - "$package_root/package-manifest.json" "$package_root" "$scenario" <<'PY'
@@ -138,20 +140,23 @@ manifest = {
     "architectures": ["amd64"],
     "offline_supported": True,
     "required_privilege": "sudo",
-    "entrypoints": {name: f"{name}.sh" for name in ["deploy", "service", "doctor", "rollback", "uninstall"]},
+    "entrypoints": {"install": "install.sh"},
     "service_entrypoints": {
         "doctor": "bin/doctor.sh",
         "deploy": "bin/deploy.sh",
         "service": "bin/service.sh",
         "rollback": "bin/rollback.sh",
         "uninstall": "bin/uninstall.sh",
+        "start": "bin/start.sh",
+        "stop": "bin/stop.sh",
+        "status": "bin/status.sh",
+        "healthcheck": "bin/healthcheck.sh",
     },
     "service_layout": {
         "service_root": ".",
         "service_bin": "bin",
         "release_root": "releases/<release-id>",
-        "release_bin": "releases/<release-id>/bin",
-        "current": "current",
+        "lib": "lib",
         "conf": "conf",
         "data": "data",
         "logs": "logs",
@@ -174,10 +179,10 @@ manifest = {
 }
 
 if scenario == "misplaced-entrypoint":
-    misplaced = root / "modes/vm/deploy.sh"
+    misplaced = root / "modes/vm/install.sh"
     misplaced.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
     misplaced.chmod(0o755)
-    manifest["entrypoints"]["deploy"] = "modes/vm/deploy.sh"
+    manifest["entrypoints"]["install"] = "modes/vm/install.sh"
 
 files = []
 for path in sorted(root.rglob("*")):

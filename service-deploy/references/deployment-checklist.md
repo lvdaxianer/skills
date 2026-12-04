@@ -14,7 +14,7 @@ Mark every gate with a command output, record path or explicit operator confirma
 - [ ] Confirm installation materializes exactly those five executable operator entries under `<service-root>/bin/`; do not expose runtime `start.sh`, `stop.sh`, `status.sh` or `healthcheck.sh` there.
 - [ ] Print the default persistence resource table and obtain an explicit customer decision for frontend, backend, lib, conf, database, object-storage and other non-rebuildable resources; missing confirmation keeps the run dry-run only.
 - [ ] Validate absolute `DEPLOY_ROOT` as the complete `service_root`, lowercase `service_name` as metadata, release ID fields and the physical root boundary.
-- [ ] Resolve `current` with physical paths; record current, previous and reject outside/dangling/regular-directory targets.
+- [ ] Resolve `lib` with physical paths; record lib target and previous release, and reject current/active-release, outside, dangling or regular-directory selectors.
 - [ ] Acquire `run/deploy.lock`; install traps for lock and named temporary state cleanup.
 - [ ] Check disk warning/critical thresholds, owner/group, service user, runtime version and permissions.
 - [ ] Check every required port for conflict and listener boundary; accept an existing listener only with exact current service identity evidence, otherwise stop.
@@ -50,7 +50,7 @@ Mark every gate with a command output, record path or explicit operator confirma
 - [ ] Lock and allocate next never-used three-digit sequence in `release-records/sequence.state` (`0600`); persist attempt before promotion.
 - [ ] Build and regex-validate `<service-name>-<YYYYMMDDHHmmss>-<version-or-git-short-sha>-<three-digit-sequence>`; use `manual` if no Git/version.
 - [ ] Extract only into a new staging directory below releases; never overwrite conf/logs/run/release-records.
-- [ ] Run the current contract test against both current and physical release script paths.
+- [ ] Run the layout contract test against all nine service-root/bin entrypoints and the physical lib target; reject release/bin.
 - [ ] Promote complete staging directory to immutable release path.
 - [ ] For Docker, promote the immutable release descriptor containing `image_transport`, release tag, mode-specific image identity and persistence/override manifests; do not build from production context.
 
@@ -58,7 +58,7 @@ Mark every gate with a command output, record path or explicit operator confirma
 
 - [ ] Record `previous_release` and write state `validated`.
 - [ ] Stop with declared adapter; status must prove old identity is down. Stop failure blocks switching.
-- [ ] State `stopped`; atomically replace current via same-directory temporary symlink; verify physical target.
+- [ ] State `stopped`; atomically replace lib via same-directory temporary symlink; verify physical target.
 - [ ] State `switched`; start via systemd EnvironmentFile, restricted Shell loader or dedicated parser.
 - [ ] State `started`; verify process/service user, cmdline, loaded artifact and port ownership.
 - [ ] For Docker, verify exact container/project identity, service/release labels, Registry digest or local image ID, configured user, mounts and port ownership.

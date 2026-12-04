@@ -110,7 +110,7 @@ def check_identity(manifest):
 
 
 def check_service_contract(manifest):
-    """校验服务根目录入口、配置文件和 systemd unit 的稳定命名。"""
+    """校验统一 service-root 入口、lib selector、配置文件和 systemd unit。"""
     entrypoints = manifest["service_entrypoints"]
     expected_entrypoints = {
         "doctor": "bin/doctor.sh",
@@ -118,16 +118,19 @@ def check_service_contract(manifest):
         "service": "bin/service.sh",
         "rollback": "bin/rollback.sh",
         "uninstall": "bin/uninstall.sh",
+        "start": "bin/start.sh",
+        "stop": "bin/stop.sh",
+        "status": "bin/status.sh",
+        "healthcheck": "bin/healthcheck.sh",
     }
     if entrypoints != expected_entrypoints:
-        fail("service_entrypoints 必须精确指向 service root/bin 下的五个脚本")
+        fail("service_entrypoints 必须精确指向 service root/bin 下的九个脚本")
     layout = manifest["service_layout"]
     expected_layout = {
         "service_root": ".",
         "service_bin": "bin",
         "release_root": "releases/<release-id>",
-        "release_bin": "releases/<release-id>/bin",
-        "current": "current",
+        "lib": "lib",
         "conf": "conf",
         "data": "data",
         "logs": "logs",
@@ -355,12 +358,15 @@ def validate_dependency_requirements(dependencies):
 
 
 def check_entrypoints(manifest):
-    """校验五个实施入口存在且具有执行权限。"""
-    required = {"deploy", "service", "doctor", "rollback", "uninstall"}
+    """校验一次性 install 入口和 app/bin 中的九个安装后脚本。"""
+    required = {"install"}
     entries = manifest["entrypoints"]
-    expected_entries = {name: f"{name}.sh" for name in required}
+    expected_entries = {"install": "install.sh"}
     if entries != expected_entries:
-        fail("交付包 entrypoints 必须精确位于 deploy-package 根目录")
+        fail("交付包 entrypoints 必须只包含根目录 install.sh")
+    for legacy in ("doctor.sh", "deploy.sh", "service.sh", "rollback.sh", "uninstall.sh"):
+        if (root / legacy).exists():
+            fail(f"交付包根目录不得重复日常入口：{legacy}")
     missing = sorted(required.difference(entries))
     if missing:
         fail(f"entrypoints 缺少：{', '.join(missing)}")
@@ -368,6 +374,11 @@ def check_entrypoints(manifest):
         path = root / relative_path(entries[name], f"entrypoints.{name}")
         if not path.is_file() or not os.access(path, os.X_OK):
             fail(f"入口不存在或不可执行：{entries[name]}")
+    service_entries = manifest["service_entrypoints"]
+    for name, relative in service_entries.items():
+        path = root / relative_path(f"app/{relative}", f"app.service_entrypoints.{name}")
+        if not path.is_file() or not os.access(path, os.X_OK):
+            fail(f"app/bin 入口不存在或不可执行：{relative}")
 
 
 def check_modes(manifest):
