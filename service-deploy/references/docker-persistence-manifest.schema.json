@@ -4,11 +4,21 @@
   "title": "Docker Persistence and Override Manifest",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "service", "service_root", "release_id", "release_root", "runtime_target", "deployment_mode", "mounts", "overrides", "resources"],
+  "required": ["schema_version", "service", "service_root", "service_layout", "release_id", "release_root", "runtime_target", "deployment_mode", "mounts", "overrides", "resources"],
   "properties": {
     "schema_version": {"type": "string", "const": "1"},
     "service": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"},
     "service_root": {"type": "string", "pattern": "^/[^\\n]*$"},
+    "service_layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bin", "lib", "releases", "conf", "data", "logs", "run", "release-records"],
+      "properties": {
+        "bin": {"const": "bin"}, "lib": {"const": "lib"}, "releases": {"const": "releases"},
+        "conf": {"const": "conf"}, "data": {"const": "data"}, "logs": {"const": "logs"},
+        "run": {"const": "run"}, "release-records": {"const": "release-records"}
+      }
+    },
     "release_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}-[0-9]{14}-[A-Za-z0-9][A-Za-z0-9._+~-]{0,63}-[0-9]{3}$"},
     "release_root": {"type": "string", "pattern": "^/[^\\n]*/releases/[^/]+$"},
     "runtime_target": {"const": "docker-container"},

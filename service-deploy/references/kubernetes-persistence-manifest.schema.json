@@ -4,12 +4,22 @@
   "title": "Kubernetes Persistence Confirmation Manifest",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "service", "deployment_mode", "namespace", "resources"],
+  "required": ["schema_version", "service", "deployment_mode", "namespace", "service_layout", "resources"],
   "properties": {
     "schema_version": {"type": "string", "const": "1"},
     "service": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"},
     "deployment_mode": {"const": "kubernetes"},
     "namespace": {"type": "string", "pattern": "^[a-z0-9]([a-z0-9.-]{0,61}[a-z0-9])?$"},
+    "service_layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bin", "lib", "releases", "conf", "data", "logs", "run", "release-records"],
+      "properties": {
+        "bin": {"const": "bin"}, "lib": {"const": "lib"}, "releases": {"const": "releases"},
+        "conf": {"const": "conf"}, "data": {"const": "data"}, "logs": {"const": "logs"},
+        "run": {"const": "run"}, "release-records": {"const": "release-records"}
+      }
+    },
     "resources": {
       "type": "array",
       "minItems": 6,

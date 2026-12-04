@@ -1,5 +1,10 @@
 # Multi-component Stack and Service Recoverability
 
+All stack modes share the logical service root `bin`, `lib`, `releases`, `conf`,
+`data`, `logs`, `run` and `release-records`. The active release is resolved only
+through `lib -> releases/<release-id>/lib`; VM uses confirmed host directories,
+Docker uses confirmed paths/volumes, and Kubernetes uses confirmed PVC/PV objects.
+
 ## Stack manifest
 
 For backend/frontend/nginx/database migration deployments, require one manifest containing `deployment_id`, component release IDs, compatibility range, artifact/image checksums, runtime target, lifecycle mode, migration status, persistence mounts and rollback order. Backend and frontend MUST share the same deployment ID when they are released as one user-visible stack; independently versioned components need an explicit compatibility range.
@@ -25,6 +30,6 @@ Nginx checks MUST include `nginx -t`, configured listen address/port, TLS certif
 
 Use a non-root service user with only release read/execute, conf read, logs write and run/record permissions. Root startup is a documented risk: a compromised package or command can modify the host. Apply log rotation with bounded retention/compression, alert at a warning disk threshold (for example 20%) and stop at a critical threshold (for example 10%) before staging new artifacts. Retention must not delete failed/unverified releases merely to recover space.
 
-After a crash or reboot, inspect the last state/record, current target, service user, cmdline, ports and health before starting anything. Do not start a second instance based only on a missing PID file.
+After a crash or reboot, inspect the last state/record, lib target, service user, cmdline, ports and health before starting anything. Do not start a second instance based only on a missing PID file.
 
 For Docker, inspect the exact Compose project/container labels, Registry digest or local image ID, required mounts, persistent data paths and every layer in the `override_chain` before recreation. `manual-background` does not auto-recover after reboot; systemd is recommended for unattended Docker services. Never recover by `docker system prune`, broad container filters or volume deletion.
