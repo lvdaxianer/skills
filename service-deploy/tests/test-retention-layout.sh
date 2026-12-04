@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 验证 retention 只操作 releases，并保护 current 与 release-records 记录的版本。
+# 验证 retention 只操作 releases，并保护 lib 当前目标与 release-records 记录的版本。
 set -euo pipefail
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
@@ -14,7 +14,7 @@ CURRENT_RELEASE="demo-20261203153100-v1.1.0-002"
 mkdir -p "$RELEASES/$OLD_RELEASE/bin" "$RELEASES/$OLD_RELEASE/lib" "$RELEASES/$OLD_RELEASE/html" "$RELEASES/$OLD_RELEASE/conf"
 mkdir -p "$RELEASES/$CURRENT_RELEASE/bin" "$RELEASES/$CURRENT_RELEASE/lib" "$RELEASES/$CURRENT_RELEASE/html" "$RELEASES/$CURRENT_RELEASE/conf"
 mkdir -p "$SERVICE_ROOT/release-records" "$SERVICE_ROOT/conf" "$SERVICE_ROOT/data" "$SERVICE_ROOT/logs" "$SERVICE_ROOT/run"
-ln -s "releases/$CURRENT_RELEASE" "$SERVICE_ROOT/current"
+ln -s "releases/$CURRENT_RELEASE/lib" "$SERVICE_ROOT/lib"
 SERVICE_ROOT=$(CDPATH= cd -P "$SERVICE_ROOT" && pwd -P)
 RELEASES="$SERVICE_ROOT/releases"
 
@@ -30,19 +30,19 @@ grep -Fq "service_root=$SERVICE_ROOT" <<<"$preview"
 grep -Fq 'keep_count=1' <<<"$preview"
 grep -Fq "deleted_releases=$OLD_RELEASE" <<<"$preview"
 grep -Fq 'apply_status=preview_only' <<<"$preview"
-! grep -Fq 'active_lib=' <<<"$preview"
+grep -Fq "protected_lib=$RELEASES/$CURRENT_RELEASE/lib" <<<"$preview"
 ! grep -Fq 'active_html=' <<<"$preview"
 ! grep -Fq 'active_conf=' <<<"$preview"
 
 "$RETENTION" apply "$SERVICE_ROOT" 1 --apply >/dev/null
 test ! -d "$RELEASES/$OLD_RELEASE"
 test -d "$RELEASES/$CURRENT_RELEASE"
-test "$(readlink -f "$SERVICE_ROOT/current")" = "$(readlink -f "$RELEASES/$CURRENT_RELEASE")"
+test "$(readlink -f "$SERVICE_ROOT/lib")" = "$(readlink -f "$RELEASES/$CURRENT_RELEASE/lib")"
 
-rm -f "$SERVICE_ROOT/current"
-mkdir "$SERVICE_ROOT/current"
+rm -f "$SERVICE_ROOT/lib"
+mkdir "$SERVICE_ROOT/lib"
 if "$RETENTION" apply "$SERVICE_ROOT" 1 --apply >/dev/null 2>&1; then
-  echo 'regular current directory unexpectedly allowed apply' >&2
+  echo 'regular lib directory unexpectedly allowed apply' >&2
   exit 1
 fi
 
