@@ -43,7 +43,7 @@ record associated with a task worktree.
 
 ### Requirement: Evidence-based merge and cleanup status
 
-The system SHALL determine whether a task still needs its worktree by checking for task-branch commits not contained by the recorded source branch or local worktree changes other than `.source_branch`. If no remaining content exists, it SHALL remove the task worktree and local task branch when the configured path and safety checks pass. If remaining content exists and the recorded source branch is valid, it SHALL integrate the content into that source branch before cleanup. It SHALL preserve resources when the source is unavailable, the source worktree is unsafe, integration fails, the task worktree is current or locked, the path is outside the configured root, or cleanup fails.
+The system SHALL determine whether a task still needs its worktree from unique task commits or local changes other than `.source_branch`. It SHALL clean tasks with no remaining content, integrate tasks with valid source branches, and preserve resources when safety checks or operations fail.
 
 #### Scenario: Merged clean task is cleaned automatically
 
