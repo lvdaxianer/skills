@@ -35,6 +35,11 @@ The system SHALL determine whether a task still needs its worktree by checking f
 - **WHEN** a merged task worktree contains uncommitted changes other than `.source_branch`, the recorded source branch exists, and the source worktree is safe to update
 - **THEN** the system commits the local changes on the task branch, merges the task branch into the recorded source branch, removes the task worktree, and deletes the local task branch
 
+#### Scenario: Merged dirty task is preserved
+
+- **WHEN** a merged task worktree contains uncommitted changes but the source worktree is current, locked, dirty, unavailable, or otherwise unsafe to update
+- **THEN** the system does not remove the worktree or branch and reports the failed or skipped integration reason
+
 #### Scenario: Unmerged task with unique commits is integrated and cleaned
 
 - **WHEN** the task tip is not an ancestor of an existing recorded source branch, the task branch has unique commits, and both worktrees satisfy the safety checks
@@ -55,10 +60,20 @@ The system SHALL determine whether a task still needs its worktree by checking f
 - **WHEN** source metadata is unavailable or invalid and the task branch has unique commits or the task worktree has local changes
 - **THEN** the system preserves the task worktree and local task branch and reports unknown merge evidence
 
+#### Scenario: Unmerged or unknown task is preserved
+
+- **WHEN** the source branch is missing, metadata is unavailable, the task has remaining content, or the task cannot pass integration safety checks
+- **THEN** the system performs no destructive cleanup and reports the corresponding unknown, not-merged, skipped, or failed evidence
+
 #### Scenario: Integration failure does not cascade
 
 - **WHEN** task-local commit, source checkout preparation, source merge, or temporary source worktree cleanup fails
 - **THEN** the system preserves the task worktree and local task branch and reports the exact failed integration stage
+
+#### Scenario: Cleanup failure does not cascade
+
+- **WHEN** task worktree removal fails after integration or direct cleanup preparation
+- **THEN** the system does not attempt to delete the associated branch and reports the worktree removal failure
 
 #### Scenario: Unsafe source or task worktree is preserved
 
@@ -73,6 +88,11 @@ The system SHALL include a machine-readable cleanup and integration state for ev
 
 - **WHEN** the repository contains clean tasks, dirty tasks requiring integration, tasks with no remaining content, unmerged tasks, unknown tasks, and failed or unsafe resources
 - **THEN** the report includes each task's evidence, integration result, resource state, cleanup result, and aggregate counts without claiming preserved resources were deleted
+
+#### Scenario: Mixed cleanup outcomes are summarized
+
+- **WHEN** the repository contains merged clean, integrated dirty, directly cleaned, preserved unmerged, and unknown tasks
+- **THEN** the report includes each task's merge evidence, resource state, integration result, cleanup result, and aggregate cleanup counts without claiming skipped resources were deleted
 
 #### Scenario: No task records are discoverable
 

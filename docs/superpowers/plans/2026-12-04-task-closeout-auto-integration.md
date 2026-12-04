@@ -51,5 +51,5 @@
 - [ ] 运行 `bash -n task-closeout-audit/scripts/audit_task_closeout.sh`。
 - [ ] 运行 `bash task-closeout-audit/tests/test_audit_task_closeout.sh`。
 - [ ] 若 `shellcheck` 可用，运行 `shellcheck task-closeout-audit/scripts/audit_task_closeout.sh`。
-- [ ] 运行 `openspec validate --change task-closeout-auto-integration --strict`。
+- [ ] 运行 `openspec validate task-closeout-auto-integration --type change --strict`。
 - [ ] 检查 `git diff --check`、任务 worktree 状态和 source branch ancestry，完成提交、合并与归档。
