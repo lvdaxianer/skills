@@ -12,29 +12,29 @@ If the artifact is signed or has a provenance/SBOM attestation, verify it before
 
 ## Safe archive extraction
 
-Extract only into a newly created staging directory under the service's `rollback/releases/` filesystem. Before extracting or promoting, inspect every member:
+Extract only into a newly created staging directory under the service's `releases/` filesystem. Before extracting or promoting, inspect every member:
 
 ```sh
 tar -tzf "$artifact" | awk '
-  /^\// || /(^|\/)\.\.($|\/)/ || /(^|\/)(conf|data|run|records)(\/|$)/ { bad=1 }
+  /^\// || /(^|\/)\.\.($|\/)/ || /(^|\/)(conf|logs|run|release-records)(\/|$)/ { bad=1 }
   END { exit bad }
 '
 ```
 
-Also inspect tar metadata for symlinks and hard links. Reject links whose resolved target leaves staging or points to service-root `conf`, `data`, `run`, `records`, or any path outside the release. Require exactly one expected top-level release content layout; do not silently accept a tarbomb with multiple unrelated top-level directories or an extra `package/` wrapper unless the artifact contract names it. After extraction, use `find`/`stat` to check owner/group, regular file modes, executable bits on declared scripts, required files and forbidden device files/FIFOs.
+Also inspect tar metadata for symlinks and hard links. Reject links whose resolved target leaves staging or points to service-root `conf`, `logs`, `run`, `release-records`, or any path outside the release. Require exactly one expected top-level release content layout; do not silently accept a tarbomb with multiple unrelated top-level directories or an extra `package/` wrapper unless the artifact contract names it. After extraction, use `find`/`stat` to check owner/group, regular file modes, executable bits on declared scripts, required files and forbidden device files/FIFOs.
 
 The release package MUST NOT contain live env values, private keys, or instructions that overwrite external paths. A package may contain static non-secret defaults under its own `conf/`, but promotion MUST never copy them into `<service-root>/conf`.
 
 ## Docker image and mount security
 
-For `runtime_target=docker-container`, apply [dockerfile-standard.md](dockerfile-standard.md), validate the image by the selected immutable Registry digest or local image ID and inspect OCI labels before replacing the selected container. Build policy MUST pin base-image digests, reject secrets in build context/layers, and record SBOM/provenance status when policy requires it. Only `registry` mode pulls the verified digest; local-daemon/archive modes MUST validate the preloaded or checksum-loaded local image and MUST NOT build from an unreviewed context.
+For `runtime_target=docker-container`, apply [dockerfile-standard.md](dockerfile-standard.md), validate the image by the selected immutable Registry digest or local image ID and inspect OCI labels before replacing the current container. Build policy MUST pin base-image digests, reject secrets in build context/layers, and record SBOM/provenance status when policy requires it. Only `registry` mode pulls the verified digest; local-daemon/archive modes MUST validate the preloaded or checksum-loaded local image and MUST NOT build from an unreviewed context.
 
 Build stages may fetch pinned and checksum- or signature-verified dependencies. Runtime stages, entrypoints, startup hooks and healthchecks MUST NOT download or install code, packages, models, scripts, certificates or other resources. An offline/egress-restricted startup test is required; access to declared database, Redis, object-store or other business dependencies is allowed, while registry, package, code and model repositories remain blocked.
 
 Render the Compose/CLI manifest before stop or create:
 
 ```sh
-docker compose -f /service-root/rollback/releases/<release-id>/container/compose.yaml config
+docker compose -f /service-root/releases/<release-id>/container/compose.yaml config
 docker image inspect registry.example/service@sha256:<digest>  # registry mode
 # or: docker image inspect service-name:<release-id>            # local modes
 ```
@@ -43,7 +43,7 @@ Resolve every host path with `readlink -f`/`realpath` and require it to remain b
 
 The image's packaged `/app/lib` and default configuration remain available. Mount each physical release layer at a separate path such as `/app/overrides/layers/00:ro` and `/app/overrides/layers/01:ro`, in the exact order recorded by `override_chain`; mounting a host override directory over `/app/lib` is a hard failure because it hides packaged defaults. The effective classpath/config merge must be declared and recorded. A layer may contain only its delta, so the runtime adapter must search newer layers before older layers and then packaged defaults; it must not require a copied effective tree.
 
-Docker image, mount and override failures MUST occur before stopping the selected runtime. Do not print registry credentials, environment values, override contents or secret paths beyond the minimum redacted path metadata needed for diagnosis.
+Docker image, mount and override failures MUST occur before stopping the current runtime. Do not print registry credentials, environment values, override contents or secret paths beyond the minimum redacted path metadata needed for diagnosis.
 
 ## Environment loading boundary
 
@@ -69,4 +69,4 @@ Before load, require service-owned owner/group, mode `0640` or stricter, no worl
 
 ## Configuration acceptance
 
-The deployment record stores `environment_loading` and the selected release `conf` path, never values. A release-bundled env file is allowed only as a validated file under the selected release `conf/`; secrets still require the declared protected source and MUST NOT be copied into a package. If systemd and Shell commands disagree about the loader, stop before the root selector switch.
+The deployment record stores `environment_loading` and the config path, never values. A release-bundled env file is evidence to reject or ignore, not a source to copy. If systemd and Shell commands disagree about the loader, stop before current switch.

@@ -1,55 +1,49 @@
 #!/usr/bin/env bash
-# 验证 retention 只操作 rollback/releases，并保护根 lib 的物理目标。
+# 验证 retention 只操作 releases，并保护 current 与 release-records 记录的版本。
 set -euo pipefail
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 RETENTION="$SCRIPT_DIR/../scripts/retention.sh"
-TEMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/retention-layout.XXXXXX")
+TEMP_ROOT=$(mktemp -d /tmp/retention-layout.XXXXXX)
 trap 'rm -rf -- "$TEMP_ROOT"' EXIT
 
 SERVICE_ROOT="$TEMP_ROOT/service"
-RELEASES="$SERVICE_ROOT/rollback/releases"
-mkdir -p "$RELEASES/demo-20261203153000-v1.0.0-001/lib" \
-  "$RELEASES/demo-20261203153000-v1.0.0-001/html" \
-  "$RELEASES/demo-20261203153000-v1.0.0-001/conf" \
-  "$RELEASES/demo-20261203153100-v1.1.0-002/lib" \
-  "$RELEASES/demo-20261203153100-v1.1.0-002/html" \
-  "$RELEASES/demo-20261203153100-v1.1.0-002/conf" \
-  "$SERVICE_ROOT/data/records" "$SERVICE_ROOT/data/logs" \
-  "$SERVICE_ROOT/bin"
-ln -s rollback/releases/demo-20261203153100-v1.1.0-002/lib "$SERVICE_ROOT/lib"
-ln -s rollback/releases/demo-20261203153100-v1.1.0-002/html "$SERVICE_ROOT/html"
-ln -s rollback/releases/demo-20261203153100-v1.1.0-002/conf "$SERVICE_ROOT/conf"
+RELEASES="$SERVICE_ROOT/releases"
+OLD_RELEASE="demo-20261203153000-v1.0.0-001"
+CURRENT_RELEASE="demo-20261203153100-v1.1.0-002"
+mkdir -p "$RELEASES/$OLD_RELEASE/bin" "$RELEASES/$OLD_RELEASE/lib" "$RELEASES/$OLD_RELEASE/html" "$RELEASES/$OLD_RELEASE/conf"
+mkdir -p "$RELEASES/$CURRENT_RELEASE/bin" "$RELEASES/$CURRENT_RELEASE/lib" "$RELEASES/$CURRENT_RELEASE/html" "$RELEASES/$CURRENT_RELEASE/conf"
+mkdir -p "$SERVICE_ROOT/release-records" "$SERVICE_ROOT/conf" "$SERVICE_ROOT/data" "$SERVICE_ROOT/logs" "$SERVICE_ROOT/run"
+ln -s "releases/$CURRENT_RELEASE" "$SERVICE_ROOT/current"
+SERVICE_ROOT=$(CDPATH= cd -P "$SERVICE_ROOT" && pwd -P)
+RELEASES="$SERVICE_ROOT/releases"
 
-cat > "$SERVICE_ROOT/data/records/old.json" <<'EOF'
-{"release_id":"demo-20261203153000-v1.0.0-001","status":"verified","previous_release":""}
+cat > "$SERVICE_ROOT/release-records/old.json" <<EOF
+{"release_id":"$OLD_RELEASE","status":"verified","previous_release":""}
 EOF
-cat > "$SERVICE_ROOT/data/records/active.json" <<'EOF'
-{"release_id":"demo-20261203153100-v1.1.0-002","status":"verified"}
-EOF
-cat > "$SERVICE_ROOT/data/records/invalid.json" <<'EOF'
-{"release_id":"demo-20261203153100-v1.1.0-002","status":"verified","previous_lib":"/tmp/retention-layout-fixture/rollback/releases/demo-20261203153000-v1.0.0-001/lib"}
+cat > "$SERVICE_ROOT/release-records/current.json" <<EOF
+{"release_id":"$CURRENT_RELEASE","status":"verified"}
 EOF
 
 preview=$("$RETENTION" preview "$SERVICE_ROOT" 1)
-grep -Fq 'active_lib=' <<<"$preview"
-grep -Fq 'active_html=' <<<"$preview"
-grep -Fq 'active_conf=' <<<"$preview"
+grep -Fq "service_root=$SERVICE_ROOT" <<<"$preview"
+grep -Fq 'keep_count=1' <<<"$preview"
+grep -Fq "deleted_releases=$OLD_RELEASE" <<<"$preview"
 grep -Fq 'apply_status=preview_only' <<<"$preview"
-grep -Fq 'deleted_releases=demo-20261203153000-v1.0.0-001' <<<"$preview"
-! grep -Fq 'current=' <<<"$preview"
+! grep -Fq 'active_lib=' <<<"$preview"
+! grep -Fq 'active_html=' <<<"$preview"
+! grep -Fq 'active_conf=' <<<"$preview"
 
+"$RETENTION" apply "$SERVICE_ROOT" 1 --apply >/dev/null
+test ! -d "$RELEASES/$OLD_RELEASE"
+test -d "$RELEASES/$CURRENT_RELEASE"
+test "$(readlink -f "$SERVICE_ROOT/current")" = "$(readlink -f "$RELEASES/$CURRENT_RELEASE")"
+
+rm -f "$SERVICE_ROOT/current"
+mkdir "$SERVICE_ROOT/current"
 if "$RETENTION" apply "$SERVICE_ROOT" 1 --apply >/dev/null 2>&1; then
-  echo 'invalid previous_lib unexpectedly allowed apply' >&2
+  echo 'regular current directory unexpectedly allowed apply' >&2
   exit 1
 fi
-test -d "$RELEASES/demo-20261203153000-v1.0.0-001"
 
-rm -f "$SERVICE_ROOT/data/records/invalid.json"
-"$RETENTION" apply "$SERVICE_ROOT" 1 --apply >/dev/null
-test ! -d "$RELEASES/demo-20261203153000-v1.0.0-001"
-test -d "$RELEASES/demo-20261203153100-v1.1.0-002"
-test "$(readlink -f "$SERVICE_ROOT/lib")" = "$(readlink -f "$RELEASES/demo-20261203153100-v1.1.0-002/lib")"
-test "$(readlink -f "$SERVICE_ROOT/html")" = "$(readlink -f "$RELEASES/demo-20261203153100-v1.1.0-002/html")"
-test "$(readlink -f "$SERVICE_ROOT/conf")" = "$(readlink -f "$RELEASES/demo-20261203153100-v1.1.0-002/conf")"
 echo 'retention layout contract test passed'
