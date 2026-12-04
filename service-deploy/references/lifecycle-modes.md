@@ -19,9 +19,9 @@ The unit owns lifecycle and environment loading:
 ```ini
 [Service]
 User=knowledge
-WorkingDirectory=/service-root/current
+WorkingDirectory=/service-root
 EnvironmentFile=/service-root/conf/service-runtime.env
-ExecStart=/service-root/current/bin/run-main.sh
+ExecStart=/service-root/bin/start.sh
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=90
@@ -39,7 +39,7 @@ Use when an operator intentionally owns the terminal. The command must explicitl
 set -a
 . /service-root/conf/service-runtime.env
 set +a
-exec /usr/bin/java -cp "/service-root/current/lib/*" com.example.Main
+exec /usr/bin/java -cp "/service-root/lib/*" com.example.Main
 ```
 
 The example is valid only after restricted env validation. Operator presses `Ctrl+C` to stop. The Skill MUST wait for confirmation that the process is running before status/health checks and must record `environment_loading=explicit Shell loader` or `dedicated env parser`. It must not fabricate asynchronous health evidence.
@@ -60,7 +60,7 @@ After background start, capture PID, start time, user, cmdline, artifact path an
 
 ### Docker systemd
 
-Use systemd to supervise a foreground `docker compose up` or an equivalent exact Docker adapter. The unit MUST use the physically resolved current manifest and MUST declare `User`, `WorkingDirectory`, environment loading, `Restart`, `RestartSec`, `TimeoutStartSec`, `TimeoutStopSec` and `LimitNOFILE`. `ExecStop` MUST stop the declared Compose project/container and MUST NOT delete volumes.
+Use systemd to supervise a foreground `docker compose up` or an equivalent exact Docker adapter. The unit MUST use the physically resolved lib manifest and MUST declare `User`, `WorkingDirectory`, environment loading, `Restart`, `RestartSec`, `TimeoutStartSec`, `TimeoutStopSec` and `LimitNOFILE`. `ExecStop` MUST stop the declared Compose project/container and MUST NOT delete volumes.
 
 ### Docker manual-foreground
 
@@ -78,4 +78,4 @@ Use `trap` for `EXIT`, `INT`, `TERM` to release the deployment lock and remove o
 
 ## Environment loading report
 
-Report only one of `systemd EnvironmentFile`, `explicit Shell loader`, `dedicated env parser`, or `not started`, plus the config path. Direct execution of `current/bin/start.sh` does not inherit a systemd `EnvironmentFile`; it must load the file itself or invoke a wrapper that does.
+Report only one of `systemd EnvironmentFile`, `explicit Shell loader`, `dedicated env parser`, or `not started`, plus the config path. Direct execution of `bin/start.sh` does not inherit a systemd `EnvironmentFile`; it must load the file itself or invoke a wrapper that does.
