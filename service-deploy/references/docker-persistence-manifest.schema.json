@@ -10,7 +10,7 @@
     "service": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"},
     "service_root": {"type": "string", "pattern": "^/[^\\n]*$"},
     "release_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}-[0-9]{14}-[A-Za-z0-9][A-Za-z0-9._+~-]{0,63}-[0-9]{3}$"},
-    "release_root": {"type": "string", "pattern": "^/[^\\n]*/rollback/releases/[^/]+$"},
+    "release_root": {"type": "string", "pattern": "^/[^\\n]*/releases/[^/]+$"},
     "runtime_target": {"const": "docker-container"},
     "deployment_mode": {"const": "docker"},
     "compose_project": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$"},
@@ -35,7 +35,7 @@
           {
             "not": {
               "properties": {
-                "container_path": {"enum": ["/", "/app/lib", "/app/html", "/app/conf", "/app/entrypoint.sh", "/var/run/docker.sock"]}
+                "container_path": {"enum": ["/", "/app/lib", "/app/entrypoint.sh", "/var/run/docker.sock"]}
               },
               "required": ["container_path"]
             }
@@ -52,7 +52,7 @@
               "properties": {"purpose": {"const": "override"}},
               "required": ["purpose"]
             },
-              "then": {"properties": {"host_path": {"pattern": "^/[^\\n]*/rollback/releases/[^/]+/(lib|html|conf)(/[^\\n]*)?$"}}}
+            "then": {"properties": {"host_path": {"pattern": "^/[^\\n]*/releases/[^/]+/overrides/[^\\n]+$"}}}
           }
         ]
       }
@@ -60,9 +60,9 @@
     "overrides": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["manifest_path", "manifest_sha256", "lib", "html", "conf"],
+      "required": ["manifest_path", "manifest_sha256", "lib", "config"],
       "properties": {
-        "manifest_path": {"type": "string", "pattern": "^/[^\\n]*/rollback/releases/[^/]+/override-manifest\\.json$"},
+        "manifest_path": {"type": "string", "pattern": "^/[^\\n]*/releases/[^/]+/overrides/[^\\n]+$"},
         "manifest_sha256": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"},
         "lib": {
           "type": "array",
@@ -79,22 +79,7 @@
             }
           }
         },
-        "html": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["path", "mode", "sha256", "reason"],
-            "properties": {
-              "path": {"type": "string", "pattern": "^[^/][^\\n]*$"},
-              "mode": {"enum": ["add", "replace"]},
-              "sha256": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"},
-              "reason": {"type": "string", "minLength": 1},
-              "compatibility": {"type": "string", "minLength": 1}
-            }
-          }
-        },
-        "conf": {
+        "config": {
           "type": "array",
           "items": {
             "type": "object",
@@ -178,7 +163,7 @@
           "not": {
             "properties": {
               "container_path": {
-                "enum": ["/", "/app", "/app/bin", "/app/lib", "/app/html", "/app/conf", "/app/entrypoint.sh", "/var/run/docker.sock"]
+                "enum": ["/", "/app", "/app/bin", "/app/lib", "/app/html", "/app/entrypoint.sh", "/var/run/docker.sock"]
               }
             }
           }
@@ -187,7 +172,7 @@
           "not": {
             "properties": {
               "container_path": {
-                "pattern": "^/app/(bin|lib|html|conf)(/|$)"
+                "pattern": "^/app/(bin|lib|html)(/|$)"
               }
             }
           }

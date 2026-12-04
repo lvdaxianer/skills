@@ -1,168 +1,140 @@
-# Unified Service Layout and Physical Path Contract
+# Canonical Service Layout and Physical Path Contract
 
 ## Path model
 
-```text
-DEPLOY_ROOT = customer-confirmed absolute service root
-service_name = lowercase slug used for release IDs, image names, labels and systemd unit
-service_root = DEPLOY_ROOT
-```
+\`DEPLOY_ROOT\` is the customer-confirmed absolute final service root.
+\`service_name\` is metadata for release IDs, image names, labels and records only.
+Never append \`service_name\` to \`DEPLOY_ROOT\`.
 
-`DEPLOY_ROOT` is already the complete service root. Never append `service_name`.
-`/opt` is only a proposal until the customer confirms the physical root.
-
-```text
+\`\`\`text
 <service_root>/
-├── lib -> rollback/releases/<release-id>/lib
-├── html -> rollback/releases/<release-id>/html
-├── conf -> rollback/releases/<release-id>/conf
-├── data/
-│   ├── logs/                            # durable logs when declared
-│   └── records/                         # release, preflight and rollback records
-├── bin/
-│   ├── start.sh
-│   ├── stop.sh
-│   ├── restart.sh
-│   └── doctor.sh
-└── rollback/
-    ├── releases/<release-id>/
-    │   ├── lib/
-    │   ├── html/
-    │   ├── conf/
-    │   ├── release-manifest.json
-    │   └── checksums.sha256
-    ├── deploy.lock
-    └── sequence.state
-```
+├── bin/                         # 唯一日常运维入口
+│   ├── doctor.sh
+│   ├── deploy.sh
+│   ├── service.sh
+│   ├── rollback.sh
+│   └── uninstall.sh
+├── releases/<release-id>/       # 不可变版本单元
+│   ├── bin/                     # 版本内部运行脚本
+│   │   ├── start.sh
+│   │   ├── stop.sh
+│   │   ├── status.sh
+│   │   └── healthcheck.sh
+│   ├── lib/                     # 应用与依赖
+│   ├── html/                    # 静态资源（适用时）
+│   ├── conf/                    # 静态、非敏感默认配置
+│   ├── overrides/               # 该 release 的不可变增量层
+│   ├── release-manifest.json
+│   └── container/               # Docker 描述和身份材料（适用时）
+├── current -> releases/<release-id>
+├── conf/                        # 外置运行配置和 secrets
+├── data/                        # 业务数据
+├── logs/                        # 运行日志
+├── run/                         # lock、state 和可选 PID 元数据
+└── release-records/             # record 和 sequence.state
+\`\`\`
 
-The four `bin` scripts are mandatory, executable, stable operator boundaries.
-`lib`、`html` 和 `conf` 是当前 release 的三个物理选择器；三者必须始终指向同一个
-release。`data/` remains outside releases. Temporary runtime state is rebuildable and
-MUST NOT be treated as business data or a rollback input.
-There is no `current` directory, `active-release` file, or latest-directory
-selection rule.
+\`current\`、\`releases\` 和外置 \`conf\` 边界是强制的。运行配置、日志、运行状态、
+操作记录和不可重建数据不得只存在于 release 或容器可写层。service root 根目录不得
+放置 5 个日常运维脚本；版本 release 的 \`bin/\` 不得放置交付包或日常运维入口。
 
-## Release and selector contract
+## Two-stage package and service boundary
 
-The immutable release unit is:
+构建/交付阶段使用独立的临时包根目录：
 
-```text
-rollback/releases/<service-name>-<YYYYMMDDHHmmss>-<version-or-git-short-sha>-<three-digit-sequence>/
-├── lib/
-├── html/
-├── conf/
-├── release-manifest.json
-└── checksums.sha256
-```
+\`\`\`text
+deploy-package/
+├── doctor.sh
+├── deploy.sh
+├── service.sh
+├── rollback.sh
+├── uninstall.sh
+├── package-manifest.json
+├── checksums.sha256
+├── docs/
+├── modes/
+└── app/
+\`\`\`
 
-The root `lib`、`html` 和 `conf` MUST be symlinks whose resolved targets are the
-direct matching children of one release under the same service root. Resolve all
-three with `readlink -f` or an equivalent physical-path implementation, reject
-regular directories, dangling links, symlink chains escaping `rollback/releases`,
-mixed release IDs and targets whose manifest or checksum does not match.
+交付包入口只负责包校验、首次部署、升级引导和交付阶段编排。安装完成后，手册和
+现场人员必须使用 \`<service_root>/bin/\` 的同名稳定入口；不得返回交付包目录执行
+日常服务操作，也不得直接调用 \`releases/<release-id>/bin/\`。
 
-The release ID is allocated under `rollback/deploy.lock`; failed and deleted
-releases consume their sequence and are never reused. The manifest records the
-release ID, application/package version, source commit or `manual`, build time,
-deployment mode, artifact checksum, previous release target and mode-specific
-image/workload identity without secrets.
+## Entrypoint responsibilities
+
+- \`<service_root>/bin/doctor.sh\`：只读现场检查和布局/包报告校验，不安装、不修复。
+- \`<service_root>/bin/deploy.sh\`：只接受新鲜、绑定当前包和物理目录的 doctor 报告，然后执行部署/升级门禁。
+- \`<service_root>/bin/service.sh\`：启动、停止、重启、状态和日志等日常服务操作。
+- \`<service_root>/bin/rollback.sh\`：只回到 release record 记录的 \`previous_release\`。
+- \`<service_root>/bin/uninstall.sh\`：卸载程序；数据默认保留并按确认表处理。
+- \`releases/<release-id>/bin/*.sh\`：只提供该版本的内部启动、停止、状态和健康能力，不能选择 release、改变 \`current\` 或执行卸载。
 
 ## Physical resolution contract
 
-Every stable lifecycle script MUST derive the physical service root before
+Every stable service-root script MUST resolve its own physical directory before
 using relative paths:
 
-```sh
+\`\`\`sh
 SCRIPT_PHYSICAL_DIR=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd -P)
 SERVICE_ROOT=$(CDPATH= cd -- "$SCRIPT_PHYSICAL_DIR/.." && pwd -P)
-LIB_PHYSICAL=$(readlink -f -- "$SERVICE_ROOT/lib")
-HTML_PHYSICAL=$(readlink -f -- "$SERVICE_ROOT/html")
-CONF_PHYSICAL=$(readlink -f -- "$SERVICE_ROOT/conf")
-ROLLBACK_ROOT=$(CDPATH= cd -- "$SERVICE_ROOT/rollback" && pwd -P)
-RELEASES_PHYSICAL=$(CDPATH= cd -- "$ROLLBACK_ROOT/releases" && pwd -P)
-case "$LIB_PHYSICAL" in
-  "$RELEASES_PHYSICAL"/*/lib) : ;;
-  *) echo 'lib escapes rollback/releases' >&2; exit 64 ;;
+CURRENT_PHYSICAL=$(readlink -f -- "$SERVICE_ROOT/current")
+RELEASES_PHYSICAL=$(CDPATH= cd -- "$SERVICE_ROOT/releases" && pwd -P)
+case "$CURRENT_PHYSICAL" in
+  "$RELEASES_PHYSICAL"/*) : ;;
+  *) echo 'current escapes releases' >&2; exit 64 ;;
 esac
-case "$HTML_PHYSICAL" in
-  "$RELEASES_PHYSICAL"/*/html) : ;;
-  *) echo 'html escapes rollback/releases' >&2; exit 64 ;;
-esac
-case "$CONF_PHYSICAL" in
-  "$RELEASES_PHYSICAL"/*/conf) : ;;
-  *) echo 'conf escapes rollback/releases' >&2; exit 64 ;;
-esac
-test "$(CDPATH= cd -P -- "$(dirname -- "$LIB_PHYSICAL")" && pwd -P)" = \
-  "$(CDPATH= cd -P -- "$(dirname -- "$HTML_PHYSICAL")" && pwd -P)"
-test "$(CDPATH= cd -P -- "$(dirname -- "$LIB_PHYSICAL")" && pwd -P)" = \
-  "$(CDPATH= cd -P -- "$(dirname -- "$CONF_PHYSICAL")" && pwd -P)"
-```
+\`\`\`
 
-The script MUST resolve all three physical selectors, assert their common
-release directory, then load that release's manifest and checksum file. It MUST
-NOT sort release directories, read `current`, or accept a caller-provided
-unverified release as the active target.
+For a version-local script under \`releases/<release-id>/bin\`, three parents reach
+the service root:
 
-The contract test MUST invoke the stable root paths:
+\`\`\`sh
+SCRIPT_PHYSICAL_DIR=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd -P)
+SERVICE_ROOT=$(CDPATH= cd -- "$SCRIPT_PHYSICAL_DIR/../../.." && pwd -P)
+\`\`\`
 
-```text
-/service-root/bin/start.sh
-/service-root/bin/stop.sh
-/service-root/bin/restart.sh
-/service-root/bin/doctor.sh
-```
+On hosts without GNU \`readlink -f\`, use an equivalent \`realpath\`/physical-path
+implementation and record the host-specific command. Never use \`dirname "$0"\` as
+the final service root when \`$0\` traverses \`current\`.
 
-It MUST assert the same physical service root, `rollback/releases` boundary and
-release target for every script, and reject escaping, regular or dangling
-`lib`/`html`/`conf` selectors, missing manifest, bad checksum or missing
-executable entrypoint.
+The contract test MUST call both a stable service-root path and a physical release path:
 
-## Atomic selector switch
+\`\`\`text
+/service-root/bin/service.sh
+/service-root/current/bin/start.sh
+/service-root/releases/<release-id>/bin/start.sh
+\`\`\`
 
-After staging and validation, create three temporary links in the same directory
-and atomically replace the root `lib`、`html`、`conf` links as one locked switch:
+It MUST assert identical physical service root and release target values, and reject
+a root-level operator script, a missing or misplaced service-root entrypoint, a release
+admin entrypoint, a regular \`current\` directory, a dangling link, and a link escaping
+the releases boundary.
 
-```sh
-ln -s -- "$service_root/rollback/releases/$release_id/lib" \
-  "$service_root/.lib.$release_id.tmp"
-ln -s -- "$service_root/rollback/releases/$release_id/html" \
-  "$service_root/.html.$release_id.tmp"
-ln -s -- "$service_root/rollback/releases/$release_id/conf" \
-  "$service_root/.conf.$release_id.tmp"
-mv -Tf -- "$service_root/.lib.$release_id.tmp" "$service_root/lib"
-mv -Tf -- "$service_root/.html.$release_id.tmp" "$service_root/html"
-mv -Tf -- "$service_root/.conf.$release_id.tmp" "$service_root/conf"
-test "$(readlink -f -- "$service_root/lib")" = \
-  "$(readlink -f -- "$service_root/rollback/releases/$release_id/lib")"
-test "$(readlink -f -- "$service_root/html")" = \
-  "$(readlink -f -- "$service_root/rollback/releases/$release_id/html")"
-test "$(readlink -f -- "$service_root/conf")" = \
-  "$(readlink -f -- "$service_root/rollback/releases/$release_id/conf")"
-```
+## Atomic current switch
 
-If same-filesystem atomic replacement is unavailable, stop and report; never
-copy over an active `lib` directory or switch to staging. On failure, restore
-the recorded old link, restart the exact old target and rerun status/health.
+After staging and validation, create the temporary link in the same directory and rename it:
 
-## Configuration and mode boundaries
+\`\`\`sh
+ln -s -- "$service_root/releases/$release_id" \
+  "$service_root/.current.$release_id.tmp"
+mv -Tf -- "$service_root/.current.$release_id.tmp" "$service_root/current"
+test "$(readlink -f -- "$service_root/current")" = \
+  "$(readlink -f -- "$service_root/releases/$release_id")"
+\`\`\`
 
-The release-bound files under `<service-root>/conf/` are selected by the root
-`conf` link and are promoted together with `lib` and `html`. Secrets MUST still
-be injected through the declared configuration source and MUST NOT be committed
-to a package. Archive extraction MUST target a staging directory under
-`rollback/releases` and reject entries that write to `data`, `bin`, or the
-service root outside the new release.
+If same-filesystem atomic replacement is unavailable, stop and report. Never switch to a
+staging directory, a regular directory, or a path outside \`releases/\`. On failure, restore
+the recorded \`previous_release\`, restart its exact identity and rerun status/health.
 
-For Docker, the selected release's direct `lib/`, `html/` and `conf/` directories
-are the incremental override inputs. Compose descriptors MUST use their physical
-paths, never a global override directory or an unresolved root link. The root
-links select and audit the layer; runtime mounts MUST target declared extension
-points so image defaults remain visible.
+## Configuration and mount boundary
 
-For Kubernetes, the selected release manifest, image identity, namespace,
-PVC/PV and declared `lib`/`html`/`conf` incremental inputs MUST be validated
-before Pod creation. No `hostPath`, anonymous volume or undeclared mount is allowed.
+Tar extraction MUST target only a staging directory below \`releases/\` and MUST reject
+entries named \`conf\`, \`logs\`, \`run\`, \`release-records\`, or their absolute/relative
+variants when they target the live service root. The live file
+\`<service_root>/conf/<name>\` remains untouched during release promotion.
 
-`data/logs` and `data/records` are external durable boundaries only when the
-package persistence manifest declares them. Reports and records MUST NOT
-contain passwords, tokens, private keys or complete sensitive URLs.
+Docker host paths MUST be checked manifest inputs. \`conf\`, \`data\`, \`logs\` and
+\`release-records\` are cross-release durable boundaries; release-bound \`overrides/\`
+are immutable inputs and must resolve to physical paths under release directories.
+Never mount a global \`<service-root>/overrides\`, \`/var/run/docker.sock\`, the host root,
+or a release directory as writable application data.

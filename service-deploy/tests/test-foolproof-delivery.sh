@@ -34,9 +34,8 @@ for entrypoint in deploy.sh service.sh doctor.sh rollback.sh uninstall.sh; do
   assert_contains "$entrypoint" "$skill_root/SKILL.md"
 done
 
-for entrypoint in start.sh stop.sh restart.sh doctor.sh; do
-  assert_contains "bin/$entrypoint" "$skill_root/SKILL.md"
-done
+assert_contains "<service_root>/bin/" "$skill_root/SKILL.md"
+assert_contains "releases/<release-id>/bin/" "$skill_root/SKILL.md"
 
 for reference in deployment-package.md deployment-handbook.md deployment-preflight-matrix.md deployment-package-manifest.schema.json kubernetes-persistence.md; do
   assert_contains "$reference" "$skill_root/SKILL.md"
@@ -74,6 +73,7 @@ required = {
     "files",
     "preflight",
     "service_entrypoints",
+    "service_layout",
     "lifecycle",
 }
 missing = required.difference(schema.get("properties", {}))
@@ -98,8 +98,14 @@ for definition in {"preflightPort", "storageRequirements", "permissionRequiremen
     if definition not in schema["$defs"]:
         raise SystemExit(f"preflight schema is missing definition: {definition}")
 entrypoints = schema["properties"]["service_entrypoints"]
-if set(entrypoints["required"]) != {"start", "stop", "restart", "doctor"}:
+if set(entrypoints["required"]) != {"doctor", "deploy", "service", "rollback", "uninstall"}:
     raise SystemExit("service entrypoint schema is incomplete")
+layout = schema["properties"]["service_layout"]
+if set(layout["required"]) != {
+    "service_root", "service_bin", "release_root", "release_bin", "current",
+    "conf", "data", "logs", "run", "release_records",
+}:
+    raise SystemExit("service layout schema is incomplete")
 lifecycle = schema["properties"]["lifecycle"]
 if not {"mode", "systemd_unit", "config_path"}.issubset(lifecycle["required"]):
     raise SystemExit("lifecycle schema is incomplete")

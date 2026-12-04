@@ -4,27 +4,12 @@
   "title": "Docker Release Unit Manifest",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "service", "service_root", "release_id", "release_root", "lib_path", "html_path", "conf_path", "service_entrypoints", "systemd_unit", "release_mode", "base_release", "source_commit", "image", "compose_path", "overrides", "override_strategy", "override_chain", "override_compaction", "persistent_paths", "persistence_resources"],
+  "required": ["schema_version", "service", "service_root", "release_id", "release_mode", "base_release", "source_commit", "image", "compose_path", "overrides", "override_strategy", "override_chain", "override_compaction", "persistent_paths", "persistence_resources"],
   "properties": {
     "schema_version": {"type": "string", "const": "1"},
     "service": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"},
     "service_root": {"type": "string", "pattern": "^/[^\\n]*$"},
     "release_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}-[0-9]{14}-[A-Za-z0-9][A-Za-z0-9._+~-]{0,63}-[0-9]{3}$"},
-    "release_root": {"type": "string", "pattern": "^/[^\\n]*/rollback/releases/[^/]+$"},
-    "lib_path": {"type": "string", "pattern": "^/[^\\n]*/rollback/releases/[^/]+/lib$"},
-    "html_path": {"type": "string", "pattern": "^/[^\\n]*/rollback/releases/[^/]+/html$"},
-    "conf_path": {"type": "string", "pattern": "^/[^\\n]*/rollback/releases/[^/]+/conf$"},
-    "service_entrypoints": {
-      "type": "object", "additionalProperties": false,
-      "required": ["start", "stop", "restart", "doctor"],
-      "properties": {
-        "start": {"type": "string", "pattern": "^/[^\\n]*/bin/start\\.sh$"},
-        "stop": {"type": "string", "pattern": "^/[^\\n]*/bin/stop\\.sh$"},
-        "restart": {"type": "string", "pattern": "^/[^\\n]*/bin/restart\\.sh$"},
-        "doctor": {"type": "string", "pattern": "^/[^\\n]*/bin/doctor\\.sh$"}
-      }
-    },
-    "systemd_unit": {"type": ["string", "null"], "pattern": "^(null|[a-z0-9][a-z0-9-]{0,62}\\.service)$"},
     "release_mode": {"enum": ["initial-image", "image-update", "override-only"]},
     "base_release": {"type": ["string", "null"], "pattern": "^[a-z0-9][a-z0-9-]{0,62}-[0-9]{14}-[A-Za-z0-9][A-Za-z0-9._+~-]{0,63}-[0-9]{3}$"},
     "source_commit": {"type": "string", "pattern": "^(manual|[0-9a-fA-F]{7,64})$"},
@@ -41,19 +26,19 @@
         "archive_checksum": {"type": ["string", "null"], "pattern": "^[A-Fa-f0-9]{64}$"}
       }
     },
-    "compose_path": {"type": "string", "pattern": "^/[^\\n]*/rollback/releases/[^/]+/container/[^\\n]+$"},
+    "compose_path": {"type": "string", "pattern": "^/[^\\n]*/releases/[^/]+/container/[^\\n]+$"},
     "overrides": {
       "type": "object", "additionalProperties": {
         "type": "object", "additionalProperties": false,
         "required": ["path", "sha256", "files"],
         "properties": {
-          "path": {"type": "string", "pattern": "^(lib|html|conf)/[^/][^\\n]*$"},
+          "path": {"type": "string", "pattern": "^overrides/[^/][^\\n]*$"},
           "sha256": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"},
           "files": {"type": "array", "items": {
             "type": "object", "additionalProperties": false,
             "required": ["path", "sha256", "mode"],
             "properties": {
-              "path": {"type": "string", "pattern": "^(lib|html|conf)/[^/][^\\n]*$"},
+              "path": {"type": "string", "pattern": "^overrides/[^/][^\\n]*$"},
               "sha256": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"},
               "mode": {"enum": ["add", "replace", "merge"]},
               "compatibility": {"type": "string", "minLength": 1}
@@ -71,7 +56,7 @@
         "required": ["release_id", "path", "sha256", "precedence"],
         "properties": {
           "release_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}-[0-9]{14}-[A-Za-z0-9][A-Za-z0-9._+~-]{0,63}-[0-9]{3}$"},
-          "path": {"type": "string", "pattern": "^/[^\\n]*/rollback/releases/[^/]+$"},
+          "path": {"type": "string", "pattern": "^/[^\\n]*/releases/[^/]+/overrides$"},
           "sha256": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"},
           "precedence": {"type": "integer", "minimum": 0}
         }
@@ -88,7 +73,7 @@
         "effective_tree_sha256": {"type": ["string", "null"], "pattern": "^[A-Fa-f0-9]{64}$"}
       }
     },
-    "persistent_paths": {"type": "array", "uniqueItems": true, "items": {"enum": ["lib", "html", "conf", "data", "data/logs", "data/records", "volumes", "rollback"]}},
+    "persistent_paths": {"type": "array", "uniqueItems": true, "items": {"enum": ["conf", "data", "logs", "volumes", "release-records"]}},
     "persistence_resources": {
       "type": "array",
       "minItems": 6,

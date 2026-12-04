@@ -42,7 +42,7 @@ REQUIRED_PREFLIGHT_CHECKS = {
 }
 PREFLIGHT_PATH_REFS = {
     "service_root", "conf", "data", "logs", "backup", "release_root",
-    "rollback", "docker_root", "run", "record_root", "records",
+    "releases", "docker_root", "run", "record_root", "release_records",
 }
 MODE_PREFLIGHT_CHECKS = {
     "vm": {"runtime", "process-identity"},
@@ -86,7 +86,7 @@ def check_identity(manifest):
         "schema_version", "package_name", "package_version", "application_version",
         "build_time", "source_commit", "supported_modes", "supported_os",
         "architectures", "offline_supported", "entrypoints", "mode_payloads",
-        "persistence_resources", "preflight", "files", "service_entrypoints", "lifecycle",
+        "persistence_resources", "preflight", "files", "service_entrypoints", "service_layout", "lifecycle",
     }
     missing = sorted(required.difference(manifest))
     if missing:
@@ -113,13 +113,29 @@ def check_service_contract(manifest):
     """校验服务根目录入口、配置文件和 systemd unit 的稳定命名。"""
     entrypoints = manifest["service_entrypoints"]
     expected_entrypoints = {
-        "start": "bin/start.sh",
-        "stop": "bin/stop.sh",
-        "restart": "bin/restart.sh",
         "doctor": "bin/doctor.sh",
+        "deploy": "bin/deploy.sh",
+        "service": "bin/service.sh",
+        "rollback": "bin/rollback.sh",
+        "uninstall": "bin/uninstall.sh",
     }
     if entrypoints != expected_entrypoints:
-        fail("service_entrypoints 必须精确指向 service root/bin 下的四个脚本")
+        fail("service_entrypoints 必须精确指向 service root/bin 下的五个脚本")
+    layout = manifest["service_layout"]
+    expected_layout = {
+        "service_root": ".",
+        "service_bin": "bin",
+        "release_root": "releases/<release-id>",
+        "release_bin": "releases/<release-id>/bin",
+        "current": "current",
+        "conf": "conf",
+        "data": "data",
+        "logs": "logs",
+        "run": "run",
+        "release_records": "release-records",
+    }
+    if layout != expected_layout:
+        fail("service_layout 必须精确声明 canonical service root")
     lifecycle = manifest["lifecycle"]
     required_fields = {"mode", "systemd_unit", "config_path"}
     if not isinstance(lifecycle, dict) or not required_fields.issubset(lifecycle):
@@ -270,7 +286,7 @@ def validate_storage_requirements(storage):
         if item["required"] is not True:
             fail("preflight.storage.paths.required 必须为 true")
         path_refs.add(item["path_ref"])
-    required_paths = {"service_root", "conf", "data", "logs", "backup", "rollback", "records"}
+    required_paths = {"service_root", "conf", "data", "logs", "backup", "releases", "run", "release_records"}
     if not required_paths.issubset(path_refs) or not path_refs.issubset(PREFLIGHT_PATH_REFS):
         fail("preflight.storage.paths 缺少必需目录或包含不安全引用")
 
@@ -342,6 +358,9 @@ def check_entrypoints(manifest):
     """校验五个实施入口存在且具有执行权限。"""
     required = {"deploy", "service", "doctor", "rollback", "uninstall"}
     entries = manifest["entrypoints"]
+    expected_entries = {name: f"{name}.sh" for name in required}
+    if entries != expected_entries:
+        fail("交付包 entrypoints 必须精确位于 deploy-package 根目录")
     missing = sorted(required.difference(entries))
     if missing:
         fail(f"entrypoints 缺少：{', '.join(missing)}")

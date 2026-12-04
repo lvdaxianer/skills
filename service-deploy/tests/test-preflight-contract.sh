@@ -28,7 +28,7 @@ required_checks = [
     "resources", "configuration", "dependencies", "conflict", "persistence",
     "lifecycle", "security", "observability", "rollback-space",
 ]
-path_refs = ["service_root", "conf", "data", "logs", "backup", "release_root", "rollback", "records"]
+path_refs = ["service_root", "conf", "data", "logs", "backup", "release_root", "releases", "run", "release_records"]
 preflight = {
     "common_checks": required_checks,
     "mode_checks": {
@@ -140,10 +140,23 @@ manifest = {
     "required_privilege": "sudo",
     "entrypoints": {name: f"{name}.sh" for name in ["deploy", "service", "doctor", "rollback", "uninstall"]},
     "service_entrypoints": {
-        "start": "bin/start.sh",
-        "stop": "bin/stop.sh",
-        "restart": "bin/restart.sh",
         "doctor": "bin/doctor.sh",
+        "deploy": "bin/deploy.sh",
+        "service": "bin/service.sh",
+        "rollback": "bin/rollback.sh",
+        "uninstall": "bin/uninstall.sh",
+    },
+    "service_layout": {
+        "service_root": ".",
+        "service_bin": "bin",
+        "release_root": "releases/<release-id>",
+        "release_bin": "releases/<release-id>/bin",
+        "current": "current",
+        "conf": "conf",
+        "data": "data",
+        "logs": "logs",
+        "run": "run",
+        "release_records": "release-records",
     },
     "lifecycle": {
         "mode": "systemd",
@@ -159,6 +172,12 @@ manifest = {
     "preflight": preflight,
     "files": [],
 }
+
+if scenario == "misplaced-entrypoint":
+    misplaced = root / "modes/vm/deploy.sh"
+    misplaced.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    misplaced.chmod(0o755)
+    manifest["entrypoints"]["deploy"] = "modes/vm/deploy.sh"
 
 files = []
 for path in sorted(root.rglob("*")):
@@ -205,5 +224,6 @@ expect_fail unsafe-path-ref
 expect_fail missing-mode-check
 expect_fail missing-probe
 expect_fail invalid-probe
+expect_fail misplaced-entrypoint
 
 echo "preflight contract test passed"

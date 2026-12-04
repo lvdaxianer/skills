@@ -18,6 +18,7 @@
     "required_privilege",
     "entrypoints",
     "service_entrypoints",
+    "service_layout",
     "lifecycle",
     "mode_payloads",
     "persistence_resources",
@@ -108,12 +109,30 @@
     "service_entrypoints": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["start", "stop", "restart", "doctor"],
+      "required": ["doctor", "deploy", "service", "rollback", "uninstall"],
       "properties": {
-        "start": { "type": "string", "const": "bin/start.sh" },
-        "stop": { "type": "string", "const": "bin/stop.sh" },
-        "restart": { "type": "string", "const": "bin/restart.sh" },
-        "doctor": { "type": "string", "const": "bin/doctor.sh" }
+        "doctor": { "type": "string", "const": "bin/doctor.sh" },
+        "deploy": { "type": "string", "const": "bin/deploy.sh" },
+        "service": { "type": "string", "const": "bin/service.sh" },
+        "rollback": { "type": "string", "const": "bin/rollback.sh" },
+        "uninstall": { "type": "string", "const": "bin/uninstall.sh" }
+      }
+    },
+    "service_layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service_root", "service_bin", "release_root", "release_bin", "current", "conf", "data", "logs", "run", "release_records"],
+      "properties": {
+        "service_root": { "const": "." },
+        "service_bin": { "const": "bin" },
+        "release_root": { "const": "releases/<release-id>" },
+        "release_bin": { "const": "releases/<release-id>/bin" },
+        "current": { "const": "current" },
+        "conf": { "const": "conf" },
+        "data": { "const": "data" },
+        "logs": { "const": "logs" },
+        "run": { "const": "run" },
+        "release_records": { "const": "release-records" }
       }
     },
     "lifecycle": {
@@ -400,11 +419,11 @@
         "logs",
         "backup",
         "release_root",
-        "rollback",
+        "releases",
         "docker_root",
         "run",
         "record_root",
-        "records"
+        "release_records"
       ]
     },
     "storageRequirements": {

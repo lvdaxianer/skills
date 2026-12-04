@@ -22,16 +22,16 @@
 
 ## 1.1 一键部署 preflight 契约
 
-`preflight` MUST 声明通用检查、所支持模式检查、端口冲突策略、目标路径最小可用字节和 inode、owner/group/模式/读写执行能力、内存/CPU/文件描述符/进程数、依赖探针和回滚空间。构包校验只检查这些字段是否完整、安全且可解析；目标机的端口冲突、实际磁盘空间/inode、权限和依赖连通性由 `<service-root>/bin/doctor.sh` 只读检查。
+`preflight` MUST 声明通用检查、所支持模式检查、端口冲突策略、目标路径最小可用字节和 inode、owner/group/模式/读写执行能力、内存/CPU/文件描述符/进程数、依赖和回滚空间。构包校验只检查这些字段是否完整、安全且可解析；目标机的端口冲突、实际磁盘空间/inode、权限和依赖连通性由 `./doctor.sh` 只读检查。
 
 构包校验、doctor 和 deploy 的关系必须固定为：
 
 ```text
-package-contract-test.sh  ->  <service-root>/bin/doctor.sh  ->  ./deploy.sh
+package-contract-test.sh  ->  ./doctor.sh  ->  ./deploy.sh
        静态事实                 现场事实          变更门禁
 ```
 
-缺少 preflight、端口冲突、空间/inode、权限、依赖探针或报告绑定时，安装器只能输出 dry-run，不得停止、写入、创建容器/Pod 或切换 `lib`。
+缺少 preflight、端口冲突、空间/inode、权限或报告绑定时，安装器只能输出 dry-run，不得停止、写入、创建容器/Pod 或切换 current。
 
 ## 2. 推荐目录
 
@@ -73,16 +73,11 @@ deploy-package/
     ├── config.schema.json
     ├── health/
     └── smoke/
-
-# 安装到服务根目录后的稳定运行入口
-service-root/bin/
-├── start.sh
-├── stop.sh
-├── restart.sh
-└── doctor.sh
 ```
 
 如果某个模式不在包的支持矩阵中，manifest MUST 明确列出不支持原因；不能留下看起来可用但未验证的半套目录。
+
+交付包根目录的五个脚本只负责交付、首次安装和升级。安装完成后，部署器必须在最终 `<service-root>/bin/` 物理化同名五个运维入口；后续日常运维不得回到包根目录，也不得直接调用 `releases/<release-id>/bin/` 的版本内部脚本。
 
 ## 3. 三种模式必须准备的内容
 
@@ -100,10 +95,10 @@ service-root/bin/
 - 已验证的 immutable release tag。
 - `registry` 模式的 manifest digest，或 `local-daemon`/`archive` 模式的 local image ID。
 - 离线 `docker save` 归档及 SHA-256，或已验证 Registry 信息。
-- 渲染后的 Compose/CLI 清单，使用 `rollback/releases/<release-id>/{lib,html,conf}` 的物理绝对路径，不使用根软链接解析挂载源。
+- 渲染后的 Compose/CLI 清单，使用物理绝对路径，不使用 `current` 解析挂载源。
 - 默认资源持久化确认表：前端、后端、`lib`、`conf`、数据库、MinIO/对象存储、索引和其他不可重建资源逐项确认。
-- 持久化挂载 manifest：客户确认的绝对宿主机路径、容器路径、用途、只读、备份和恢复方法；release 的 `lib/`、`html/`、`conf/` 增量目录可以为空但必须存在于清单。
-- release-bound `lib/html/conf` delta、override_chain、文件校验和和加载顺序。
+- 持久化挂载 manifest：客户确认的绝对宿主机路径、容器路径、用途、只读、备份和恢复方法；代码/配置覆盖目录可以为空但必须存在于清单。
+- release-bound override delta、override_chain、文件校验和和加载顺序。
 - 离线/受限出网启动、容器身份、健康和业务 smoke 证据。
 
 ### Kubernetes
@@ -117,34 +112,12 @@ service-root/bin/
 - rollout、readiness、业务 smoke、升级和回滚检查。
 - `kubectl` context 和 namespace 防误操作检查。
 
-Docker/Kubernetes 的 release 目录统一使用以下结构，三个根链接必须选择同一个 release：
-
-```text
-<service-root>/
-├── lib -> rollback/releases/<release-id>/lib
-├── html -> rollback/releases/<release-id>/html
-├── conf -> rollback/releases/<release-id>/conf
-├── data/
-├── bin/
-└── rollback/releases/<release-id>/
-    ├── lib/                         # 仅本次增量文件
-    ├── html/                        # 仅本次增量文件
-    ├── conf/                        # 仅本次增量文件
-    ├── release-manifest.json
-    └── checksums.sha256
-```
-
-容器只读加载 release 的增量目录，并继续使用镜像内未被覆盖的默认文件；不得把整棵
-外部目录挂载到 `/app`、`/app/bin` 或用一个外部目录完全遮蔽镜像默认资源。Docker 使用
-客户确认的宿主机物理 release 路径，Kubernetes 使用已存在的 PVC/PV 或声明的
-ConfigMap/Secret extension point，禁止 `hostPath`。
-
 ## 4. 构包和交付前验证
 
 1. 锁定源码提交、应用版本、包版本、系统和架构支持矩阵。
 2. 生成包目录、manifest、checksums 和文档。
 3. 运行 `scripts/package-contract-test.sh <package-root>`。
-4. 在干净的支持系统上执行 `<service-root>/bin/doctor.sh`，验证端口冲突、磁盘空间/inode、权限、依赖探针和资源结果，再执行首次部署、重启、验收、升级和回滚。
+4. 在干净的支持系统上执行 `doctor.sh`，验证端口冲突、磁盘空间/inode、权限和资源结果，再执行首次部署、重启、验收、升级和回滚。
 5. 在 Docker 模式验证离线镜像导入；在 Kubernetes 模式验证已有集群和 namespace 权限。
 6. 检查失败发布是否保留证据，检查数据目录和客户目录是否未被误写。
 7. 发布包文件、SHA-256、适用手册和交付验收单；禁止只发程序文件。
@@ -155,15 +128,15 @@ ConfigMap/Secret extension point，禁止 `hostPath`。
 
 | 资源 | 镜像是否有默认值 | 客户必须确认的目标 | 默认覆盖方式 |
 | --- | --- | --- | --- |
-| 前端 | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | release `html/` 增量 extension point，只读 |
-| 后端 | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | release backend 增量 extension point，只读 |
-| `lib` | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | release `lib/` 增量 extension point，只读 |
-| `conf` | 可以有 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | release `conf/` 增量 extension point，只读 |
+| 前端 | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | 独立 frontend extension point，只读 |
+| 后端 | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | 独立 backend extension point，只读 |
+| `lib` | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | 独立 lib extension point，只读 |
+| `conf` | 可以有 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | 外部配置路径，只读 |
 | 数据库数据 | 通常没有 | 独立宿主机路径/PVC/PV 或外部数据库 | 独立可写数据挂载 |
 | MinIO/对象存储数据 | 通常没有 | 独立宿主机路径/PVC/PV 或外部对象存储 | 独立可写数据挂载 |
 | 索引/其他不可重建数据 | 按服务声明 | 独立宿主机路径/PVC/PV 或 external-managed | 按清单声明 |
 
-每一行都必须记录决定、确认人、确认时间、备份策略、恢复步骤和记录路径。未确认不得执行停止、写入、容器/Pod 创建或 `lib` 切换；只能输出 dry-run。
+每一行都必须记录决定、确认人、确认时间、备份策略、恢复步骤和记录路径。未确认不得执行停止、写入、容器/Pod 创建或 `current` 切换；只能输出 dry-run。
 
 ## 5. 包内禁止内容
 

@@ -36,7 +36,7 @@ for resource_class in classes:
             "status": "confirmed",
             "confirmer": "customer-operator",
             "confirmed_at": "2026-11-21T10:00:00+08:00",
-            "record_path": "/srv/example/data/records/persistence-confirmation.json",
+            "record_path": "/srv/example/release-records/persistence-confirmation.json",
         },
     }
     if deployment_mode == "docker":
