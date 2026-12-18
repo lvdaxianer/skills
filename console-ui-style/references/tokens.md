@@ -29,6 +29,10 @@
 --card-bg           /* 卡片底色 */
 --border            /* 细分隔线/边框 */
 --accent            /* 强调色：按钮、选中、进度条、小标签 */
+--accent-hi         /* accent 提亮：按钮 hover */
+--accent-deep       /* accent 加深：按钮 active/按下，accent 底上的文字备选 */
+--accent-soft       /* accent 极浅底：徽标、选中底色 */
+--accent-ink        /* accent 底上的文字色（白或 accent-deep，按对比度选） */
 --text-primary      /* 主文字 */
 --text-secondary    /* 次要文字 */
 --success           /* 成功 */

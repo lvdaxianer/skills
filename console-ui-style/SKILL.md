@@ -11,6 +11,7 @@ description: 管理后台/控制台类 Web 应用的 UI 风格规范：固定结
 - [references/themes.md](references/themes.md)：色板推导方法与基准色板
 - [references/tokens.md](references/tokens.md)：字体字阶与 CSS 变量命名
 - [references/charts.md](references/charts.md)：图表取色与形式规范
+- [references/gates.md](references/gates.md)：交付门禁（Floor/Reflex/Finish 分级 + 双视口截图与冷审查流程）
 - [references/feedback.md](references/feedback.md)：空态/加载/失败/无权限四态与消息反馈
 
 ## 结构要点（详见 references/structure.md）
@@ -34,6 +35,7 @@ description: 管理后台/控制台类 Web 应用的 UI 风格规范：固定结
 ## 执行约定
 
 - **组件库优先**：项目已有组件库（Ant Design / Element Plus / Naive UI 等）时，一切能用组件库实现的（表格、抽屉、弹层、分页、Toast、骨架屏、下拉菜单等）必须用组件库组件，只覆盖样式变量对齐本规范；组件库确实没有的组件才自己封装，且风格与规范一致。组件库的选择跟随项目现状，不主动引入新库。
+- 交付前走门禁：Floor 项全过、双视口截图、新上下文 agent 冷审查（见 gates.md）。
 - 加载用骨架屏，空态带引导按钮，失败给重试；toast 固定右上角（见 feedback.md）。
 - 字体字阶与 CSS 变量按 tokens.md 执行，组件内禁止写死色值和字号。
 - 色板微调方向由执行者按产品气质自行决定，不把"选哪套、什么颜色"反问用户；用户给了品牌/参考时严格照参考。
