@@ -18,6 +18,10 @@ update
 
 省事是省事。可三个月后线上出问题，你顺着 `git log` 翻到这里，能从 `update` 里看出哪个模块改了、为什么改、当时改了哪几处行为吗？一个字都看不出来。
 
+![哎呀，翻车了梗图](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@4a8de8f26208c30c7c9039db019d5c87b3d770a0/artifacts/commit-skill-era/11-meme-oops.png)
+
+*“哎呀，翻车了”——三个月后对着 git log 考古的人，大概就是这个表情。*
+
 对照提交规范，这类随手单行提交输得很整齐：
 
 - **默认必须写三段**：规范里 Simple 单行只在显式要求 `--style=simple` 时才允许；平时默认 Full Style，非空 body 和含 `Refs:` 的 footer 一个都不能少。
