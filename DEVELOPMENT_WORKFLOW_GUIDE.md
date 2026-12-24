@@ -85,7 +85,7 @@ flowchart TD
 | 17-20 | audit / review | 审计计划一致性与适用的 API 文档覆盖；逐项执行 `code-review-spec` 和适用领域 skill，修复问题并重新验证。 |
 | 21 | per-task audit | 每个任务必须再次审计：检查任务边界、验收标准、完整 diff、测试与 broader verification、所有适用领域规范、review 证据和实现漂移；失败必须修复并重审。除非用户明确豁免，否则这是不可逾越的硬门禁。 |
 | 22 | task mark-complete | 只有任务级审计通过后，立即只标记一个任务完成。 |
-| 23 | commit | 先通过 commit gate，再使用 `commit --style=full` 创建原子中文 Conventional Commit；相关 OpenSpec 计划文件随首个业务任务提交；提交前执行 `project-hygiene` 密钥与产物泄漏检查。 |
+| 23 | commit | 先通过 commit gate，再使用 `commit --style=full` 创建原子英文 Conventional Commit；相关 OpenSpec 计划文件随首个业务任务提交；提交前执行 `project-hygiene` 密钥与产物泄漏检查。 |
 | 24-25 | source-branch integration | 读取 `.source_branch`，确认集成 checkout clean，合并 task branch 到集成分支，并用 `git merge-base --is-ancestor` 验证 ancestry；失败时保留现场。 |
 | 26 | worktree closure | 仅当 task branch 匹配 `features/*` 或 `fixes/*`、任务 worktree 与集成 checkout 都 clean、任务 branch 已合并且 ancestry 验证通过后，才允许非强制执行 `git worktree remove` 和 `git branch -d`；禁止删除其他命名空间或远端分支，禁止 `--force`/`-D` 绕过门禁。 |
 | 27-29 | completion | 完成 final audit（包括适用 API 文档覆盖），归档 OpenSpec change；确认集成分支包含每个已完成任务，冲突或脏工作树必须先处理。 |
@@ -160,7 +160,7 @@ worktree、删除白名单之外的本地 branch 或删除远端 branch 都是�
 |------|--------------|------|
 | [`git-branch-worktree-convention`](./git-branch-worktree-convention/SKILL.md) | worktree-setup 门 | 首次确认集成分支，验证 task 分支名（emoji 前缀 ✅ + 中文），记录 SOURCE_BRANCH，确保原 checkout 隔离 |
 | [`project-hygiene`](./project-hygiene/SKILL.md) | worktree-setup 门（基线同步）+ commit 门（泄漏检查） | 四份基线文件（.gitignore/.gitattributes/.editorconfig/.env.example）检测驱动同步、密钥与产物泄漏防线 |
-| [`commit`](./commit/SKILL.md) | commit 门 | 中文 Conventional Commit + emoji 前缀 + body/footer 非空 |
+| [`commit`](./commit/SKILL.md) | commit 门 | 英文 Conventional Commit + emoji 前缀 + body/footer 非空 |
 | [`code-review-spec`](./code-review-spec/spec.md) | code-review-spec 门 | 检查 `@author`、方法长度、注释占比、命名、异常处理、日志、SQL、Git 提交格式 |
 | [`backend-reliability-guidelines`](./backend-reliability-guidelines/SKILL.md) | 触及后端 API/Service/Job/迁移时自动 | 幂等、事务、并发、迁移、环境隔离、fail-fast、错误契约、业务审计、可观测性 |
 | [`frontend-interaction-guidelines`](./frontend-interaction-guidelines/SKILL.md) | 触及前端页面/表单/按钮时自动 | 防重、乐观更新、loading/empty/error/disabled 一致性、删除确认、破坏性视觉 |

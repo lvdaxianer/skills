@@ -7,18 +7,18 @@
 ### Example
 
 ```
-✨ feat(auth): 添加 JWT token 验证
+✨ feat(auth): add JWT token validation
 
-之前应用允许未认证访问用户 profile 端点，存在安全漏洞。
+Previously the application allowed unauthenticated access to user profile endpoints, which was a security vulnerability.
 
-本次提交添加完整的认证中间件：
-- 在所有受保护路由上验证 JWT token
-- 实现 token 刷新逻辑
-- 添加速率限制防止暴力破解
-- 验证 token 过期时间
-- 从 payload 提取用户 claims
-- 将用户上下文添加到 request 对象
-- 处理 refresh token 轮换
+This commit adds complete authentication middleware:
+- Validate JWT tokens on all protected routes
+- Implement token refresh logic
+- Add rate limiting to prevent brute-force attacks
+- Verify token expiration times
+- Extract user claims from payloads
+- Attach user context to the request object
+- Handle refresh token rotation
 
 Refs: auth token validation
 ```
@@ -27,12 +27,12 @@ Refs: auth token validation
 
 Good body example:
 ```
-之前应用允许未认证访问用户 profile 端点，存在安全漏洞。
+Previously the application allowed unauthenticated access to user profile endpoints, which was a security vulnerability.
 
-本次提交添加完整的认证中间件：
-- 在所有受保护路由上验证 JWT token
-- 实现 token 刷新逻辑
-- 添加速率限制防止暴力破解
+This commit adds complete authentication middleware:
+- Validate JWT tokens on all protected routes
+- Implement token refresh logic
+- Add rate limiting to prevent brute-force attacks
 ```
 
 ## Footer Examples
@@ -43,7 +43,7 @@ Refs: OpenSpec CHG-001 task T1
 ```
 
 ```
-BREAKING CHANGE: API 端点 /users 现在需要认证
+BREAKING CHANGE: the /users API endpoint now requires authentication
 Refs: security enhancement
 ```
 
@@ -56,21 +56,21 @@ Refs: bug fix for authentication
 
 ```bash
 git commit -m "$(cat <<'EOF'
-✨ feat(auth): 添加 JWT token 验证
+✨ feat(auth): add JWT token validation
 
-之前应用允许未认证访问用户 profile 端点，存在安全漏洞。
+Previously the application allowed unauthenticated access to user profile endpoints, which was a security vulnerability.
 
-本次提交添加完整的认证中间件：
-- 在所有受保护路由上验证 JWT token
-- 实现 token 刷新逻辑
-- 添加速率限制防止暴力破解
+This commit adds complete authentication middleware:
+- Validate JWT tokens on all protected routes
+- Implement token refresh logic
+- Add rate limiting to prevent brute-force attacks
 
 Refs: auth token validation
 EOF
 )"
 ```
 
-## ## Co-Authored-By Format (When Collaborating with Claude)
+## Co-Authored-By Format (When Collaborating with Claude)
 
 When Claude Code helps write the code, include in the commit footer:
 
@@ -80,17 +80,17 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>
 
 Full example:
 ```
-✨ feat(auth): 添加 JWT token 验证
+✨ feat(auth): add JWT token validation
 
-之前应用允许未认证访问用户 profile 端点，存在安全漏洞。
+Previously the application allowed unauthenticated access to user profile endpoints, which was a security vulnerability.
 
-本次提交添加完整的认证中间件，包含 JWT 验证、token 刷新、速率限制等。
+This commit adds complete authentication middleware, including JWT validation, token refresh, and rate limiting.
 
 Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>
 Refs: auth token validation
 ```
 
-## ## OpenSpec Integration
+## OpenSpec Integration
 
 When a commit belongs to a task in an OpenSpec change, include traceability in the footer:
 
@@ -100,45 +100,45 @@ Refs: OpenSpec <change-name> task <task-id>
 
 Example:
 ```
-✨ feat(order): 实现支付模块
+✨ feat(order): implement payment module
 
-支付模块需要集成微信支付和支付宝支付，包含支付回调处理、订单状态更新、支付失败重试逻辑。
+The payment module needs to integrate WeChat Pay and Alipay, covering payment callbacks, order status updates, and retry logic on payment failure.
 
-本次提交完成微信支付集成，包括：
-- 微信支付 SDK 接入
-- 支付请求签名验证
-- 支付回调接口
-- 订单状态同步
+This commit completes the WeChat Pay integration, including:
+- WeChat Pay SDK integration
+- Payment request signature verification
+- Payment callback endpoint
+- Order status synchronization
 
-Refs: OpenSpec 订单系统重构 task T1
+Refs: OpenSpec order-system-refactor task T1
 ```
 
-## ## Commit Splitting Guidelines
+## Commit Splitting Guidelines
 
 When a commit would bundle multiple independent changes, split it into separate commits:
 
 **Bad practice** (mixing unrelated changes):
 ```
-✨ feat: 添加用户认证和订单导出功能
+✨ feat: add user authentication and order export
 
-添加了 JWT 认证中间件，同时实现了订单导出 Excel 功能。
+Added JWT authentication middleware and also implemented order export to Excel.
 ```
 
 **Good practice** (split independent commits):
 ```
 Commit 1:
-✨ feat(auth): 添加 JWT token 验证
+✨ feat(auth): add JWT token validation
 
-实现 JWT 认证中间件，包含 token 验证、刷新、速率限制。
+Implement JWT authentication middleware with token validation, refresh, and rate limiting.
 
 Refs: auth enhancement
 
 ---
 
 Commit 2:
-✨ feat(order): 添加订单导出功能
+✨ feat(order): add order export
 
-实现订单导出 Excel，包含筛选、分页、异步任务。
+Implement order export to Excel with filtering, pagination, and async tasks.
 
 Refs: order export feature
 ```

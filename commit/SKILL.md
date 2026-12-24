@@ -1,24 +1,24 @@
 ---
 name: commit
-description: Create Chinese Conventional Commit messages with emoji prefixes and mandatory body/footer sections for this project
+description: Create English Conventional Commit messages with emoji prefixes and mandatory body/footer sections for this project
 ---
 
 # Commit Skill
 
 ## Project Commit Standard
 
-This skill is tailored for the `lvdaxianer-skills` project and strictly enforces Chinese Conventional Commits with an emoji prefix and non-empty body/footer sections.
+This skill is tailored for the `lvdaxianer-skills` project and strictly enforces English Conventional Commits with an emoji prefix and non-empty body/footer sections.
 
 ## Non-Negotiable Rules
 
-1. **Commit messages must be written in Chinese**
-   - The subject description must be in Chinese.
-   - The body content must be in Chinese.
-   - The footer may contain English technical terms (such as `Refs:`, `BREAKING CHANGE:`, issue IDs).
+1. **Commit messages must be written in English**
+   - The subject description must be in English.
+   - The body content must be in English.
+   - Technical identifiers, file paths, and footer tokens (such as `Refs:`, `BREAKING CHANGE:`, issue IDs) keep their original form.
 
 2. **The commit title must start with the emoji matching its type**
-   - Format: `<emoji> <type>[optional scope]: <Chinese description>`
-   - Example: `🐛 fix(topo): 修复拓扑离线资源缺失问题`
+   - Format: `<emoji> <type>[optional scope]: <English description>`
+   - Example: `🐛 fix(topo): fix missing offline topology resources`
 
 3. **Commits must include a body and a footer by default**
    - Unless the user explicitly requests `--style=simple`, body and footer **must not be empty**.
@@ -48,9 +48,9 @@ This skill is tailored for the `lvdaxianer-skills` project and strictly enforces
 Full style (default):
 
 ```text
-<emoji> <type>[optional scope]: <Chinese description>
+<emoji> <type>[optional scope]: <English description>
 
-<body in Chinese explaining what and why>
+<body in English explaining what and why>
 
 <footer>
 ```
@@ -58,7 +58,7 @@ Full style (default):
 Simple style (only on explicit user request, e.g. `--style=simple`):
 
 ```text
-<emoji> <type>[optional scope]: <Chinese description>
+<emoji> <type>[optional scope]: <English description>
 ```
 
 ## Body, Footer, and Command Rules
@@ -79,7 +79,7 @@ Read [`references/examples.md`](./references/examples.md) when you need full cop
 ## Verification Checklist
 
 Check before committing:
-- [ ] The subject is a Chinese description
+- [ ] The subject and body are written in English
 - [ ] The subject starts with the correct type emoji
 - [ ] The subject is no longer than 50 characters (recommended)
 - [ ] Body has at least 1 non-empty line (explaining what/why)

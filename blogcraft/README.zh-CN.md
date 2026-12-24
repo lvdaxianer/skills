@@ -31,5 +31,5 @@
 
 ## 相关 Skill
 
-- [`commit`](../commit/README.md) — 最终提交阶段的中文提交信息规范。
+- [`commit`](../commit/README.md) — 最终提交阶段的提交信息规范。
 - [`knowledge-notes`](../knowledge-notes/README.md) — 面向项目内部知识库笔记治理；blogcraft 面向对外发布的文章。

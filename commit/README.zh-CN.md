@@ -2,12 +2,12 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-项目级提交规范 Skill：强制执行**中文 Conventional Commit + emoji 前缀 + 非空 body/footer** 规范。Skill 文档使用英文编写，生成的提交信息按规范使用中文。
+项目级提交规范 Skill：强制执行**英文 Conventional Commit + emoji 前缀 + 非空 body/footer** 规范。
 
 ## 核心规范
 
-- **语言**：Subject 与 Body 必须为中文；Footer 可包含 `Refs:`、`BREAKING CHANGE:`、Issue ID 等英文技术标记。
-- **格式**：`<emoji> <type>[optional scope]: <中文描述>`，例如 `🐛 fix(topo): 修复拓扑离线资源缺失问题`。
+- **语言**：Subject 与 Body 必须使用英文；技术标识符及 Footer 中的 `Refs:`、`BREAKING CHANGE:`、Issue ID 等标记保留原有形式。
+- **格式**：`<emoji> <type>[optional scope]: <English description>`，例如 `🐛 fix(topo): fix missing offline topology resources`。
 - **默认 Full Style**：Subject + 非空 Body（至少 1 行说明 what/why，每行建议 ≤72 字符）+ 非空 Footer（至少包含 `Refs:` 等追溯信息）。只有用户显式要求（如 `--style=simple`）时才使用 Simple Style。
 - **Type 与 emoji 对照**：`feat` ✨、`fix` 🐛、`docs` 📝、`style` 🎨、`refactor` ♻️、`perf` ⚡️、`test` ✅、`chore` 🔧、`ci` 👷、`build` 📦、`revert` ⏪。
 - **多行提交安全写法**：使用 HEREDOC（`git commit -m "$(cat <<'EOF' ... EOF)"`），避免把 `\n` 当作字面字符提交。

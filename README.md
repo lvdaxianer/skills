@@ -36,7 +36,7 @@ Each skill subdirectory is an independently installable skill containing a `SKIL
 | 2 | [`development-workflow`](./development-workflow/README.md) (`development-workflow`) | **Strict development loop**: brainstorming → plan approval → branch/worktree → OpenSpec → TDD RED/GREEN → API doc gate → audit/review → per-task commit/merge, with explicit Chinese/English opt-outs | Code, test, doc, config, or refactor tasks under full workflow |
 | 3 | [`design-to-development`](./design-to-development/README.md) (`design-to-development`) | Text requirement **or** design image → runnable Vue 3 + Vite + TS + SCSS + Tailwind + Pinia and Java 21 + Spring Boot + H2 + MyBatis-Plus full-stack slice (includes an AI-executable install protocol in its README) | Prototype from text/image, product feature slice, visual reproduction wired to backend |
 | 4 | [`git-branch-worktree-convention`](./git-branch-worktree-convention/README.md) (`git-branch-worktree-convention`) | Confirmed integration branch, `features/✅...--中文名` / `fixes/✅...` branch naming, `SOURCE_BRANCH` traceability, merge-back, original checkout protection | Creating task branches/worktrees, merging completed tasks |
-| 5 | [`commit`](./commit/README.md) (`commit`) | Chinese Conventional Commit + type emoji prefix + non-empty body/footer, HEREDOC format, OpenSpec footer traceability | Creating commits or generating commit messages (`/commit`) |
+| 5 | [`commit`](./commit/README.md) (`commit`) | English Conventional Commit + type emoji prefix + non-empty body/footer, HEREDOC format, OpenSpec footer traceability | Creating commits or generating commit messages (`/commit`) |
 | 6 | [`code-review-spec`](./code-review-spec/README.md) (`code-review-spec`) | Language-agnostic code red lines, complexity limits, comment rules, JSDoc multi-line rule, thread pool rules, RESTful design, 13.x review checklist + Claude Code `PostToolUse` hook config | Code edits/reviews, PR review, `/code-review-spec`, auto-review hook |
 | 7 | [`backend-reliability-guidelines`](./backend-reliability-guidelines/README.md) (`backend-reliability-guidelines`) | Backend reliability: idempotency, transactions, concurrency, migrations, validation, stable error contract, lifecycle/health/graceful shutdown, overload protection | Backend API, Service, Job, Queue, Webhook, migration, config work |
 | 8 | [`frontend-interaction-guidelines`](./frontend-interaction-guidelines/README.md) (`frontend-interaction-guidelines`) | Frontend interaction behavior: duplicate prevention, optimistic rollback, loading/empty/error/permission states, async lifecycle, anti-flicker lists | Web/mobile pages, forms, modals, lists, editors, workflows |
@@ -106,7 +106,6 @@ Translating skill instructions to English does **not** change the intentional ru
 
 | Skill | Language behavior preserved by design |
 |---|---|
-| `commit` | Commit subject and body are written in Chinese (`<emoji> <type>: <中文描述>`) |
 | `git-branch-worktree-convention` | Task branch suffix uses Chinese descriptions (`--<task中文名>`) |
 | `code-review-spec` | New or modified **code comments** must be written in Chinese; error `message` for users is Chinese in `backend-reliability-guidelines`/`logging-boundaries` |
 | `task-closeout-audit` | Invoked only explicitly via `/task-closeout-audit`; final user-facing report is **always in Chinese** |

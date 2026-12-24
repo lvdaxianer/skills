@@ -137,7 +137,7 @@ not restate that standard.
 - For OpenSpec-driven task commits, the footer SHOULD carry
   `Refs: OpenSpec <change-name> task <task-id>` so traceability lands on the
   OpenSpec change. All other formatting rules (subject emoji, non-empty
-  body/footer, Chinese Conventional Commit style, etc.) are owned by the
+  body/footer, English Conventional Commit style, etc.) are owned by the
   `commit` skill.
 
 ## Required Status Format

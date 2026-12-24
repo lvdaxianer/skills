@@ -42,7 +42,7 @@ Load reference files on demand — do not read them all at once:
 5. **Text-image interleaving**: ≥3 images per 3000 Chinese chars (≥5 per 5000); avoid >600 chars of uninterrupted prose; every image gets a following explanation.
 6. **Visual self-check**: read generated diagrams and covers back with an image reader before delivering.
 7. **Pre-delivery check**: run `python3 <skill>/scripts/check_article.py <article.md>` and fix failures.
-8. **Commit format**: use the `commit` skill when available; otherwise Chinese Conventional Commit + type emoji + non-empty body + `Refs:` footer.
+8. **Commit format**: use the `commit` skill when available; otherwise English Conventional Commit + type emoji + non-empty body + `Refs:` footer.
 
 ## Working directory convention
 

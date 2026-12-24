@@ -2,12 +2,12 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-Project-level commit convention skill that enforces **Chinese Conventional Commits** with an emoji prefix and non-empty `body` / `footer` sections. The skill documentation is written in English; the commit messages it produces are written in Chinese as required by the convention.
+Project-level commit convention skill that enforces **English Conventional Commits** with an emoji prefix and non-empty `body` / `footer` sections.
 
 ## What It Enforces
 
-- **Language**: Commit subject and body must be in Chinese; footer may contain English technical tokens such as `Refs:`, `BREAKING CHANGE:`, and issue IDs.
-- **Format**: `<emoji> <type>[optional scope]: <Chinese description>` — e.g. `✨ feat(auth): 添加 JWT token 验证`.
+- **Language**: Commit subject and body must be in English; technical identifiers and footer tokens such as `Refs:`, `BREAKING CHANGE:`, and issue IDs keep their original form.
+- **Format**: `<emoji> <type>[optional scope]: <English description>` — e.g. `✨ feat(auth): add JWT token validation`.
 - **Full style by default**: Subject, non-empty body (at least 1 line explaining what and why, ≤72 chars per line), and non-empty footer (at least `Refs:` or traceability info). Simple style is used only when the user explicitly asks (`--style=simple`).
 - **Type-to-emoji mapping**: `feat` ✨, `fix` 🐛, `docs` 📝, `style` 🎨, `refactor` ♻️, `perf` ⚡️, `test` ✅, `chore` 🔧, `ci` 👷, `build` 📦, `revert` ⏪.
 - **Safe multi-line invocation**: Uses HEREDOC (`git commit -m "$(cat <<'EOF' ... EOF)"`) instead of literal `\n` strings.

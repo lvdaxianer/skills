@@ -110,7 +110,7 @@ For each development task, execute this exact order:
     this gate.
 23. Mark exactly one completed task immediately after the per-task audit passes
     in the OpenSpec checklist.
-24. Pass the commit gate, then create one atomic Chinese Conventional Commit for
+24. Pass the commit gate, then create one atomic English Conventional Commit for
     this task from the dedicated worktree by applying
     `commit --style=full`; the message must include a non-empty body and
     non-empty footer. Include uncommitted related OpenSpec planning files in this

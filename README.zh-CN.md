@@ -36,7 +36,7 @@
 | 2 | [`development-workflow`](./development-workflow/README.md)（`development-workflow`） | **严格开发循环**：头脑风暴 → 确认计划 → 集成分支/worktree → OpenSpec → TDD RED/GREEN → API 文档门禁 → 审计/review → 逐任务提交合并；支持中英文显式退出短语 | 代码、测试、文档、配置、重构任务的全流程执行 |
 | 3 | [`design-to-development`](./design-to-development/README.md)（`design-to-development`） | 文字需求**或**设计图 → 固定 Vue 3 + Vite + TS + SCSS + Tailwind + Pinia 与 Java 21 + Spring Boot + H2 + MyBatis-Plus 全栈切片（其 README 内含供 AI 执行的安装协议） | 文字/设计图生成原型、产品功能切片、接后端的高保真页面 |
 | 4 | [`git-branch-worktree-convention`](./git-branch-worktree-convention/README.md)（`git-branch-worktree-convention`） | 确认的集成分支、`features/✅...--中文名` / `fixes/✅...` 命名、`SOURCE_BRANCH` 可追溯、回合合并、原 checkout 保护 | 创建任务分支/worktree、合并已完成任务 |
-| 5 | [`commit`](./commit/README.md)（`commit`） | 中文 Conventional Commit + type emoji 前缀 + 非空 body/footer、HEREDOC 写法、OpenSpec 追溯 footer | 创建提交、生成提交信息（`/commit`） |
+| 5 | [`commit`](./commit/README.md)（`commit`） | 英文 Conventional Commit + type emoji 前缀 + 非空 body/footer、HEREDOC 写法、OpenSpec 追溯 footer | 创建提交、生成提交信息（`/commit`） |
 | 6 | [`code-review-spec`](./code-review-spec/README.md)（`code-review-spec`） | 语言无关代码红线、复杂度上限、注释规范、JSDoc 多行规则、Java 线程池规范、RESTful 设计、13.x 审查清单 + Claude Code `PostToolUse` 自动审查 Hook | 代码修改/审查、PR 审查、`/code-review-spec`、自动审查 Hook |
 | 7 | [`backend-reliability-guidelines`](./backend-reliability-guidelines/README.md)（`backend-reliability-guidelines`） | 后端可靠性：幂等、事务、并发、迁移、校验、稳定错误契约、优雅停机与健康检查、过载保护等运行时生命周期 | 后端 API、Service、Job、队列、Webhook、迁移、配置变更 |
 | 8 | [`frontend-interaction-guidelines`](./frontend-interaction-guidelines/README.md)（`frontend-interaction-guidelines`） | 前端交互行为：防重复触发、乐观更新回滚、loading/empty/error/权限状态、异步生命周期、列表刷新防闪烁 | Web/移动端页面、表单、弹窗、列表、编辑器、工作流 |
@@ -106,7 +106,6 @@
 
 | Skill | 按设计保留的语言行为 |
 |---|---|
-| `commit` | 提交标题与正文使用中文（`<emoji> <type>: <中文描述>`） |
 | `git-branch-worktree-convention` | 任务分支后缀使用中文描述（`--<task中文名>`） |
 | `code-review-spec` | 新增或修改的**代码注释**必须用中文编写；`backend-reliability-guidelines`/`logging-boundaries` 中面向用户的错误 `message` 为中文 |
 | `task-closeout-audit` | 仅限 `/task-closeout-audit` 显式调用；面向用户的最终报告**始终用中文** |

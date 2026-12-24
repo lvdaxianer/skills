@@ -31,15 +31,15 @@ Manually verify three things a script cannot:
 
 ## Commit
 
-Follow the `commit` skill if available. Otherwise default to Chinese Conventional Commit + emoji + non-empty body + `Refs:` footer via HEREDOC:
+Follow the `commit` skill if available. Otherwise default to English Conventional Commit + emoji + non-empty body + `Refs:` footer via HEREDOC:
 
 ```bash
 git commit -m "$(cat <<'EOF'
-📝 docs(articles): <中文描述>
+📝 docs(articles): <short English summary>
 
-<做了什么、为什么，列表>
+<what changed and why, as bullet points>
 
-Refs: <上下文>
+Refs: <context>
 EOF
 )"
 ```
