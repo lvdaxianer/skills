@@ -18,7 +18,7 @@ Use this flow when the user asks to modify an existing article — never rerun t
 | "这个不要了" | Delete the specified block and repair surrounding transitions |
 | "图片都看不到" | Diagnose local-vs-remote URL first, fix via [cdn.md](cdn.md); never rewrite body text to "fix" images |
 | "格式不对 / 改用表格" | Apply tables/lists per [writing.md](writing.md) and fix broken Markdown nesting; run the checker |
-| "多图文结合" | Locate the driest abstract passages in the outline, add archify figures with explanation paragraphs, then re-upload |
+| "多图文结合" / "配图要生动/搞笑一点" | Locate dry or emotional passages; add archify figures for logic and mood-matched meme illustrations (e.g. "哎呀，翻车了！") for emotional beats, each with a following explanation/punchline, then re-upload |
 
 ## Keeping a comparison copy
 

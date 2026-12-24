@@ -39,9 +39,9 @@ Use tables or lists whenever any condition holds:
 ## Rhythm & text-image interleaving
 
 - Follow dense reasoning with a short 10-20 character sentence (not a slogan).
-- Every 3-4 paragraphs of text, give a diagram or code block.
-- Put figures where the reader is actively puzzled, not dumped at section end.
-- Pattern: text introduces concept → figure shows the whole → text points at parts of the figure → code grounds it.
+- Every 3-4 paragraphs of text, give a diagram, a mood-matched meme/illustration beat, or a code block.
+- Put technical figures where the reader is puzzled; put funny meme images right after a relatable pain point or punchline ("哎呀，翻车了！"), never as random decoration.
+- Pattern: text introduces concept → figure shows the whole → text points at parts of the figure → code grounds it; or text sets up the pain → meme lands the emotion → short explanation ties it back.
 - After a figure, one sentence pulls attention to a specific detail — do not repeat the figure's labels.
 - Optional italic caption line under each image telling readers what to look at.
 

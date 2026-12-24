@@ -50,7 +50,7 @@
 | 16 | [`service-deploy`](./service-deploy/README.md)（**`service-deployment`**） | Linux/VM、Docker、已有 K8s 部署契约：9 入口 `service_root/bin`、`lib` 选择器、不可变 release、三层 preflight、客户持久化确认、Dockerfile 与 Nginx 标准 | 服务部署/升级/回滚/重启、交付包、现场部署手册 |
 | 17 | [`task-closeout-audit`](./task-closeout-audit/README.md)（`task-closeout-audit`） | 脚本审计任务分支与 worktree，安全时自动整合待整合内容并清理无遗留资源；**给用户的回答始终为中文**。仅限显式 `/task-closeout-audit` 调用 | 仅显式调用 `/task-closeout-audit` |
 | 18 | [`knowledge-notes`](./knowledge-notes/README.md)（`knowledge-notes`） | 把项目 Markdown/文本笔记当可导航知识系统维护：角色、故事线、语义互链、主题对比、Mermaid/配图治理 | 整理项目笔记、知识库治理、建立笔记间关联 |
-| 19 | [`blogcraft`](./blogcraft/README.md)（`blogcraft`） | 技术文章流水线：观点与取舍大纲、写作水平规则、archify 配图、封面模板、jsDelivr 图床、公众号外链适配、自检脚本；默认产出中文文章 | 写技术博客/文章、修改润色、架构拆解、公众号推文 |
+| 19 | [`blogcraft`](./blogcraft/README.md)（`blogcraft`） | 技术文章流水线：观点与取舍大纲、写作水平规则、archify 技术图解 + 情绪梗图插画、封面模板、jsDelivr 图床、公众号外链适配、自检脚本；默认产出中文文章 | 写技术博客/文章、修改润色、架构拆解、公众号推文 |
 
 > **命名提示**：目录 `service-deploy/` 的 frontmatter `name` 为 `service-deployment`，文档中也称 `service-deployment`。安装到 `~/.claude/skills/` 时建议将目标目录命名为 `service-deployment`，使目录名与 Skill 名一致。
 
