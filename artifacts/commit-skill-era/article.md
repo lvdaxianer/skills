@@ -2,35 +2,23 @@
 
 AI 二十分钟写完接口、补完测试、跑通构建，到了最后一厘米，很多人还是敲下 `git commit -m "改好了"` 或一句 `fix bug`。代码进了智能时代，提交历史还在靠手搓——连规范也没写对。
 
-## 一、事故现场：最近 100 条提交，我自己先翻车了
+## 一、事故现场：一条真实的“翻车”提交
 
-我刚统计了 `lvdaxianer/skills` 最近 100 条提交，结果如下：
+不用看统计报表，直接从 `lvdaxianer/skills` 的提交历史里拎一条出来就够了。下面这条提交是 `b6ad797`，内容用 `git show -s --format=%B b6ad797` 原样取出，一个字符都没改：
 
-| 检查项 | 实际结果 | 真实例子 |
-|---|---|---|
-| emoji 与 type 错位（74 条 11 类内） | 10 条 | `📝 chore(openspec)`、`✅ fix(service-deploy)`、`✅ feat(service-deploy)` |
-| 标题之外没有任何非空 body/footer | 33 条 | `✨ merge: 合并部署目录硬门禁` |
-| type 落在 11 类之外 | 26 条 | 24 条 `type=merge`，外加 2 条原生 `Merge branch ...` |
-| 标题含中文 | 99 条 | 旧规则本来就是中文，刚切换为英文 |
+```text
+✨ feat(service-deploy): 统一容器增量目录发布契约
 
-连写工程规范的仓库都有 `✅ feat`、`📝 chore` 这种错位，还有 `🛡️ feat` 这种自造图标。
-
-不信的话，下面这段脚本拿去就能复现其中两项（我在当前 HEAD 上实测输出就是 33）：
-
-```bash
-# 肉眼扫最近 100 条标题的 emoji 与 type
-git log -100 --format='%h %s'
-
-# 精确统计只有标题、没有 body/footer 的提交数
-python3 - <<'PY'
-import subprocess
-log = subprocess.check_output(['git', 'log', '-100', '--format=%B%x00'], text=True)
-empty = sum(1 for c in log.split('\x00') if c.strip() and len(c.strip().splitlines()) == 1)
-print(f'无 body/footer 的提交：{empty}')
-PY
+统一物理机、Docker 与 Kubernetes 的 lib/html/conf 同级选择器和 release 直系增量目录，补齐三链接校验、回滚记录、持久化 schema 及 extension point 规则。\n\nRefs: OpenSpec standardize-container-incremental-persistence-layout tasks 1.1-3.1
 ```
 
-为什么会这样？因为人写提交信息时，注意力根本不在规范上：
+这条提交把“手写多行命令怎么翻车”演得很全：
+
+1. **换行符变成了字**：正文和 `Refs:` 之间本该空一行，落盘的却是字面 `\n\n`——bash 双引号不会把 `\n` 变成换行。
+2. **body 和 footer 挤成一行**：`Refs:` 前没有真实空行，只能跟在正文后连成一长行，人读着费劲。
+3. **Git 读不出这条追溯信息**：我用 `git interpret-trailers --parse` 跑这条原文，输出为空——人眼能看到 `Refs:`，解析 trailer 的工具却当它不存在。
+
+多行命令写错只是翻车的一种。人写提交时注意力本来就不在规范上：
 
 - **收尾疲劳**：功能终于跑通了，只想赶紧落盘，没人愿意再对着 type 表查 `refactor` 该配哪个符号。
 - **上下文断层**：代码是三天前写的，提交时只剩一句“好像改了登录”，于是 body 干脆不写。
