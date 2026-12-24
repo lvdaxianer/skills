@@ -2,12 +2,12 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-> A collection of engineering-standard skills for Claude Code, Codex, and other Agent runtimes — covering development workflows, product-to-delivery orchestration, code review, commit/branch conventions, frontend/backend guidelines, REST API docs, logging, DDD, project context/hygiene, UI style, deployment, and session/task closeout. All skills are designed to **complement rather than conflict with each other**, with explicit domain-authority cross-references.
+> A collection of engineering-standard skills for Claude Code, Codex, and other Agent runtimes — covering development workflows, product-to-delivery orchestration, code review, commit/branch conventions, frontend/backend guidelines, REST API docs, logging, DDD, project context/hygiene, UI style, deployment, session/task closeout, and technical article publishing. All skills are designed to **complement rather than conflict with each other**, with explicit domain-authority cross-references.
 
 ## Table of Contents
 
 - [What Is This](#what-is-this)
-- [Skills Overview (18)](#skills-overview-18)
+- [Skills Overview (19)](#skills-overview-19)
 - [Relationships and Domain Authority](#relationships-and-domain-authority)
 - [Bilingual Documentation Convention](#bilingual-documentation-convention)
 - [Language-Specific Behavioral Conventions](#language-specific-behavioral-conventions)
@@ -28,7 +28,7 @@ Each skill subdirectory is an independently installable skill containing a `SKIL
 
 ---
 
-## Skills Overview (18)
+## Skills Overview (19)
 
 | # | Skill (folder → `name`) | Positioning / What It Does | Typical Trigger |
 |---|---|---|---|
@@ -50,6 +50,7 @@ Each skill subdirectory is an independently installable skill containing a `SKIL
 | 16 | [`service-deploy`](./service-deploy/README.md) (**`service-deployment`**) | Linux/VM, Docker, existing-Kubernetes deployment contract: 9-entry `service_root/bin`, `lib` selector, immutable releases, 3-layer preflight, customer persistence confirmation, Dockerfile & Nginx standards | Service deploy/upgrade/rollback/restart, deployment packages, operator handbooks |
 | 17 | [`task-closeout-audit`](./task-closeout-audit/README.md) (`task-closeout-audit`) | Audits task branches/worktrees via script, auto-integrates pending content when safe, cleans up eligible resources; **always reports to user in Chinese**. Explicit `/task-closeout-audit` only | Explicit `/task-closeout-audit` invocation only |
 | 18 | [`knowledge-notes`](./knowledge-notes/README.md) (`knowledge-notes`) | Project Markdown/text notes as a navigable knowledge system: roles, story lines, semantic links, topic contrast, Mermaid/diagram governance | Organizing project notes, knowledge base cleanup, cross-note linking |
+| 19 | [`blogcraft`](./blogcraft/README.md) (`blogcraft`) | Technical article pipeline: thesis + trade-off outlines, craft rules, archify figures, cover template, jsDelivr image hosting, WeChat link adaptation, self-check scripts; produces Chinese articles | Writing, revising, or publishing technical blogs/articles, 架构拆解, 公众号推文 |
 
 > **Naming note**: Folder `service-deploy/` declares frontmatter `name: service-deployment`. Its references refer to it as `service-deployment`. When installing into `~/.claude/skills/`, naming the target directory `service-deployment` is recommended so directory and skill name match.
 
@@ -112,6 +113,7 @@ Translating skill instructions to English does **not** change the intentional ru
 | `prodflow` | Newly generated operator docs/protocols/prompts use Chinese; the operator UI console copy is Chinese |
 | `development-workflow` | Chinese opt-out phrases such as `不要 OpenSpec`, `不要分支`, `不要 workflow` are honored alongside English phrases |
 | `context-handoff` | Chinese trigger phrases (`我要换会话`, `总结上下文`, etc.) trigger it directly; handoff labels render in the user's language |
+| `blogcraft` | Generated articles, WeChat covers, and share copy default to Chinese; AI-tell checks target Chinese stock phrases |
 
 ---
 
@@ -181,14 +183,14 @@ lvdaxianer-skills/
 ├── apis/                             # API reference docs used by prodflow
 │   ├── global-knowledge.md
 │   └── rsi-context.md
-├── prodflow/                         # Each of the 18 skill folders contains:
+├── prodflow/                         # Each of the 19 skill folders contains:
 │   ├── SKILL.md                      #   English skill instructions + frontmatter
 │   ├── README.md                     #   English skill README (default, links to zh-CN)
 │   ├── README.zh-CN.md               #   中文 README（链接回英文 README）
 │   └── ...                           #   references/ scenarios/ scripts/ tests/ ...
 ├── development-workflow/
 ├── code-review-spec/
-├── ...                               # 18 skill directories total (listed above)
+├── ...                               # 19 skill directories total (listed above)
 └── openspec/                         # OpenSpec specs and archived changes
 ```
 

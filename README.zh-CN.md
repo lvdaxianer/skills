@@ -2,12 +2,12 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-> 一套面向 Claude Code、Codex 及其他兼容 Agent 运行时的工程规范 Skill 集合 —— 覆盖开发流程、产品到交付总控、代码审查、提交与分支约定、前后端可靠性、REST API 文档、生产日志、DDD、项目上下文与仓库卫生、控制台 UI 风格、部署以及会话/任务收尾。所有 Skill 之间**互不冲突、互相引用**，并明确各领域权威归属。
+> 一套面向 Claude Code、Codex 及其他兼容 Agent 运行时的工程规范 Skill 集合 —— 覆盖开发流程、产品到交付总控、代码审查、提交与分支约定、前后端可靠性、REST API 文档、生产日志、DDD、项目上下文与仓库卫生、控制台 UI 风格、部署会话/任务收尾以及技术文章写作与发布。所有 Skill 之间**互不冲突、互相引用**，并明确各领域权威归属。
 
 ## 目录
 
 - [是什么](#是什么)
-- [Skill 一览（共 18 个）](#skill-一览共-18-个)
+- [Skill 一览（共 19 个）](#skill-一览共-19-个)
 - [关系与领域权威](#关系与领域权威)
 - [双语文档约定](#双语文档约定)
 - [保留的语言行为约定](#保留的语言行为约定)
@@ -28,7 +28,7 @@
 
 ---
 
-## Skill 一览（共 18 个）
+## Skill 一览（共 19 个）
 
 | # | Skill（目录 → frontmatter `name`） | 定位与能力 | 典型触发场景 |
 |---|---|---|---|
@@ -50,6 +50,7 @@
 | 16 | [`service-deploy`](./service-deploy/README.md)（**`service-deployment`**） | Linux/VM、Docker、已有 K8s 部署契约：9 入口 `service_root/bin`、`lib` 选择器、不可变 release、三层 preflight、客户持久化确认、Dockerfile 与 Nginx 标准 | 服务部署/升级/回滚/重启、交付包、现场部署手册 |
 | 17 | [`task-closeout-audit`](./task-closeout-audit/README.md)（`task-closeout-audit`） | 脚本审计任务分支与 worktree，安全时自动整合待整合内容并清理无遗留资源；**给用户的回答始终为中文**。仅限显式 `/task-closeout-audit` 调用 | 仅显式调用 `/task-closeout-audit` |
 | 18 | [`knowledge-notes`](./knowledge-notes/README.md)（`knowledge-notes`） | 把项目 Markdown/文本笔记当可导航知识系统维护：角色、故事线、语义互链、主题对比、Mermaid/配图治理 | 整理项目笔记、知识库治理、建立笔记间关联 |
+| 19 | [`blogcraft`](./blogcraft/README.md)（`blogcraft`） | 技术文章流水线：观点与取舍大纲、写作水平规则、archify 配图、封面模板、jsDelivr 图床、公众号外链适配、自检脚本；默认产出中文文章 | 写技术博客/文章、修改润色、架构拆解、公众号推文 |
 
 > **命名提示**：目录 `service-deploy/` 的 frontmatter `name` 为 `service-deployment`，文档中也称 `service-deployment`。安装到 `~/.claude/skills/` 时建议将目标目录命名为 `service-deployment`，使目录名与 Skill 名一致。
 
@@ -112,6 +113,7 @@
 | `prodflow` | 新生成的现场操作文档、协议和操作提示使用中文；控制台操作界面文案为中文 |
 | `development-workflow` | `不要 OpenSpec`、`不要分支`、`不要 workflow` 等中文退出短语与英文短语同样有效 |
 | `context-handoff` | `我要换会话`、`总结上下文` 等中文触发词直接触发；交接模板标签按用户语言渲染 |
+| `blogcraft` | 产出的文章正文、公众号封面与分享文案默认中文；去 AI 腔检查面向中文套话 |
 
 ---
 
@@ -188,7 +190,7 @@ lvdaxianer-skills/
 │   └── ...                           #   references/ scenarios/ scripts/ tests/ ...
 ├── development-workflow/
 ├── code-review-spec/
-├── ...                               # 共 18 个 Skill 目录（见上方一览表）
+├── ...                               # 共 19 个 Skill 目录（见上方一览表）
 └── openspec/                         # OpenSpec 规格与已归档变更
 ```
 

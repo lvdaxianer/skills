@@ -1,0 +1,29 @@
+# Revision Mode
+
+Use this flow when the user asks to modify an existing article — never rerun the full new-article pipeline.
+
+## Three principles
+
+1. **Minimal diff**: touch only what the user pointed at. Untouched paragraphs, code blocks, and image URLs stay byte-identical.
+2. **Protect verified assets**: image-hosting links and verified code examples stay unless the user explicitly asks or verification shows they broke.
+3. **Local check after edits**: run `scripts/check_article.py` after tone or de-AI-tell edits to confirm no banned phrases or broken formatting were introduced.
+
+## Common revision requests
+
+| User says | Action |
+|---|---|
+| "语气太生硬 / 太正式" | Rewrite diction, sentence length, transitions, and metaphors only; keep code and structure |
+| "来个狠点的标题" | Update H1 in place, offer 2-3 alternative styles; check whether the cover title needs updating too |
+| "太简单了" | Identify what is missing (depth? trade-offs? walkthrough?) and add focused sections — do not pad word count |
+| "这个不要了" | Delete the specified block and repair surrounding transitions |
+| "图片都看不到" | Diagnose local-vs-remote URL first, fix via [cdn.md](cdn.md); never rewrite body text to "fix" images |
+| "格式不对 / 改用表格" | Apply tables/lists per [writing.md](writing.md) and fix broken Markdown nesting; run the checker |
+| "多图文结合" | Locate the driest abstract passages in the outline, add archify figures with explanation paragraphs, then re-upload |
+
+## Keeping a comparison copy
+
+For major rewrites (full tone or style overhaul), write the new version to a temporary file first and show the user a before/after summary before replacing `article.md`. Clean up temporary files afterward.
+
+## Report
+
+Report which lines/sections changed — never just say "已改好".
