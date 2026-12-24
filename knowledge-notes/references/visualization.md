@@ -1,70 +1,70 @@
-# 视觉表达与架构图规范
+# Visual Expression and Architecture Diagram Guidelines
 
-本文件只在笔记需要配图、流程图、架构图、数据流、时序或部署视图时读取。视觉内容必须提升理解和验证能力，不以装饰为目标。
+Read this file only when a note needs illustrations, flowcharts, architecture diagrams, data flows, sequence views, or deployment views. Visual content must improve understanding and verification, never decoration.
 
-## 视觉选择矩阵
+## Visual Selection Matrix
 
-| 信息类型 | 首选表达 | 适用条件 | 不要做什么 |
+| Information Type | Preferred Form | When It Applies | What to Avoid |
 | --- | --- | --- | --- |
-| 概念定义和边界 | 文字、表格 | 关系少且可线性阅读 | 用抽象图片替代定义 |
-| 层级和阅读入口 | 索引、树形列表 | 需要导航多个主题 | 生成没有链接的海报 |
-| 流程和状态 | Mermaid flowchart/state 或步骤表 | 顺序、分支、状态变化重要 | 省略失败路径 |
-| 组件和数据流 | Mermaid graph/flowchart | 架构关系需要审查和更新 | 只给一张不可编辑 PNG |
-| 调用时序 | Mermaid sequenceDiagram | 时间顺序和责任边界重要 | 把同步/异步关系画混 |
-| 部署拓扑 | Mermaid graph 或文本图 | 环境、边界和连接需要核验 | 把推测的基础设施当事实 |
-| 场景直觉 | 生成概念图 | 视觉能帮助理解抽象关系或使用情境 | 生成与正文无关的装饰图 |
+| Concept definitions and boundaries | Prose, tables | Few relationships, linearly readable | Replacing definitions with abstract images |
+| Hierarchy and entry points | Index, tree list | Navigating multiple topics | Generating posters with no links |
+| Flows and states | Mermaid flowchart/state or step table | Order, branching, and state changes matter | Omitting failure paths |
+| Components and data flows | Mermaid graph/flowchart | Architecture relationships need review and updates | Delivering only a non-editable PNG |
+| Call sequences | Mermaid sequenceDiagram | Time ordering and responsibility boundaries matter | Mixing synchronous and asynchronous calls |
+| Deployment topology | Mermaid graph or text diagram | Environments, boundaries, and connections must be verified | Treating guessed infrastructure as fact |
+| Scenario intuition | Generated concept illustration | Visuals clarify abstract relationships or usage context | Generating decorative images unrelated to the text |
 
-如果表格或文字已经完整表达信息，不生成图片。复杂架构可以同时保留正文、Mermaid 图源和派生 SVG/PNG。
+If a table or prose already expresses the information completely, do not generate an image. For complex architectures, keep the prose, the Mermaid source, and derived SVG/PNG together.
 
-## 架构图工作流
+## Architecture Diagram Workflow
 
-1. 从需求和已有笔记提取组件、职责、边界、方向、协议/数据、时序和关键约束。
-2. 先写组件清单和关系清单，标出事实、假设和待确认项。
-3. 选择最小图型：关系图表达边界和依赖，流程图表达路径，时序图表达调用顺序，部署图表达环境拓扑。
-4. 先产出 Mermaid/文本图源，再补正文解释每个组件为什么存在、连接传递什么、失败时如何处理。
-5. 只有用户明确需要图片展示或 Markdown 渲染需要时，才从图源生成 SVG/PNG；图源始终保留。
-6. 完成后逐项对照：图中的组件、连接、方向、约束和正文是否一致；不确定内容用“待确认”标注，不凭空补全。
+1. Extract components, responsibilities, boundaries, directions, protocols/data, timing, and key constraints from requirements and existing notes.
+2. Write a component list and a relationship list first, marking facts, assumptions, and items to confirm.
+3. Pick the minimal diagram type: graph for boundaries/dependencies, flowchart for paths, sequence diagram for call order, deployment diagram for environment topology.
+4. Produce the Mermaid/text source first, then add prose explaining why each component exists, what connections carry, and how failures are handled.
+5. Generate SVG/PNG from the source only when the user explicitly needs image output or Markdown rendering requires it; always keep the source.
+6. Cross-check at the end: components, connections, directions, constraints in the diagram must match the text. Label uncertain items "to confirm" instead of filling them in out of thin air.
 
-最小架构图必须能回答：谁负责什么、谁调用谁、数据向哪里流、边界在哪里、关键约束是什么。一个只有方框和箭头、没有职责和方向的图不算完成。
+A minimal architecture diagram must answer: who is responsible for what, who calls whom, where data flows, where boundaries lie, and what key constraints apply. A diagram of boxes and arrows with no responsibilities or direction is not done.
 
-## Mermaid 约定
+## Mermaid Conventions
 
 ```mermaid
 flowchart LR
-    Client[调用方] --> Gateway[入口边界]
-    Gateway --> Service[业务服务]
-    Service --> Store[(事实存储)]
-    Service --> Event[事件/异步通道]
-    Event --> Worker[后台处理]
+    Client[Caller] --> Gateway[Entry Boundary]
+    Gateway --> Service[Business Service]
+    Service --> Store[(Fact Store)]
+    Service --> Event[Event / Async Channel]
+    Event --> Worker[Background Worker]
 ```
 
-- 节点名称使用项目真实术语；未知组件不得伪造具体产品名。
-- 用子图或边界节点表示系统、信任域、项目和公共知识等范围。
-- 连线方向必须表达实际流向；标签说明请求、事件、数据或控制关系。
-- 不把“可能”“计划”“已实现”混在同一图层；必要时用图注区分状态。
-- 图下方写图源用途、关键假设和读者应关注的关系。
+- Use real project terminology for node names; never invent specific product names for unknown components.
+- Use subgraphs or boundary nodes to represent systems, trust domains, projects, and public knowledge scopes.
+- Edge direction must reflect actual flow; label whether an edge carries a request, event, data, or control relationship.
+- Do not mix "possible", "planned", and "implemented" on the same layer without distinction; use a legend when needed.
+- Below the diagram, state the source's purpose, key assumptions, and the relationships readers should focus on.
 
-## 概念配图与图像生成
+## Concept Illustrations and Image Generation
 
-图像生成提示词由四部分组成：主题事实、视觉目的、构图/风格、排除项。优先生成能解释机制、层级、场景或对比的图；不要让模型生成架构事实、接口名称、精确数据或不可验证文字。
+An image generation prompt has four parts: subject facts, visual purpose, composition/style, and exclusions. Prefer images that explain mechanisms, hierarchies, scenarios, or comparisons; do not ask the model to invent architectural facts, interface names, exact numbers, or unverifiable text.
 
-生成能力可用时：
+When image generation is available:
 
-- 先确定图片解释的一个问题，不把多个不相关概念塞进一张图。
-- 使用项目已有的图片资源目录和命名规则；没有规则时使用笔记相邻的最小资源目录。
-- 在 Markdown 中使用有效的相对路径、描述性替代文本和一句用途说明。
-- 若图片包含不确定或隐喻内容，在图注中标明“概念示意”，不能当作系统事实。
+- Decide on the single question the image answers; do not cram unrelated concepts into one image.
+- Use the project's existing asset directory and naming rules; without rules, use a minimal asset directory next to the note.
+- In Markdown, use a valid relative path, descriptive alt text, and a one-sentence caption of purpose.
+- If an image contains uncertain or metaphorical content, mark the caption as "conceptual illustration" — never treat it as system fact.
 
-生成能力不可用时：
+When image generation is unavailable:
 
-- 不声称图片已生成，不创建伪造的二进制文件或链接。
-- 保留可执行的提示词，并用 Mermaid、表格或文本结构提供可读替代。
-- 在变更报告中说明缺少的工具和后续生成位置。
+- Never claim an image was generated, and never create fake binary files or links.
+- Keep the executable prompt and provide a readable alternative using Mermaid, tables, or text structure.
+- In the change report, state which tool is missing and where to generate the asset later.
 
-## 资源与一致性检查
+## Asset and Consistency Check
 
-- 图片和图表引用使用项目内可解析的相对路径。
-- 每个被引用资源都存在；没有被任何笔记引用的新增资源要么接入索引，要么报告为待清理资源。
-- 架构图图源、派生图片和正文中的组件/关系保持一致。
-- 修改组件、边界或数据流时，同时更新图源、图注、正文和相关索引。
-- 检查替代文本是否说明图片解释的内容，而不是只写“架构图”或“配图”。
+- Image and diagram references use relative paths that resolve inside the project.
+- Every referenced asset exists; any new asset not referenced by any note must either be wired into an index or reported for cleanup.
+- Diagram source, derived images, and component/relationship names in prose stay consistent.
+- When changing components, boundaries, or data flows, update the diagram source, caption, prose, and related indexes together.
+- Check that alt text explains what the image conveys, rather than just saying "architecture diagram" or "illustration".

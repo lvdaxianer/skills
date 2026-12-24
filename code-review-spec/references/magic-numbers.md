@@ -1,109 +1,109 @@
-# 常量与魔法数字规范
+# Constants and Magic Numbers Standard
 
-> **强制要求**：禁止在代码中直接使用魔法数字、魔法字符串，必须定义为常量或枚举。
+> **Mandatory**: Using magic numbers or magic strings directly in code is forbidden — define constants or enums.
 
-## 魔法数字定义
+## What Is a Magic Number?
 
-**魔法数字**：代码中直接出现的、含义不明确的数字或字符串值。
+**Magic number**: A number or string literal appearing directly in code with unclear meaning.
 
 ```java
-// 魔法数字示例
-if (status == 1) { ... }           // 1 是什么状态？
-if (age > 18) { ... }              // 18 代表什么？
-if (type.equals("A")) { ... }      // "A" 代表什么类型？
-setTimeout(3000);                   // 3000 毫秒？为什么？
+// Magic value examples
+if (status == 1) { ... }           // Which status is 1?
+if (age > 18) { ... }              // What does 18 mean?
+if (type.equals("A")) { ... }      // Which type is "A"?
+setTimeout(3000);                   // 3000 ms? Why 3000?
 ```
 
-## 正确示例
+## Correct Examples
 
-### Java - 使用常量和枚举
+### Java — Constants and Enums
 
 ```java
-// 错误：魔法数字和字符串
+// Wrong: magic numbers and strings
 public class OrderService {
     public void processOrder(Order order) {
-        if (order.getStatus() == 1) {  // 1 是什么？
-            // 处理逻辑
+        if (order.getStatus() == 1) {  // What is 1?
+            // Handling logic
         }
-        if (order.getType().equals("A")) {  // "A" 是什么？
-            // 处理逻辑
+        if (order.getType().equals("A")) {  // What is "A"?
+            // Handling logic
         }
-        if (order.getAmount() > 10000) {  // 10000 是什么阈值？
-            // 处理逻辑
+        if (order.getAmount() > 10000) {  // What threshold is 10000?
+            // Handling logic
         }
     }
 }
 
-// 正确：定义常量和枚举
+// Correct: named constants
 public class OrderConstants {
-    // 状态常量
+    // Status constants
     public static final int STATUS_CREATED = 1;
     public static final int STATUS_PAID = 2;
     public static final int STATUS_SHIPPED = 3;
     public static final int STATUS_COMPLETED = 4;
-    
-    // 业务阈值
+
+    // Business thresholds
     public static final BigDecimal HIGH_VALUE_THRESHOLD = new BigDecimal("10000");
     public static final int TIMEOUT_SECONDS = 30;
 }
 
-// 正确：使用枚举（推荐）
+// Correct: enums (recommended)
 public enum OrderStatus {
-    CREATED(1, "已创建"),
-    PAID(2, "已支付"),
-    SHIPPED(3, "已发货"),
-    COMPLETED(4, "已完成");
-    
+    CREATED(1, "Created"),
+    PAID(2, "Paid"),
+    SHIPPED(3, "Shipped"),
+    COMPLETED(4, "Completed");
+
     private final int code;
     private final String description;
-    
+
     OrderStatus(int code, String description) {
         this.code = code;
         this.description = description;
     }
-    
+
     public int getCode() { return code; }
     public String getDescription() { return description; }
 }
 
 public enum OrderType {
-    NORMAL("A", "普通订单"),
-    VIP("B", "VIP订单"),
-    GROUP("C", "团购订单");
-    
+    NORMAL("A", "Regular order"),
+    VIP("B", "VIP order"),
+    GROUP("C", "Group-buy order");
+
     private final String code;
     private final String description;
-    
-    // 构造方法和 getter...
+
+    // Constructor and getters...
 }
 
-// 使用枚举
+// Using enums
 public class OrderService {
     public void processOrder(Order order) {
         if (order.getStatus() == OrderStatus.CREATED.getCode()) {
-            // 处理已创建订单
+            // Handle newly created order
         }
         if (order.getType() == OrderType.NORMAL.getCode()) {
-            // 处理普通订单
+            // Handle regular order
         }
         if (order.getAmount().compareTo(OrderConstants.HIGH_VALUE_THRESHOLD) > 0) {
-            // 处理高价值订单
+            // Handle high-value order
         }
     }
 }
 ```
 
-### TypeScript - 使用常量和枚举
+### TypeScript — Constants and Enums
 
 ```typescript
-// 错误：魔法数字和字符串
+// Wrong: magic numbers and strings
 function processOrder(order: Order): void {
     if (order.status === 1) { ... }
     if (order.type === 'A') { ... }
     if (order.amount > 10000) { ... }
 }
 
-// 正确：定义常量
+// Correct: constant objects
 const ORDER_STATUS = {
     CREATED: 1,
     PAID: 2,
@@ -122,7 +122,7 @@ const BUSINESS_THRESHOLD = {
     TIMEOUT_MS: 30000,
 } as const;
 
-// 正确：使用枚举（推荐）
+// Correct: enums (recommended)
 enum OrderStatus {
     CREATED = 1,
     PAID = 2,
@@ -136,7 +136,7 @@ enum OrderType {
     GROUP = 'C',
 }
 
-// 使用常量
+// Using constants
 function processOrder(order: Order): void {
     if (order.status === ORDER_STATUS.CREATED) { ... }
     if (order.type === ORDER_TYPE.NORMAL) { ... }
@@ -144,18 +144,18 @@ function processOrder(order: Order): void {
 }
 ```
 
-### Python - 使用常量和枚举
+### Python — Constants and Enums
 
 ```python
 from enum import Enum
 
-# 错误：魔法数字和字符串
+# Wrong: magic numbers and strings
 def process_order(order: dict) -> None:
     if order["status"] == 1: ...
     if order["type"] == "A": ...
     if order["amount"] > 10000: ...
 
-# 正确：定义常量
+# Correct: module-level constants
 ORDER_STATUS_CREATED = 1
 ORDER_STATUS_PAID = 2
 ORDER_STATUS_SHIPPED = 3
@@ -166,7 +166,7 @@ ORDER_TYPE_VIP = "B"
 
 HIGH_VALUE_THRESHOLD = 10000
 
-# 正确：使用枚举（推荐）
+# Correct: enums (recommended)
 class OrderStatus(Enum):
     CREATED = 1
     PAID = 2
@@ -178,23 +178,23 @@ class OrderType(Enum):
     VIP = "B"
     GROUP = "C"
 
-# 使用枚举
+# Using enums
 def process_order(order: dict) -> None:
     if order["status"] == OrderStatus.CREATED.value: ...
     if order["type"] == OrderType.NORMAL.value: ...
 ```
 
-### Go - 使用常量
+### Go — Constants
 
 ```go
-// 错误：魔法数字和字符串
+// Wrong: magic numbers and strings
 func ProcessOrder(order Order) error {
     if order.Status == 1 { ... }
     if order.Type == "A" { ... }
     if order.Amount > 10000 { ... }
 }
 
-// 正确：定义常量
+// Correct: grouped constants
 const (
     OrderStatusCreated   = 1
     OrderStatusPaid      = 2
@@ -213,7 +213,7 @@ const (
     TimeoutSeconds     = 30
 )
 
-// 正确：使用 iota 定义递增常量
+// Correct: iota for sequential constants
 const (
     StatusCreated Status = iota + 1  // 1
     StatusPaid                          // 2
@@ -221,7 +221,7 @@ const (
     StatusCompleted                     // 4
 )
 
-// 使用常量
+// Using constants
 func ProcessOrder(order Order) error {
     if order.Status == OrderStatusCreated { ... }
     if order.Type == OrderTypeNormal { ... }
@@ -229,35 +229,35 @@ func ProcessOrder(order Order) error {
 }
 ```
 
-## 常量定义规范
+## Constant Definition Standards
 
-### 命名规范
+### Naming Convention
 
-| 语言 | 常量命名 | 示例 |
+| Language | Constant Naming | Example |
 |------|----------|------|
 | Java | UPPER_SNAKE_CASE | `MAX_RETRY_COUNT` |
-| TypeScript | UPPER_SNAKE_CASE 或 camelCase | `MAX_RETRY_COUNT` / `maxRetryCount` |
+| TypeScript | UPPER_SNAKE_CASE or camelCase | `MAX_RETRY_COUNT` / `maxRetryCount` |
 | Python | UPPER_SNAKE_CASE | `MAX_RETRY_COUNT` |
-| Go | CamelCase 或 UPPER_SNAKE_CASE | `MaxRetryCount` / `MAX_RETRY_COUNT` |
+| Go | PascalCase or UPPER_SNAKE_CASE | `MaxRetryCount` / `MAX_RETRY_COUNT` |
 
-### 常量组织
+### Organizing Constants
 
 ```java
-// 正确：按业务领域分组
+// Correct: group by business domain
 public class OrderConstants {
-    // 状态相关
+    // Status-related
     public static final int STATUS_CREATED = 1;
     public static final int STATUS_PAID = 2;
-    
-    // 类型相关
+
+    // Type-related
     public static final String TYPE_NORMAL = "A";
     public static final String TYPE_VIP = "B";
-    
-    // 阈值相关
+
+    // Threshold-related
     public static final BigDecimal HIGH_VALUE_THRESHOLD = new BigDecimal("10000");
 }
 
-// 正确：全局常量单独文件
+// Correct: global constants in their own file
 public class GlobalConstants {
     public static final int MAX_RETRY_COUNT = 3;
     public static final int DEFAULT_TIMEOUT_MS = 30000;
@@ -265,46 +265,46 @@ public class GlobalConstants {
 }
 ```
 
-## 枚举 vs 常量选择
+## Enum vs Constant Choice
 
-| 场景 | 推荐 |
+| Scenario | Recommended |
 |------|------|
-| 固定几个选项，需要类型安全 | **枚举** |
-| 需要关联描述信息 | **枚举** |
-| 单个数值阈值 | **常量** |
-| 配置类参数 | **常量** |
-| 需要遍历所有值 | **枚举** |
+| Fixed small set of options needing type safety | **Enum** |
+| Options carry associated metadata/description | **Enum** |
+| Single numeric threshold | **Constant** |
+| Configuration-style parameter | **Constant** |
+| Need to iterate all values | **Enum** |
 
-## 特殊场景处理
+## Special Cases
 
-### 时间/日期相关
+### Time / Date Durations
 
 ```java
-// 错误：魔法数字
-setTimeout(3000);  // 3秒？30秒？
-scheduleAt(86400000);  // 一天？
+// Wrong: magic numbers
+setTimeout(3000);  // 3s? 30s?
+scheduleAt(86400000);  // One day?
 
-// 正确：定义时间常量
+// Correct: named time constants
 public class TimeConstants {
     public static final long SECOND_MS = 1000L;
     public static final long MINUTE_MS = 60 * SECOND_MS;
     public static final long HOUR_MS = 60 * MINUTE_MS;
     public static final long DAY_MS = 24 * HOUR_MS;
-    
+
     public static final int DEFAULT_TIMEOUT_SECONDS = 30;
 }
 
 setTimeout(TimeConstants.DEFAULT_TIMEOUT_SECONDS * TimeConstants.SECOND_MS);
 ```
 
-### HTTP 状态码
+### HTTP Status Codes
 
 ```typescript
-// 错误
+// Wrong
 if (response.status === 200) { ... }
 if (response.status === 404) { ... }
 
-// 正确：使用标准枚举或常量
+// Correct: standard enum or constant map
 const HTTP_STATUS = {
     OK: 200,
     CREATED: 201,
@@ -317,23 +317,23 @@ const HTTP_STATUS = {
 if (response.status === HTTP_STATUS.OK) { ... }
 ```
 
-### 业务规则阈值
+### Business Rule Thresholds
 
 ```java
-// 错误：业务规则硬编码
+// Wrong: hardcoded business rule
 if (order.getAmount() > 10000) {
     applyVIPDiscount();
 }
 
-// 正确：业务规则常量
+// Correct: business rule constants
 public class BusinessRuleConstants {
-    // VIP 订单金额阈值
+    // VIP order amount threshold
     public static final BigDecimal VIP_ORDER_THRESHOLD = new BigDecimal("10000");
-    
-    // VIP 折扣率
+
+    // VIP discount multiplier
     public static final BigDecimal VIP_DISCOUNT_RATE = new BigDecimal("0.9");
-    
-    // 普通用户最大订单数
+
+    // Max orders per regular user
     public static final int MAX_ORDERS_PER_USER = 100;
 }
 

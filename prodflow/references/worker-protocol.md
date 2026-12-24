@@ -1,18 +1,18 @@
-# Worker 交互协议
+# Worker Interaction Protocol
 
-## Worker 角色
+## Worker Roles
 
-| Worker | 职责 | 可以读取 | 不可以读取 |
+| Worker | Responsibility | May Read | May Not Read |
 |---|---|---|---|
-| `main-prd` | 生成和修订 PRD | 原始需求、项目事实、规则、冻结知识快照 | 其他 Worker 的隐藏推理 |
-| `product-review` | 检查目标、价值、范围、流程和业务规则 | 原始需求、当前 PRD、规则、冻结知识快照 | `engineering-review` 临时结果 |
-| `engineering-review` | 检查可测试性、依赖、任务和工程风险 | 原始需求、当前 PRD、规则、冻结知识快照 | `product-review` 临时结果 |
-| `verification` | 执行验收并收集证据 | 冻结 PRD、任务、验收契约、环境引用 | 未冻结的 PRD 草稿 |
-| `knowledge-classifier` | 提出错误范围和复用建议 | 错误事件、证据引用、分类规则 | 隐藏推理和无关项目原始资料 |
+| `main-prd` | Generate and revise PRD | Original requirement, project facts, rules, frozen knowledge snapshot | Other Workers' hidden reasoning |
+| `product-review` | Check goals, value, scope, flows, business rules | Original requirement, current PRD, rules, frozen knowledge snapshot | `engineering-review` interim results |
+| `engineering-review` | Check testability, dependencies, tasks, engineering risk | Original requirement, current PRD, rules, frozen knowledge snapshot | `product-review` interim results |
+| `verification` | Execute acceptance and collect evidence | Frozen PRD, tasks, acceptance contracts, environment references | Unfrozen PRD drafts |
+| `knowledge-classifier` | Propose error scope and reuse suggestions | Error events, evidence references, classification rules | Hidden reasoning and unrelated raw project materials |
 
-## 输入快照
+## Input Snapshot
 
-每一轮 Worker 必须绑定不可变快照：
+Each Worker round binds to an immutable snapshot:
 
 ```yaml
 snapshot_id: SNAP-...
@@ -24,9 +24,9 @@ lesson_refs: []
 context_hash: sha256:...
 ```
 
-Worker 可以读取快照引用的文件，但不能修改快照。PRD 修订后必须创建新版本和新快照。
+Workers may read files referenced by the snapshot, but must not modify the snapshot. After a PRD revision, create a new version and a new snapshot.
 
-## 消息字段
+## Message Fields
 
 ```yaml
 message_id: MSG-...
@@ -44,17 +44,17 @@ output_refs: []
 created_at: ...
 ```
 
-`status` 表示 Worker 动作是否完成；`verdict` 表示评审结论。评审成功但发现需求问题时，允许 `status=succeeded`、`verdict=revise`。
+`status` indicates whether the Worker's action completed; `verdict` expresses the review conclusion. When a review succeeds but finds requirement problems, `status=succeeded` with `verdict=revise` is valid.
 
-## 路由和屏障
+## Routing and Barriers
 
-- 只有 `action=execute` 且 `to` 是当前 Worker 的消息才进入待执行队列。
-- `inform` 只作为事实记录，不触发 Worker 动作。
-- 两个 PRD 复检 Worker 的输出在本轮屏障关闭前互不可见。
-- 主 Worker 只有在两个复检结果都落盘后才能消费评审结果。
-- 任何 `block` 都阻止进入下一状态；`revise` 会生成下一 PRD 版本。
-- 消息账本采用追加写入，重复消费必须依据 `message_id` 或 `correlation_id` 幂等处理。
+- Only messages with `action=execute` and `to` equal to the current Worker enter its pending execution queue.
+- `inform` only records facts and never triggers Worker actions.
+- Outputs of the two PRD review Workers are invisible to each other before the round barrier closes.
+- The Main Worker consumes review results only after both review results have been persisted.
+- Any `block` prevents moving to the next state; `revise` produces the next PRD version.
+- The message ledger is append-only; duplicate delivery must be handled idempotently via `message_id` or `correlation_id`.
 
-## 可审计输出
+## Auditable Output
 
-Worker 不写隐藏思维链。必须写结构化问题、证据引用、结论、需要执行的动作和简短可验证理由。失败、超时、重试和人工覆盖都必须写入账本。
+Workers never write hidden chain-of-thought. They must write structured issues, evidence references, conclusions, required actions, and brief verifiable reasons. Failures, timeouts, retries, and human overrides must all be written to the ledger.

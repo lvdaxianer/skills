@@ -1,20 +1,20 @@
-# 控制平面启动与复用
+# Control Plane Startup and Reuse
 
-## 每次运行的预检
+## Preflight on Every Run
 
-`prodflow` 每次开始前都要确保本地控制平面可用，顺序固定：
+Before each run, `prodflow` ensures the local control plane is available in this fixed order:
 
-1. 确定项目根目录和公共知识根目录。
-2. 使用固定回环地址和端口检查 `/healthz`、`/readyz`。
-3. 读取运行元数据，核对项目根目录、公共知识根目录、服务版本、PID 和端口。
-4. 未监听时调用 `ensureControlPlane` 启动受控 Node 子进程。
-5. 已绑定同一项目时复用；绑定其他项目或被未知进程占用时阻塞，不发送终止信号。
-6. `/readyz` 通过后，才创建 run 和 `interaction.jsonl`。
-7. 创建 run 后准备第一份 RSI 快照；把 `snapshotId`、`sourceHash` 和 `contentHash` 写入运行审计，供后续 Worker 恢复。
+1. Determine project root and shared knowledge root.
+2. Check `/healthz` and `/readyz` at the fixed loopback address and port.
+3. Read runtime metadata and verify project root, shared knowledge root, service version, PID, and port.
+4. When not listening, start a controlled Node child process via `ensureControlPlane`.
+5. Reuse when already bound to the same project; block without sending termination signals when bound to a different project or occupied by an unknown process.
+6. Create the run and `interaction.jsonl` only after `/readyz` passes.
+7. After creating the run, prepare the first RSI snapshot and write `snapshotId`, `sourceHash`, and `contentHash` into the run audit so subsequent Workers can resume from them.
 
-## 手动启动
+## Manual Startup
 
-在控制平面目录执行：
+Run inside the control plane directory:
 
 ```bash
 node src/start.mjs \
@@ -26,11 +26,11 @@ node src/start.mjs \
   --serviceVersion 0.1.0
 ```
 
-运行目录会写入 `runtime.json`。服务只监听本机回环地址，控制台通过 `http://127.0.0.1:43100/` 访问。
+`runtime.json` is written to the runtime directory. The service listens only on loopback; open the console at `http://127.0.0.1:43100/`.
 
-## 独立 MCP 启动
+## Standalone MCP Startup
 
-MCP 不占用 HTTP 端口，也不需要覆盖 `CLAUDE.md` 或 `AGENTS.md`。需要 MCP 的客户端启动独立 stdio 进程：
+MCP occupies no HTTP port and requires no overwrite of `CLAUDE.md` or `AGENTS.md`. Clients needing MCP launch a standalone stdio process:
 
 ```bash
 npm run mcp --prefix prodflow/references/control-plane -- \
@@ -38,9 +38,9 @@ npm run mcp --prefix prodflow/references/control-plane -- \
   --sharedKnowledgeRoot /absolute/path/to/shared-knowledge
 ```
 
-客户端通过 stdin 发送 JSON-RPC，stdout 只包含 JSON-RPC 响应。控制平面注入接口返回的 `mcp.command` 和 `mcp.args` 可以直接作为客户端配置；`status=available` 只代表配置可用，注册动作仍由客户端完成。
+The client sends JSON-RPC on stdin, and stdout contains only JSON-RPC responses. `mcp.command` and `mcp.args` returned by the control plane injection API can be used directly as client config; `status=available` only means the config is usable — registration is still performed by the client.
 
-## 启动后的全局治理核验
+## Post-Startup Global Governance Verification
 
 ```bash
 curl --fail http://127.0.0.1:43100/healthz
@@ -48,20 +48,20 @@ curl --fail http://127.0.0.1:43100/readyz
 curl --fail http://127.0.0.1:43100/api/global/sync
 ```
 
-首次使用全局控制台时，先通过 `POST /api/global/projects` 注册项目，再使用控制台或 `POST /api/global/problems` 写入问题。注册两个项目后可以使用规则差异接口确认公共继承、项目覆盖和 hybrid 适配。
+When using the global console for the first time, register the project via `POST /api/global/projects` first, then use the console or `POST /api/global/problems` to write problems. After registering two projects, use the rules diff endpoint to verify common inheritance, project overrides, and hybrid adaptations.
 
-SQLite 不是事实源。`sharedKnowledgeRoot/control-plane/catalog.sqlite` 删除、损坏或检测到 `conflict` 时，执行：
+SQLite is not the fact source. When `sharedKnowledgeRoot/control-plane/catalog.sqlite` is deleted, corrupted, or reports `conflict`, run:
 
 ```bash
 curl --fail -X POST http://127.0.0.1:43100/api/global/sync/rebuild
 curl --fail http://127.0.0.1:43100/api/global/sync
 ```
 
-只有重建响应为 `status=synced` 且同步接口返回 `isComplete=true`，才把全局查询结果当作最新；重建失败时保留旧投影并进入人工排查，不直接编辑 SQLite。
+Treat global query results as up to date only when the rebuild response has `status=synced` and sync returns `isComplete=true`. On rebuild failure, keep the old projection and enter human troubleshooting — never edit SQLite directly.
 
-## 总控调用
+## Programmatic Orchestrator Call
 
-总控代码应传入固定端口和运行目录：
+Orchestrator code should pass a fixed port and runtime directory:
 
 ```js
 import { ensureControlPlane } from './references/control-plane/src/ensure-control-plane.mjs';
@@ -76,11 +76,11 @@ const result = await ensureControlPlane({
 });
 ```
 
-返回 `started` 表示新启动，返回 `reused` 表示安全复用。未知端口占用、项目错绑、启动超时和目录不可用都必须保留稳定错误码并停止当前总控运行。
+`started` in the return means newly launched; `reused` means safely reused. Unknown port occupancy, wrong project binding, startup timeout, and unavailable directories must preserve their stable error codes and stop the current orchestration run.
 
-## RSI 注入时机
+## RSI Injection Timing
 
-- 会话启动或新 run 创建：调用 `POST /api/rsi/snapshots`，生成 global、project、current 三层初始快照。
-- 任务开始和 Worker 创建：沿用同一个快照；需要当前任务事实时重新准备快照，并把新 ID 写入对应交互消息。
-- 开发、测试和重试：没有新事实时使用 `GET /api/rsi/snapshots/:snapshotId` 恢复；出现失败、near miss、人工修订或新证据时先调用 `POST /api/rsi/feedback`，再准备增量快照。
-- 运行结束：反馈必须落项目事实源，公共晋升仍由知识治理和人工复检门禁负责；不会把未确认候选直接注入下一次默认上下文。
+- Session startup or new run creation: call `POST /api/rsi/snapshots` to build the initial global, project, and current three-layer snapshot.
+- Task start and Worker creation: reuse the same snapshot; when current-task facts are needed, prepare a new snapshot and write the new ID into corresponding interaction messages.
+- Development, testing, and retries: when there are no new facts, restore via `GET /api/rsi/snapshots/:snapshotId`; on failures, near misses, human revisions, or new evidence, call `POST /api/rsi/feedback` first and then prepare an incremental snapshot.
+- Run closeout: feedback must land in project fact sources, and common promotion remains gated by knowledge governance and human re-review — unconfirmed candidates are never injected directly into the next default context.

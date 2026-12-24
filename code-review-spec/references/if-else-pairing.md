@@ -1,50 +1,50 @@
-# if-else 分支处理规范示例
+# If-Else Branch Handling Examples
 
-## 基本原则
+## Basic Principles
 
-- if 语句必须覆盖所有需要处理的分支。
-- if 分支是设置值、状态切换、异常处理、降级处理或关键日志时，else 必须写出合理处理。
-- else 分支确实没有可执行逻辑、无需设置默认值或降级值，且不会造成未初始化、空值、状态不一致、资源泄漏、缺少关键日志等风险时，可以省略。
-- 禁止为了满足形式要求写空 else、无意义注释或占位语句。
+- An if statement must cover all branches that need handling.
+- When an if branch sets a value, switches state, handles an error, performs a fallback, or logs something critical, else must be written with sensible handling.
+- Else may be omitted only when it genuinely has no executable logic, needs no default/fallback value, and creates no risk of uninitialized values, null values, inconsistent state, resource leaks, or missing critical logs.
+- Never write an empty else, meaningless comment, or placeholder statement just to satisfy a formal requirement.
 
-## 正确示例
+## Correct Examples
 
 ### Java
 
 ```java
-// 正确：if 设置值，else 设置合理值
+// Correct: if sets a value, else sets a fallback value
 int result;
 if (condition) {
-    result = calculateValue();  // 正常计算结果
+    result = calculateValue();  // Normal computed result
 } else {
-    result = fallbackValue();  // 降级处理值
+    result = fallbackValue();  // Fallback value
 }
 
-// 正确：if 有值，else 设置空状态/默认值
+// Correct: if has value, else sets empty/default state
 String displayName;
 if (user != null) {
     displayName = user.getName();
 } else {
-    displayName = "匿名用户";  // 空状态下的合理显示值
+    displayName = "Guest";  // Sensible display value for empty state
 }
 
-// 正确：布尔值设置
+// Correct: boolean assignment
 boolean isActive;
 if (status == Status.ENABLED) {
     isActive = true;
 } else {
-    isActive = false;  // 其他状态统一为 false
+    isActive = false;  // All other statuses map to false
 }
 
-// 正确：业务枚举值
+// Correct: business enum value
 OrderStatus status;
 if (isPaid) {
     status = OrderStatus.PAID;
 } else {
-    status = OrderStatus.UNPAID;  // 未支付状态
+    status = OrderStatus.UNPAID;  // Unpaid state
 }
 
-// 正确：else 无实际处理逻辑，可省略
+// Correct: else has no real logic and is omitted
 if (cache.containsKey(key)) {
     refreshExpireTime(key);
 }
@@ -53,21 +53,21 @@ if (cache.containsKey(key)) {
 ### TypeScript
 
 ```typescript
-// 正确：if 设置值，else 设置备选值
-const discount = isMember ? calculateDiscount() : 0;  // 非会员无折扣
+// Correct: if sets a value, else sets an alternative
+const discount = isMember ? calculateDiscount() : 0;  // No discount for non-members
 
-// 正确：else 设置合理默认值
+// Correct: else sets a sensible default
 let userName: string;
 if (currentUser) {
     userName = currentUser.name;
 } else {
-    userName = "游客";  // 空状态下的合理显示值
+    userName = "Guest";  // Sensible display value for empty state
 }
 
-// 正确：降级处理
+// Correct: fallback handling
 const config = isConfigLoaded ? loadedConfig : defaultConfig;
 
-// 正确：else 无实际处理逻辑，可省略
+// Correct: else has no real logic and is omitted
 if (shouldTrackEvent) {
     trackEvent(eventName);
 }
@@ -76,81 +76,81 @@ if (shouldTrackEvent) {
 ### Python
 
 ```python
-# 正确：if 设置值，else 设置备选值
+# Correct: if sets a value, else sets an alternative
 result = calculate_value() if condition else fallback_value()
 
-# 正确：else 设置空状态/默认值
+# Correct: else sets empty/default state
 items = fetch_items() if has_items else []
 
-# 正确：业务逻辑分支
+# Correct: business logic branch
 status = OrderStatus.PAID if is_paid else OrderStatus.PENDING
 
-# 正确：else 无实际处理逻辑，可省略
+# Correct: else has no real logic and is omitted
 if should_record_metric:
     record_metric(metric_name)
 ```
 
-## 错误示例
+## Wrong Examples
 
 ### Java
 
 ```java
-// 错误：if 无 else，缺失必要分支处理
+// Wrong: if without else, missing required branch handling
 int result;
 if (condition) {
-    result = calculateValue();  // 只处理了 condition=true 的情况
+    result = calculateValue();  // Only handles condition=true
 }
-// result 可能未初始化
+// result may be uninitialized
 
-// 错误：缺少必要 else 分支处理
+// Wrong: missing required else handling
 boolean isValid;
 if (value > 0) {
     isValid = true;
 }
-// isValid 在 false 时未处理
+// isValid is not handled when false
 
-// 错误：用 return 替代 else，逻辑不清晰
+// Wrong: using early return instead of else obscures pairing
 if (user != null) {
     return user.getName();
 }
-return "匿名用户";  // 这种写法不如 else 清晰，且容易出错
+return "Guest";  // Less clear and more error-prone than an explicit if-else pair
 ```
 
 ### TypeScript
 
 ```typescript
-// 错误：if 无 else，缺失必要分支处理
+// Wrong: if without else, missing required branch handling
 let result: number;
 if (condition) {
     result = 100;
 }
-// result 可能未定义
+// result may be undefined
 
-// 错误：缺少必要 else 分支
+// Wrong: missing required else branch
 let status: string;
 if (isSuccess) {
-    status = "成功";
+    status = "success";
 }
-// 应该：else { status = "失败"; }
+// Should be: else { status = "failure"; }
 ```
 
 ### Python
 
 ```python
-# 错误：if 无 else，缺失必要分支处理
+# Wrong: if without else, missing required branch handling
 result = None
 if condition:
     result = calculate_value()
-# result 可能在 else 时仍为 None
+# result may still be None in the else case
 ```
 
-## else 分支的合理值类型
+## Reasonable Value Types for the Else Branch
 
-| 场景 | else 可能设置的值 |
+| Scenario | Possible Else Value |
 |------|------------------|
-| 空状态 | 空字符串 `""`、`null`、空集合 `[]` |
-| 默认值 | `0`、`false`、`DEFAULT_VALUE` |
-| 备选值 | `fallbackValue()`、备选数据源 |
-| 降级值 | `defaultConfig`、`ERROR_CODE` |
-| 业务枚举 | `OrderStatus.UNPAID`、`UserRole.GUEST` |
-| 空安全 | `Optional.empty()`、`Result.Err()` |
+| Empty state | Empty string `""`, `null`, empty collection `[]` |
+| Default value | `0`, `false`, `DEFAULT_VALUE` |
+| Alternative value | `fallbackValue()`, alternate data source |
+| Fallback value | `defaultConfig`, `ERROR_CODE` |
+| Business enum | `OrderStatus.UNPAID`, `UserRole.GUEST` |
+| Null safety | `Optional.empty()`, `Result.Err()` |

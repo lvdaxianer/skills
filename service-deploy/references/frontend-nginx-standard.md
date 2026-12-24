@@ -1,230 +1,204 @@
-# Nginx 前端静态模块标准
+# Nginx Frontend Static Module Standard
 
-本规范只管理 Nginx 下的前端静态模块，不管理后端 API、数据库或后端进程。Nginx 部署目录的绝对前缀由现场确认，本规范从该目录下的 `html/` 开始生效。
+This spec manages only frontend static modules served by Nginx — not backend APIs, databases, or backend processes. The absolute prefix of the Nginx deployment directory is confirmed on site; this spec takes effect below its `html/` directory.
 
-## 1. 固定目录契约
+## 1. Fixed Directory Contract
 
-以 `<nginx-root>` 表示客户确认的 Nginx 部署目录：
-
-```text
-<nginx-root>/html/
-├── factory -> releases/factory/<release-id>
-└── releases/
-    └── factory/
-        ├── factory-20261203153000-v1.2.0-001/
-        │   ├── index.html
-        │   ├── assets/
-        │   ├── release-manifest.json
-        │   └── checksums.sha256
-        └── factory-20261204100000-v1.2.1-002/
-```
-
-强制规则：
-
-- 活动入口固定为 `<nginx-root>/html/factory`。
-- 活动入口必须是软链接，且只能指向 `<nginx-root>/html/releases/factory/<release-id>`。
-- 版本目录必须与 `factory` 同级，通过 `html/releases/factory/` 管理。
-- 不允许使用 `factory/releases/`、`latest`、`current` 或按目录排序选择版本。
-- 版本目录发布后只读，不允许原地替换、补文件或删除文件。
-- Nginx 配置固定指向 `html/factory`，不得在每次发布时改成具体 release 路径。
-
-## 2. Release ID 和发布清单
-
-Release ID 使用：
+Let `<nginx-root>` denote the customer-confirmed Nginx deployment directory:
 
 ```text
-factory-<YYYYMMDDHHmmss>-<version-or-git-short-sha>-<three-digit-sequence>
+<nginx-root>/
+└── html/
+    ├── factory -> releases/factory/<release-id>
+    └── releases/
+        └── factory/
+            └── <release-id>/
+                ├── index.html
+                ├── release-manifest.json
+                └── ...
 ```
 
-例如：
+Mandatory rules:
+
+- The active entrypoint is fixed at `<nginx-root>/html/factory`.
+- The active entrypoint must be a symlink pointing only to `<nginx-root>/html/releases/factory/<release-id>`.
+- Version directories are siblings of `factory` and live under `html/releases/factory/`.
+- Never use `factory/releases/`, `latest`, `current`, or lexical directory sorting to pick a version.
+- Once published, a version directory is read-only — no in-place replacement, patching files in, or deleting files inside it.
+- Nginx config always points at `html/factory` and must never be edited to a specific release path on each release.
+
+## 2. Release ID and Release Manifest
+
+Release ID format:
 
 ```text
-factory-20261203153000-v1.2.0-001
+factory-YYYYMMDDHHMMSS-<source-commit-or-manual>-<seq3>
 ```
 
-每个 release 必须包含：
+Example:
 
 ```text
-release-manifest.json
-checksums.sha256
+factory-20261124103000-a1b2c3d-001
 ```
 
-`release-manifest.json` 至少记录：
+Each release must contain:
+- Built static entry `index.html`.
+- `release-manifest.json`.
 
-- `module=factory`
-- `release_id`
-- `public_base_path=/factory/`
-- 前端应用版本
-- Git commit 或 `manual`
-- 构建时间
-- `artifact_type=static-frontend`
-- 是否声明 `default_module=factory`
+`release-manifest.json` records at least:
+- Frontend application version.
+- Git commit or `manual`.
+- Build time.
+- Release ID (`factory-...`).
+- Public base path (`/factory/`).
+- Checksums for shipped files.
+- Whether `default_module=factory` is declared.
 
-记录中不得出现密码、Token、私钥、环境值或完整敏感连接串。可参考 [frontend-release-manifest.schema.json](frontend-release-manifest.schema.json)。
+The record must never contain passwords, tokens, private keys, environment values, or complete sensitive connection strings. See [frontend-release-manifest.schema.json](frontend-release-manifest.schema.json).
 
-## 3. 前端构建产物
+## 3. Frontend Build Artifacts
 
-Release 只允许包含已经构建完成的静态文件：
+A release may contain only already-built static files:
 
 ```text
 index.html
-assets/*.js
-assets/*.css
-assets/*.{png,jpg,svg,webp,ico,woff,woff2}
-manifest.webmanifest
-favicon.ico
+assets/...
 release-manifest.json
-checksums.sha256
 ```
 
-发布包不得包含：
+Release archives must not contain:
+- Frontend source code or test source code
+- Build caches and temporary files
+- `.env`, secrets, certificates, or private keys
+- Backend config, connection strings, or dev environment addresses
+- Symlinks escaping the release directory
+- Undeclared `.map` files
 
-- 前端源码和测试源码
-- `node_modules/`
-- 构建缓存和临时文件
-- `.env`、密钥、证书和私钥
-- 后端配置、连接串和开发环境地址
-- 越界软链接
-- 未经声明的 `.map` 文件
+Build output `base`, `publicPath`, or equivalent config must be `/factory/`. Referencing `localhost`, dev servers, machine absolute paths, or static root paths outside `/factory/` is forbidden.
 
-构建产物的 `base`、`publicPath` 或同等配置必须是 `/factory/`。禁止引用 `localhost`、开发服务器、机器绝对路径或脱离 `/factory/` 的静态根路径。
+## 4. Nginx Access Rules
 
-## 4. Nginx 访问规则
-
-Nginx 的静态根目录应保持稳定，示例：
+The Nginx static root stays stable — example:
 
 ```nginx
-location = /factory {
-    return 308 /factory/;
-}
-
-location ^~ /factory/assets/ {
-    root <nginx-root>/html;
-    try_files $uri =404;
-    add_header Cache-Control "public, max-age=31536000, immutable" always;
-}
-
-location = /factory/index.html {
-    root <nginx-root>/html;
-    add_header Cache-Control "no-cache, must-revalidate" always;
-}
-
 location /factory/ {
-    root <nginx-root>/html;
+    alias <nginx-root>/html/factory/;
     try_files $uri $uri/ /factory/index.html;
+
+    location ~* \.(?:js|css|png|jpg|jpeg|gif|svg|webp|woff2?)$ {
+        expires 7d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    location = /factory/index.html {
+        add_header Cache-Control "no-cache";
+    }
 }
 ```
 
-规则要求：
+Rule requirements:
+- `/factory` must redirect to `/factory/`.
+- `/factory/` returns the current release's `index.html`.
+- Frontend history routes may fall back to the same release's `index.html`.
+- Missing JS, CSS, font, or image static assets must return `404` — never fall back to HTML.
+- This spec does not define backend APIs; never swallow backend API paths via frontend fallback.
+- Only when deployment config explicitly declares `default_module=factory` may `/` redirect to `/factory/`.
+- Without a declared default module, never change existing `/` behavior on your own.
 
-- `/factory` 必须跳转到 `/factory/`。
-- `/factory/` 返回当前 release 的 `index.html`。
-- 前端 History 路由可以回退到同一 release 的 `index.html`。
-- 缺失的 JS、CSS、字体、图片等静态资源必须返回 `404`，不能回退成 HTML。
-- 本规范不定义后端 API，也不能用前端 fallback 吞掉其他路径的请求。
-- 只有部署配置明确声明 `default_module=factory` 时，`/` 才允许跳转到 `/factory/`。
-- 未声明默认模块时，不能擅自改变 `/` 的既有行为。
+## 5. Caching and Compression
 
-## 5. 缓存和压缩
+Cache rules:
 
-缓存规则：
-
-| 内容 | 要求 |
+| Content | Requirement |
 | --- | --- |
-| `index.html` | `no-cache` 或等效重新验证策略 |
-| 带内容 hash 的 JS/CSS/图片/字体 | 长期缓存并使用 `immutable` |
-| 不带 hash 的静态资源 | 不得设置长期 immutable 缓存 |
-| 发布清单和 checksum | 不得公开访问 |
+| `index.html` | `no-cache` or equivalent revalidation policy |
+| JS/CSS/images/fonts with content hash | Long-term caching with `immutable` |
+| Static assets without hash | Must not be given long-term immutable cache headers |
+| Release manifest and checksum files | Must not be publicly downloadable |
 
-JS、CSS、图片和字体应使用内容 hash 命名，例如 `app.8f31c2.js`。gzip 是基础压缩能力；Brotli 在 Nginx 已安装对应模块时可以启用，但模块缺失不能阻塞发布。
+JS, CSS, images, and fonts should be content-hash named, e.g. `app.8f31c2.js`. gzip is baseline compression; Brotli may be enabled when the matching Nginx module is already installed — a missing module must not block a release.
 
-## 6. 安全边界
+## 6. Security Boundaries
 
-Nginx 配置必须：
+Nginx config must:
+- Disable directory listing (`autoindex off`).
+- Deny public access to `.git`, `.env`, private keys, certificates, release manifests, and checksum files.
+- By default deny public `.map` source-map files in production.
+- Return correct `Content-Type` headers.
+- Enable `X-Content-Type-Options: nosniff` and a reasonable `Referrer-Policy` where applicable.
+- Enable HSTS under HTTPS per security policy.
+- Never let a frontend package overwrite Nginx main config, TLS config, or other module configs.
 
-- 关闭目录浏览。
-- 拒绝 `.git`、`.env`、私钥、证书、release manifest 和 checksum 的公开访问。
-- 生产环境默认拒绝公开 `.map` 源码映射文件。
-- 返回正确的 `Content-Type`。
-- 适用时启用 `X-Content-Type-Options: nosniff` 和合理的 `Referrer-Policy`。
-- HTTPS 场景按安全策略启用 HSTS。
-- 不允许前端包覆盖 Nginx 主配置、TLS 配置或其他模块配置。
+Before frontend release, scan for passwords, tokens, private keys, connection strings, dev addresses, and local paths; error outputs may include only redacted field names and evidence paths.
 
-前端包发布前必须扫描密码、Token、私钥、连接串、开发地址和本地路径；错误输出只能包含脱敏字段名和证据路径。
+## 7. Release Workflow
 
-## 7. 发布流程
-
-发布必须在 `html/releases/factory/` 范围内持有独占锁，避免并发发布。流程如下：
-
-```text
-构建产物准备
-  → 写入临时目录
-  → 校验目录边界、index.html、资源引用、manifest 和 checksum
-  → 校验 Nginx 配置
-  → 移入 html/releases/factory/<release-id>
-  → 原子切换 html/factory
-  → nginx -t
-  → 平滑 reload Nginx
-  → 执行前端 HTTP 验收
-```
-
-前端发布不得直接覆盖活动目录。若 Nginx 由 systemd 管理，只允许使用精确的 `nginx.service`：
+Releases must hold an exclusive lock inside the scope of `html/releases/factory/` to prevent concurrent releases. Flow:
 
 ```text
-nginx -t
-systemctl reload nginx.service
+Prepare build artifacts
+  → Write into temporary directory
+  → Validate directory boundaries, index.html, asset refs, manifest, and checksums
+  → Validate Nginx config
+  → Move into html/releases/factory/<release-id>
+  → Atomically switch html/factory symlink
+  → Validate Nginx config and reload Nginx gracefully
+  → Execute frontend HTTP acceptance checks
 ```
 
-静态文件更新不需要完整重启 Nginx。Nginx 配置测试、reload 或验收失败时，必须把 `html/factory` 恢复到旧的精确 release，再次执行配置测试和 reload。
+Frontend releases never overwrite the active directory directly. If Nginx is managed by systemd, use only the exact `nginx.service` unit:
 
-## 8. 验收门禁
+```bash
+sudo systemctl reload nginx.service
+```
 
-只有以下检查全部通过，release 才能标记为成功：
+Updating static files never needs a full Nginx restart. If Nginx config test, reload, or acceptance fails, restore `html/factory` to the exact old release, then re-run config test and reload.
 
-- `html/factory` 物理目标等于预期 release。
-- manifest 的 release ID、模块和访问前缀与路径一致。
-- checksum 校验通过。
-- `nginx -t` 通过。
-- `/factory/` 返回 `200`。
-- `/factory/index.html` 返回 `200` 和正确的内容类型。
-- 至少一个 JS/CSS/图片/字体资源返回 `200`。
-- 一个前端深层路由正确返回 `index.html`。
-- 不存在的静态资源返回 `404`。
-- 页面版本标识与目标 release 一致。
-- 没有异常 5xx 或错误版本资源。
+## 8. Acceptance Gate
 
-仅软链接存在、Nginx 进程运行或首页返回 `200`，都不能单独证明发布成功。
+A release may be marked successful only when all of these pass:
+- `html/factory` resolves to the expected physical release.
+- Manifest release ID, module, and public base path match paths.
+- Checksums verify.
+- `nginx -t` passes.
+- `/factory/` returns `200`.
+- `/factory/index.html` returns `200` with the right content type.
+- At least one JS/CSS/image/font asset returns `200`.
+- A deep frontend route correctly returns `index.html`.
+- A nonexistent static asset returns `404`.
+- Page version marker matches target release.
+- No unexpected 5xx or wrong-version asset responses.
 
-## 9. 回滚和保留
+Symlink existence alone, Nginx process running alone, or home page returning `200` alone never prove a release succeeded.
 
-回滚只接受记录过的精确 `release-id`：
+## 9. Rollback and Retention
+
+Rollback accepts only recorded exact `release-id` values:
 
 ```text
-切回 html/factory
-  → nginx -t
-  → reload nginx.service
-  → 重新执行完整前端验收
+Switch html/factory back to target release
+  → Run config test and reload Nginx
+  → Re-run full frontend acceptance
 ```
 
-默认保留最近 5 个成功版本，同时保护：
+Retain the newest 5 verified releases by default while protecting:
+- Current release
+- Previous successful release
+- Failed releases
+- Unverified releases
+- Releases still referenced by release records
 
-- 当前 release
-- 上一个成功 release
-- 失败 release
-- 未验证 release
-- 发布记录仍引用的 release
+Cleanup must run `retention preview` first, confirm the exact deletion set, and only then run `retention apply`. Never delete the active entry target, rollback target, or unconfirmed directories.
 
-清理必须先执行 `retention preview`，确认精确删除集合后才能 `retention apply`。不得删除活动入口目标、回滚目标或未确认的目录。
+## 10. Operator Entrypoints
 
-## 10. 操作入口
-
-前端模块不单独启动或停止进程，Nginx 才是运行时。前端发布工具至少提供：
+Frontend modules do not start or stop processes on their own — Nginx is the runtime. Frontend release tooling provides at least:
 
 ```text
-deploy.sh       # 发布或升级 factory
-rollback.sh     # 回滚到明确 release
-doctor.sh       # 只读检查目录、链接、清单和 Nginx 配置
-retention.sh    # 预览或清理旧 release
+deploy.sh       # Deploy or upgrade factory
+rollback.sh     # Roll back to an explicit release
+doctor.sh       # Read-only checks of directories, links, manifests, and Nginx config
+retention.sh    # Preview or clean old releases
 ```
 
-这些入口只管理前端静态资源和 Nginx reload，不负责后端 API、数据库、后端进程或防火墙。
+These entrypoints manage only frontend static assets and Nginx reloads — never backend APIs, databases, backend processes, or firewall rules.

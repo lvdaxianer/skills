@@ -1,68 +1,68 @@
-# 批量处理规范示例
+# Batch Processing Examples
 
-> **通用原则**：能用批量处理的场景，禁止使用 for 循环逐条处理。
+> **General rule**: Where batch processing applies, processing one item at a time in a for loop is forbidden.
 
 ## Java
 
 ```java
-// 错误：for 循环逐条处理
+// Wrong: per-item processing in a for loop
 for (User user : users) {
     userRepository.save(user);
 }
 
-// 正确：批量处理
+// Correct: batch processing
 userRepository.saveAll(users);
 ```
 
 ```java
-// 错误：for 循环逐条查询
+// Wrong: per-item query in a for loop
 for (Long id : ids) {
     User user = userRepository.findById(id);
-    // 处理逻辑
+    // Handling logic
 }
 
-// 正确：批量查询
+// Correct: batch query
 List<User> users = userRepository.findAllById(ids);
 ```
 
 ## Python
 
 ```python
-# 错误：for 循环逐条处理
+# Wrong: per-item processing in a for loop
 for item in items:
     process_item(item)
 
-# 正确：批量处理
+# Correct: batch processing
 process_batch(items)
 ```
 
 ```python
-# 错误：for 循环逐条插入
+# Wrong: per-item insert in a for loop
 for record in records:
     db.insert(record)
 
-# 正确：批量插入
+# Correct: batch insert
 db.insert_many(records)
 ```
 
 ## TypeScript
 
 ```typescript
-// 错误：for 循环逐条处理
+// Wrong: per-item processing in a for loop
 for (const id of ids) {
     await api.delete(id);
 }
 
-// 正确：批量处理
+// Correct: batch processing
 await api.deleteBatch(ids);
 ```
 
 ```typescript
-// 错误：for 循环逐条查询
+// Wrong: per-item query in a for loop
 for (const id of ids) {
     const item = await db.findById(id);
 }
 
-// 正确：批量查询
+// Correct: batch query
 const items = await db.findByIds(ids);
 ```

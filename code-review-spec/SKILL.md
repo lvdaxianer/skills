@@ -5,19 +5,19 @@ description: Use when reviewing, formatting, or editing code. Follow `/code-revi
 
 # code-review-spec
 
-用于代码审查、格式化、代码修改。
+Used for code review, code formatting, and code modifications.
 
-适用全部语言：Java、Python、Go、TypeScript、Vue 等。
+Applies to all languages: Java, Python, Go, TypeScript, Vue, etc.
 
-规则：
-1. 主规范：`/code-review-spec/spec.md`
-2. 细则：`references/*.md`
-3. 有 git 看 `git diff`；无 git 全局
-4. 先确认范围；强制项有一项不通过即不通过
-5. 新增或修改代码注释时，必须使用中文注释
-6. JSDoc 必须使用多行格式：`/**` 与 `*/` 各自独占一行，方法描述以及每个以 `@` 开头的文档标签各自独占一行，禁止生成单行 JSDoc
-7. 按规范审查报告格式输出
-8. 审查 HTTP 请求、Controller、Handler、Gateway、Filter、Middleware 或 AOP 时，必须确认统一请求入口使用 INFO 记录请求标识、开始时间、结束时间、总耗时、结果状态和 traceId；Controller/Handler 不得重复记录该审计日志
-9. 审查第三方 HTTP、RPC、SDK 调用时，必须确认正常调用使用 DEBUG 记录调用目标、开始时间、结束时间和耗时；慢调用、失败或超时继续使用 WARN 记录安全上下文
-10. 审查线程中同步调用 HTTP、RPC、SDK 或其他阻塞远程服务时，必须确认使用与核心请求线程池及其他业务线程池隔离的专用线程池，并配置连接、读取、整体调用超时、有界队列和拒绝策略
-11. 审查新增或修改的对外 HTTP 接口时，必须确认遵循 RESTful 规范：资源标识（id 等）拼接到 path，分页、排序、筛选等元信息使用 query params，body 仅承载 POST/PUT/PATCH 的资源数据，例外场景必须在接口文档中说明理由
+Rules:
+1. Main specification: `spec.md` (or `/code-review-spec/spec.md` when installed globally)
+2. Detailed rules: `references/*.md`
+3. Review `git diff` when git is present; review globally when there is no git
+4. Confirm scope first; failing any single mandatory item means the review fails
+5. When adding or modifying code comments, write those code comments in Chinese
+6. JSDoc must use multi-line format: `/**` and `*/` each on their own line, the method description and each `@...` doc tag on their own lines — never generate single-line JSDoc
+7. Output in the review report format defined in `spec.md`
+8. When reviewing HTTP requests, Controllers, Handlers, Gateways, Filters, Middleware, or AOP, confirm a unified request entry logs request ID, start time, end time, total duration, result status, and traceId at INFO level; Controllers/Handlers must not duplicate that audit log
+9. When reviewing third-party HTTP, RPC, or SDK calls, confirm normal calls log call target, start time, end time, and duration at DEBUG level; slow calls, failures, or timeouts continue to log safe context at WARN level
+10. When reviewing synchronous calls to HTTP, RPC, SDK, or other blocking remote services on threads, confirm a dedicated thread pool isolated from the core request thread pool and other business thread pools, with connect, read, and overall call timeouts, a bounded queue, and a rejection policy
+11. When reviewing newly added or modified public HTTP endpoints, confirm RESTful conventions: resource identifiers (`id`, etc.) go in the path, metadata like pagination, sorting, and filtering use query params, and the body carries only POST/PUT/PATCH resource data; exceptions must state their rationale in the API documentation

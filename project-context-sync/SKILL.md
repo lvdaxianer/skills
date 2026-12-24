@@ -1,51 +1,51 @@
 ---
 name: project-context-sync
 description: >-
-  管理可提交、可迁移的项目启动上下文，并将确认过的项目事实幂等同步到
-  .claude、.codex、.kimi 等 Agent 目录。用户要求初始化项目上下文、记录项目约定、
-  clone 后恢复 Agent 配置、同步多个 AI 工具上下文，或提到 project context、CLAUDE.md、
-  AGENTS.md 时使用。
+  Manage committable, portable project startup context and idempotently sync
+  confirmed project facts into Agent directories such as .claude, .codex, and
+  .kimi. Use when the user asks to initialize project context, record project
+  conventions, restore Agent configuration after cloning, sync context across
+  multiple AI tools, or mentions project context, CLAUDE.md, or AGENTS.md.
 ---
 
 # Project Context Sync
 
-## 核心原则
+## Core Principles
 
-- `.project-context/` 是唯一事实源；`.claude`、`.codex`、`.kimi` 下的文件是生成结果。
-- 只保存稳定、已确认、对后续任务有帮助的项目事实，不保存聊天记录或一次性状态。
-- 所有持久化路径必须是相对项目根目录的路径。
-- 不保存绝对路径、用户名、家目录、本机配置、临时目录、Token、密码、Cookie、私钥或真实密钥。
-- 目标文件只允许更新 `PROJECT-CONTEXT:managed` 托管区块，区块外的用户内容必须保留。
-- 发现冲突、绝对路径或疑似敏感信息时先停止写入并报告，不要静默修复或覆盖。
+- `.project-context/` is the single source of truth; files under `.claude`, `.codex`, and `.kimi` are generated outputs.
+- Store only stable, confirmed project facts that help future tasks — never chat transcripts or one-off state.
+- All persisted paths must be relative to the project root.
+- Never store absolute paths, usernames, home directories, machine-specific configuration, temporary directories, tokens, passwords, cookies, private keys, or real secrets.
+- Only update the `PROJECT-CONTEXT:managed` block in target files; user content outside the block must be preserved.
+- When conflicts, absolute paths, or suspected secrets are found, stop before writing and report them; never silently fix or overwrite.
 
-## 何时使用
+## When to Use
 
-使用场景包括：
+Use this skill when:
+- The user shares new project positioning, tech stack, architectural boundaries, development conventions, or common commands.
+- The user asks to "remember this project rule" or "save this information to project context".
+- A freshly cloned project needs its startup context restored for multiple Agents.
+- `.project-context/` already has content and needs previewing, verification, or re-syncing.
+- The same set of project facts needs to be projected into different Agents' startup files.
 
-- 用户告诉你新的项目定位、技术栈、架构边界、开发约定或常用命令；
-- 用户要求“记住这个项目规则”或“把这条信息保存到项目上下文”；
-- 新 clone 的项目需要恢复多个 Agent 的启动上下文；
-- `.project-context/` 已有内容，需要预览、校验或重新同步；
-- 需要把同一组项目事实投影到不同 Agent 的启动文件。
+Do not save content automatically just because of casual conversation. Update the source of truth only when the user explicitly asks to save something, or when the conversation has already confirmed it as a stable project fact.
 
-不要因为普通聊天就自动保存内容。只有用户明确要求保存，或当前对话已经确认该内容是稳定项目事实时，才更新事实源。
+## Project Source of Truth
 
-## 项目事实源
-
-初始化后，项目中应有：
+After initialization, the project should contain:
 
 ```text
 .project-context/
-├── project.md       # 项目定位、技术栈、模块和目录
-├── conventions.md   # 编码、分支、提交、测试等约定
-├── commands.md      # 安装、开发、测试、构建、部署命令
-├── architecture.md  # 架构、边界、依赖和关键决策
-└── targets.json     # Agent 目标文件注册表
+├── project.md       # Project purpose, tech stack, modules, and directories
+├── conventions.md   # Coding, branching, commit, and testing conventions
+├── commands.md      # Install, dev, test, build, and deploy commands
+├── architecture.md  # Architecture, boundaries, dependencies, and key decisions
+└── targets.json     # Registry of Agent target files
 ```
 
-可以增加其他 `.md` 文件。同步工具按文件名排序读取它们，跳过 `README.md` 和 `targets.json`。
+Additional `.md` files may be added. The sync tool reads them in filename order and skips `README.md` and `targets.json`.
 
-推荐使用相对路径：
+Use relative paths where recommended:
 
 ```text
 src/main.ts
@@ -54,44 +54,44 @@ docs/architecture.md
 <project-root>/scripts/check.sh
 ```
 
-禁止写入：
+Forbidden to write:
 
 ```text
 <unix-absolute-project-path>/src/main.ts
 <home-directory>/project/src/main.ts
-<windows-absolute-project-path>\\src\\main.ts
+<windows-absolute-project-path>\src\main.ts
 ```
 
-## 工作流
+## Workflow
 
-### 1. 初始化
+### 1. Initialize
 
-在目标项目根目录执行：
+Run from the target project root:
 
 ```bash
 python <path-to-project-context-sync>/scripts/context_sync.py init --root .
 ```
 
-初始化会创建缺失的 `.project-context/` starter 文件和默认目标配置，并生成：
+Initialization creates missing `.project-context/` starter files and the default target registry, and generates:
 
 - `.claude/CLAUDE.md`
 - `.codex/AGENTS.md`
 - `.kimi/AGENTS.md`
 
-目标文件名不是硬编码契约；如果项目使用不同的 Agent 入口，应先修改 `targets.json`，再运行 `preview`。
+Target file names are not a hardcoded contract; if a project uses different Agent entry files, edit `targets.json` first and then run `preview`.
 
-### 2. 记录新信息
+### 2. Record New Information
 
-将用户明确提供或已经确认的事实写入最合适的 `.project-context/*.md` 文件：
+Write user-provided or confirmed facts into the most appropriate `.project-context/*.md` file:
 
-- 项目定位、技术栈和模块 → `project.md`
-- 规范和不可违反的约定 → `conventions.md`
-- 可重复执行的命令 → `commands.md`
-- 架构边界和关键决策 → `architecture.md`
+- Project purpose, tech stack, and modules → `project.md`
+- Standards and non-negotiable conventions → `conventions.md`
+- Repeatable commands → `commands.md`
+- Architectural boundaries and key decisions → `architecture.md`
 
-合并已有内容，避免重复记录。不要把绝对路径转换后写入；使用相对路径或 `<project-root>` 占位符。
+Merge with existing content and avoid duplicate entries. Do not convert absolute paths and write them in; use relative paths or the `<project-root>` placeholder.
 
-### 3. 预览、校验、同步
+### 3. Preview, Verify, Sync
 
 ```bash
 python <path-to-project-context-sync>/scripts/context_sync.py preview --root .
@@ -99,11 +99,11 @@ python <path-to-project-context-sync>/scripts/context_sync.py verify --root .
 python <path-to-project-context-sync>/scripts/context_sync.py sync --root .
 ```
 
-执行顺序：先 `preview`，再 `verify`，确认无警告后运行 `sync`。`preview` 不写文件；`verify` 不写文件；任何校验失败都不得继续同步。
+Order of execution: run `preview` first, then `verify`, and run `sync` only after confirming there are no warnings. `preview` does not write files; `verify` does not write files; never continue to sync after any verification failure.
 
-## `targets.json` 格式
+## `targets.json` Format
 
-配置只保存项目相对目标文件：
+The config stores only project-relative target files:
 
 ```json
 {
@@ -115,11 +115,11 @@ python <path-to-project-context-sync>/scripts/context_sync.py sync --root .
 }
 ```
 
-禁止使用绝对路径、`..` 目录穿越、指向项目根目录外的符号链接或机器特有路径。目标文件不适用时，修改注册表而不是修改同步脚本。
+Absolute paths, `..` path traversal, symlinks pointing outside the project root, and machine-specific paths are forbidden. If a target file is not applicable, edit the registry instead of modifying the sync script.
 
-## 托管区块
+## Managed Block
 
-同步结果使用以下标记：
+Synced output uses these markers:
 
 ```markdown
 <!-- BEGIN PROJECT-CONTEXT:managed -->
@@ -127,29 +127,28 @@ python <path-to-project-context-sync>/scripts/context_sync.py sync --root .
 <!-- END PROJECT-CONTEXT:managed -->
 ```
 
-重复同步必须幂等。托管区块外的内容由项目维护者负责，skill 不得删除、重排或覆盖。托管标记不完整或出现多个区块时，先修复目标文件或删除冲突标记，再重试。
+Repeated syncs must be idempotent. Content outside the managed block belongs to the project maintainers and must never be deleted, reordered, or overwritten by the skill. If markers are incomplete or multiple blocks exist, fix the target file or remove the conflicting markers before retrying.
 
-## 安全与错误处理
+## Safety and Error Handling
 
-- 只报告疑似敏感信息的类别和相对文件路径，不在错误输出中回显疑似密钥值。
-- 允许 `CHANGE_ME`、`<placeholder>` 等明确占位符；真实值必须移除。
-- 发现绝对路径、凭据、私钥、非法目标或符号链接逃逸时，命令必须失败且不写入目标。
-- 运行时可以使用本机绝对路径定位项目，但不得将它写入 `.project-context/`、目标文件或持久化配置，也不要在正常摘要中输出它。
-- 失败后保留已有文件；不要用删除、reset 或整文件覆盖的方式“修复”冲突。
+- When reporting suspected secrets, report only the category and relative file path — never echo suspected secret values in error output.
+- Explicit placeholders such as `CHANGE_ME` and `<placeholder>` are allowed; real values must be removed.
+- On absolute paths, credentials, private keys, illegal targets, or symlink escapes, commands must fail without writing to any target.
+- At runtime you may use an absolute local path to locate the project, but never write it into `.project-context/`, target files, or persisted config, and avoid printing it in normal summaries.
+- Keep existing files intact on failure; never "fix" conflicts by deleting, resetting, or overwriting whole files.
 
-## 完成检查
+## Completion Check
 
-每次更新后确认：
+After each update, confirm:
+- `.project-context/` is the authoritative content tracked in Git;
+- every `file` in `targets.json` is project-relative;
+- `preview` output matches expectations;
+- `verify` passes with no absolute paths, secrets, illegal targets, or broken managed blocks;
+- after `sync`, each target contains exactly one managed block;
+- running `sync` a second time produces no extra diff;
+- pre-existing non-managed content in target files is still intact.
 
-- `.project-context/` 是 Git 中的权威内容；
-- `targets.json` 中所有 `file` 都是项目相对路径；
-- `preview` 的输出符合预期；
-- `verify` 通过且没有绝对路径、敏感信息、非法目标或坏托管区块；
-- `sync` 后每个目标只存在一个托管区块；
-- 重复执行 `sync` 不产生额外 diff；
-- 目标文件中原有的非托管内容仍然存在。
-
-详细的确定性校验和同步逻辑由同目录的 `scripts/context_sync.py` 提供。修改脚本后运行同目录的测试：
+Deterministic validation and sync logic lives in `scripts/context_sync.py` in the same directory. After modifying the script, run the tests in the same directory:
 
 ```bash
 python -B -m unittest discover -s tests -p 'test_*.py'

@@ -1,46 +1,46 @@
-# 主题与色板推导
+# Theme and Palette Derivation
 
-结构规范见 [structure.md](structure.md)。本节解决颜色：不是四选一模板，而是为本项目现场推导一套色板。
+For structure, see [structure.md](structure.md). This section solves color: not a pick-one-of-four template, but deriving a palette on the spot for the current project.
 
-## 共通要求
+## Common Requirements
 
-**纯色或低饱和**、不要紫蓝渐变、不要玻璃拟态（glassmorphism）、不要发光描边、不要随机装饰性 3D 图形。深色底文字用近白色保证对比度，浅灰底文字用深灰。每个颜色落成 CSS 变量。
+**Pure or low-saturation colors** — no purple-blue gradients, no glassmorphism, no glowing borders, no random decorative 3D shapes. Use near-white text on dark backgrounds for contrast, and dark gray text on light-gray backgrounds. Express every color as a CSS variable.
 
-## 推导方法（优先）
+## Derivation Method (Preferred)
 
-1. **有参考图时**（产品 logo、官网、客户品牌色、竞品截图均可）：从中提取底色、主色、文字色、边框色，各颜色标注是实测还是推导；深底色自动配浅色文字。不为"科技感""医疗"这类业务词自行换风格，以参考为准。
-2. **无参考图时**：从项目 logo 或品牌关键词出发定一个主色，其余颜色按以下关系生成：
-   - **变体推导用 OKLCH 而非 hex 加减**（参考 Hallmark 主题法）：侧栏 = 主色降低明度（L 减至 ~35%）或独立深色；内容区 = 主色提高明度（L ≥ 97%）或直接白；卡片 = 内容区 ±一档明度，用 1px 细边框分隔。OKLCH 的明度步进感知均匀，比 hex"加黑/加白百分比"稳定，推导时用 `oklch(L% C H)` 写色板，落地可编译为 hex。
-   - **强调色是一组色阶不是单个色**：`--accent`（主）、`--accent-hi`（hover 提亮）、`--accent-deep`（active/按下）、`--accent-soft`（浅底徽标/选中底）、`--accent-ink`（accent 底上的文字色，用 accent-deep 或近黑保证对比）。变量表见 tokens.md。
-   - 状态色固定语义：成功绿 / 失败红 / 警告橙，不随主题漂移。
-   - **表格与统计数字用 `tabular-nums`**（同字形数字等宽，数字列对齐），不等宽字体；仅 ID/UUID/JSON/代码用等宽。
-3. **回测**：色板定下后，按对比度规则自检一遍（深色侧栏文字近白、浅灰侧栏文字深灰、强调色上的白字可读），不合格就调明度，不交付低对比组合。
+1. **When a reference image exists** (product logo, official site, client brand color, competitor screenshot): extract background, primary, text, and border colors from it, labeling each as measured or derived; dark backgrounds automatically pair with light text. Do not change style on your own for business keywords like "sci-fi feel" or "medical" — follow the reference.
+2. **When no reference image exists**: pick one primary color from the project logo or brand keywords, then derive the rest by these relationships:
+   - **Derive variants in OKLCH, not hex addition/subtraction** (following Hallmark's theme method): sidebar = primary with reduced lightness (L down to ~35%) or an independent dark tone; content area = primary with high lightness (L ≥ 97%) or plain white; card = content background ± one lightness step, separated by a 1px hairline border. OKLCH lightness steps are perceptually uniform — more stable than hex "mix % black/white". Write the palette as `oklch(L% C H)` during derivation; it can compile to hex in production.
+   - **An accent is a scale, not a single hex**: `--accent` (main), `--accent-hi` (hover lighter), `--accent-deep` (active/pressed), `--accent-soft` (tinted badge/selected background), `--accent-ink` (text on accent background — use `accent-deep` or near-black/white chosen for contrast). See tokens.md for the variable table.
+   - Status colors have fixed semantics: green for success / red for failure / orange for warning — never drift with the theme.
+   - **Tables and metric numbers use `tabular-nums`** (tabular figures align digits in columns), not monospace font; reserve monospace for IDs/UUID/JSON/code.
+3. **Re-check**: Once the palette is chosen, run a self-check against contrast rules (near-white text on dark sidebar, dark-gray text on light-gray sidebar, readable text on accent backgrounds). Adjust lightness when failing — never ship low-contrast combinations.
 
-## 基准色板（已验证，可直接用或微调）
+## Baseline Palettes (Verified — Ready to Use or Tweak)
 
-**基准 A · 深绿控制台**（私有化平台、运维类，参考 CloudDesk）
-- 侧栏 `#0B3D2E` / 文字 `#DCEFE6`；内容区 `#F5F6F7`、卡片 `#FFFFFF`、边框 `#E5E7EB`；强调 `#16A34A`。色阶：hi `#22C55E`、deep `#15803D`、soft `#E7F6EC`、ink `#FFFFFF`。
+**Baseline A · Deep Green Console** (private platforms, ops consoles — reference CloudDesk)
+- Sidebar `#0B3D2E` / text `#DCEFE6`; content `#F5F6F7`, card `#FFFFFF`, border `#E5E7EB`; accent `#16A34A`. Scale: hi `#22C55E`, deep `#15803D`, soft `#E7F6EC`, ink `#FFFFFF`.
 
-**基准 A 禁项**：绿色按钮禁渐变；除强调绿外不再引入第二个彩色信号；侧栏文字禁纯黑。
+**Baseline A prohibitions**: No gradients on green buttons; do not introduce a second colored signal beyond accent green; never pure-black text on the sidebar.
 
-**基准 B · 墨黑开发者**（开发者工具、技术产品，参考 Linear/Vercel，整体深色）
-- 侧栏/内容区 `#0F1115` / `#16181D`，边框 `#26282E` 分割，文字 `#F2F3F5` / 次要 `#B9BEC7`；卡片 `#1C1E24`；强调单一冷蓝 `#5E6AD2`。色阶：hi `#7A86E8`、deep `#4A54B8`、soft `rgba(94,106,210,0.15)`、ink `#FFFFFF`。
+**Baseline B · Ink-Black Developer** (developer tools, technical products — reference Linear/Vercel, dark overall)
+- Sidebar/content `#0F1115` / `#16181D`, separated by `#26282E` borders; text `#F2F3F5` / secondary `#B9BEC7`; card `#1C1E24`; single cool-blue accent `#5E6AD2`. Scale: hi `#7A86E8`, deep `#4A54B8`, soft `rgba(94,106,210,0.15)`, ink `#FFFFFF`.
 
-**基准 B 禁项**：禁止彩色阴影/发光；禁止第二个强调色；卡片禁纯白底。
+**Baseline B prohibitions**: No colored shadows/glows; no second accent color; cards must never use pure white.
 
-**基准 C · 纸白企业**（办公协同、内应用，参考 Notion/飞书）
-- 侧栏 `#F1F1EF` / 文字 `#5C5A55` / 选中 `#ECECEA`；内容区 `#FFFFFF`、边框 `#E9E9E7`；强调克制的深绿 `#2F6F4F`，按钮可黑底白字。色阶：hi `#3D8A64`、deep `#24573D`、soft `#E3EEE8`、ink `#FFFFFF`。
+**Baseline C · Paper-White Enterprise** (office collaboration, internal apps — reference Notion/Feishu)
+- Sidebar `#F1F1EF` / text `#5C5A55` / selected `#ECECEA`; content `#FFFFFF`, border `#E9E9E7`; restrained deep-green accent `#2F6F4F` (buttons may use black background with white text). Scale: hi `#3D8A64`, deep `#24573D`, soft `#E3EEE8`, ink `#FFFFFF`.
 
-**基准 C 禁项**：禁止高饱和彩色（整体靠灰阶出质感）；禁彩色侧栏选中态；阴影禁用。
+**Baseline C prohibitions**: No high-saturation colors (rely on grayscale for texture); no colored sidebar selected states; no shadows.
 
-**基准 D · 藏蓝工业**（政企、行业系统，参考电信后台）
-- 侧栏 `#10243E` / 文字 `#D2DEEB`；内容区 `#F2F5F9`、卡片 `#FFFFFF`、边框 `#E3E9F0`；强调 `#1B62D6`。色阶：hi `#3D7FE3`、deep `#134FAC`、soft `#E8F0FE`、ink `#FFFFFF`。
+**Baseline D · Navy Industrial** (enterprise/government, industry systems — reference telecom admin)
+- Sidebar `#10243E` / text `#D2DEEB`; content `#F2F5F9`, card `#FFFFFF`, border `#E3E9F0`; accent `#1B62D6`. Scale: hi `#3D7FE3`, deep `#134FAC`, soft `#E8F0FE`, ink `#FFFFFF`.
 
-**基准 D 禁项**：禁止红蓝撞色（失败红缩小为圆点+文字）；禁止深色内容区（内容区必须浅）。
+**Baseline D prohibitions**: No red-vs-blue clashing surfaces (shrink failure red to dot + text); no dark content area (content background must stay light).
 
-## 使用方式
+## How to Apply
 
-1. 开工先定色板：有参考图走推导方法，没有就从 4 个基准里挑气质最接近的一个做起点微调。**微调方向由执行者根据产品气质自行决定**（品牌色、深浅、冷暖），不把"选哪套主题、什么颜色"反问给用户；只有用户明确给了品牌/参考时才严格照它。
-2. 把色板落成全局 CSS 变量，后续所有页面只引用变量。
-3. 色板定下后做一次对比度回测，再开始铺页面。
-4. 同项目内只此一套色板，不逐页发挥；确需第二套（如深色模式）时保持同一主色关系。
+1. Decide the palette before starting: with a reference image, use the derivation method; without one, pick the baseline closest in character from the 4 baselines and tweak it. **Tweaking direction (brand hue, light/dark, warm/cool) is decided by the implementer from product character** — never bounce "which theme or color?" back to the user. Only follow strictly when the user explicitly provides a brand or reference.
+2. Write the palette into global CSS variables; every subsequent page references only variables.
+3. Run a contrast check after finalizing the palette, before building out pages.
+4. One palette per project — do not improvise page by page. If a second palette is truly needed (e.g. dark mode), keep the same primary-color relationships.

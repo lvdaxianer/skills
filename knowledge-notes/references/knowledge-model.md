@@ -1,81 +1,81 @@
-# 知识模型与治理矩阵
+# Knowledge Model and Governance Matrix
 
-本文件只在需要判断笔记角色、关系、差异或整库治理时读取。它是决策参考，不是要求项目迁移到固定目录或固定 frontmatter。
+Read this file only when deciding note roles, relationships, contrasts, or whole-repository governance. It is a decision reference, not a demand to migrate a project to a fixed directory layout or fixed frontmatter.
 
-## 笔记角色
+## Note Roles
 
-| 角色 | 主要回答 | 常见连接 |
+| Role | Primary Question Answered | Common Connections |
 | --- | --- | --- |
-| 索引/地图 | 这个主题有哪些节点，如何继续阅读 | 上位主题、子主题、入口 |
-| 概念 | 它是什么，解决什么认知问题 | 上位概念、相近概念、示例 |
-| 方法/策略 | 如何做，何时使用 | 前置条件、方案、验证 |
-| 架构/方案 | 组件如何协作，为什么这样设计 | 约束、数据流、决策、部署 |
-| 示例/案例 | 这个概念如何落地 | 来源概念、方法、结果 |
-| 决策记录 | 做了什么选择，舍弃了什么 | 背景、替代方案、后续影响 |
-| 事实/参考 | 哪些信息可直接引用 | 来源、结论、适用范围 |
+| Index / Map | What nodes exist in this topic and how to read on | Parent topic, subtopics, entry points |
+| Concept | What it is and what cognitive problem it solves | Parent concept, similar concepts, examples |
+| Method / Strategy | How to do it and when to use it | Prerequisites, approaches, verification |
+| Architecture / Solution | How components collaborate and why designed this way | Constraints, data flows, decisions, deployment |
+| Example / Case | How a concept lands in practice | Source concept, method, outcome |
+| Decision Record | What was chosen and what was given up | Background, alternatives, downstream impact |
+| Fact / Reference | What information can be cited directly | Source, conclusion, scope of applicability |
 
-如果一篇笔记同时承担多个角色，优先保留一个主角色，并通过链接连接其他角色；不要为了分类拆出空洞文件。
+When a note serves multiple roles, keep one primary role and connect the other roles via links; do not split out hollow files just for categorization.
 
-## 关系选择矩阵
+## Relationship Selection Matrix
 
-| 关系 | 何时建立 | 链接上下文应该说明 | 是否通常补反向入口 |
+| Relationship | When to Create | What the Link Context Should Explain | Usually Add a Backlink? |
 | --- | --- | --- | --- |
-| 上位/下位 | 一个主题包含另一个主题的范围 | “属于/展开/组成” | 是，至少在索引或地图中 |
-| 前置/后续 | 阅读或实施存在认知/流程依赖 | “先读/接下来” | 是，避免单向学习路径 |
-| 相近/对比 | 容易混淆或共同解决相邻问题 | “相似处/关键差异” | 是，双方都应能找到对比对象 |
-| 对立/取舍 | 目标或约束导致不同方向 | “取舍/冲突/替代” | 是，在决策或比较段落中 |
-| 方法/示例 | 示例具体说明方法或概念 | “示例/实现/案例” | 视项目导航习惯决定 |
-| 原因/结果 | 一篇解释另一篇的因果影响 | “导致/缓解/影响” | 视阅读路径决定 |
-| 替代/场景 | 两个方案可替换但适用条件不同 | “何时选择” | 是，尤其是方案笔记 |
+| Parent / child | One topic contains the scope of another | "belongs to / expands / composed of" | Yes, at least in the index or map |
+| Prerequisite / follow-up | Reading or implementation has cognitive/process dependencies | "read first / next" | Yes, to avoid one-way learning paths |
+| Similar / contrast | Easily confused or solving adjacent problems | "similarities / key differences" | Yes, both sides should find the comparison |
+| Opposing / trade-off | Goals or constraints pull in different directions | "trade-off / conflict / alternative" | Yes, in decision or comparison sections |
+| Method / example | Example concretely demonstrates a method or concept | "example / implementation / case" | Depends on project navigation habits |
+| Cause / effect | One note explains causal impact on another | "leads to / mitigates / affects" | Depends on reading paths |
+| Alternative / scenario | Two options are interchangeable under different conditions | "when to choose" | Yes, especially for option notes |
 
-只在链接文字或附近句子中能说清关系时建立链接。只有关键词相同、没有可解释阅读价值时不互链。
+Create a link only when the link text or its surrounding sentence can explain the relationship. Do not link notes that merely share a keyword without explainable reading value.
 
-## 故事线检查
+## Story Line Check
 
-先写一个句子回答“这篇笔记要让读者理解或决定什么”，再选择结构：
+First write one sentence answering "what should the reader understand or decide from this note", then pick a structure:
 
-- 概念：问题/背景 → 定义 → 机制 → 例子 → 边界 → 相近概念。
-- 方法：目标 → 前提 → 步骤 → 验证 → 失败处理 → 适用边界。
-- 架构：背景约束 → 组件职责 → 交互/数据流 → 关键决策 → 故障与扩展。
-- 决策：现状 → 选项 → 评价维度 → 决策 → 代价 → 后续影响。
-- 索引：主题范围 → 阅读入口 → 子主题 → 推荐路径 → 相关主题。
+- Concept: Problem/background → Definition → Mechanism → Example → Boundary → Related concepts.
+- Method: Goal → Prerequisites → Steps → Verification → Failure handling → Applicability boundary.
+- Architecture: Background constraints → Component responsibilities → Interactions/data flow → Key decisions → Failures and scaling.
+- Decision: Status quo → Options → Evaluation criteria → Decision → Costs → Downstream impact.
+- Index: Topic scope → Entry points → Subtopics → Recommended paths → Related topics.
 
-写完后检查：每段是否回答前一段产生的问题；示例是否证明机制而非装饰；限制是否改变选择；结尾是否告诉读者下一步。
+After writing, check: does each paragraph answer a question raised by the previous one? Do examples prove the mechanism rather than decorate? Do limitations change the choice? Does the ending tell the reader what to do next?
 
-## 相近主题差异矩阵
+## Comparison Matrix for Closely Related Topics
 
-比较两个主题时，只保留真正影响选择的维度：
+When comparing two topics, keep only dimensions that genuinely affect selection:
 
-| 维度 | 必须回答的问题 |
+| Dimension | Question That Must Be Answered |
 | --- | --- |
-| 目标问题 | 各自解决什么问题，是否只是同义改写？ |
-| 抽象层级 | 是原则、机制、工具、实现还是案例？ |
-| 前提 | 需要什么数据、环境、权限、时序或团队能力？ |
-| 适用场景 | 什么时候优先选择哪一个？ |
-| 代价 | 性能、复杂度、维护、迁移或认知成本是什么？ |
-| 限制 | 什么情况下会失效或产生副作用？ |
-| 组合关系 | 能否同时使用，还是互相替代？ |
+| Target problem | What problem does each solve — are they just synonymous rewordings? |
+| Abstraction level | Principle, mechanism, tool, implementation, or case study? |
+| Prerequisites | What data, environment, permissions, timing, or team skills are required? |
+| Applicable scenario | When is one preferred over the other? |
+| Cost | Performance, complexity, maintenance, migration, or cognitive cost? |
+| Limitations | Under what conditions does each fail or cause side effects? |
+| Composition | Can they be used together, or do they replace each other? |
 
-至少形成一个选择句：`如果目标是 A 且前提是 B，选择 C；如果约束变为 D，选择 E，因为 F。`
+Form at least one selection sentence: `If the goal is A and the prerequisite is B, choose C; if the constraint becomes D, choose E because F.`
 
-## 治理检查清单
+## Governance Checklist
 
-按风险从低到高处理：
+Handle in order of risk from lowest to highest:
 
-1. 修复可推断的相对路径、标题锚点和索引入口。
-2. 为孤立笔记找到已有入口或建立最小导航；不能推断归属时只报告。
-3. 统一明显的术语和别名，同时保留搜索所需的旧称说明。
-4. 发现重叠时先写清边界；只有核心内容和用途都相同才考虑合并。
-5. 合并或拆分前保留有效事实、引用和来源；不确定时不删除。
-6. 检查新增笔记、索引、相邻笔记和图表是否形成可回溯路径。
+1. Fix inferable relative paths, heading anchors, and index entry points.
+2. Find an existing entry point or minimal navigation for orphan notes; report only when placement cannot be inferred.
+3. Unify obvious terms and aliases while keeping a note of the old name for searchability.
+4. When overlap is found, write the boundaries clearly first; consider merging only when both core content and purpose are identical.
+5. Before merging or splitting, preserve valid facts, citations, and sources; never delete when unsure.
+6. Check that new notes, indexes, adjacent notes, and diagrams form a traceable path.
 
-## 变更报告最小格式
+## Minimal Change Report Format
 
 ```text
-修改文件：...
-体系位置：...
-新增关系：...
-差异决策：...
-视觉资源：...
-未决问题：...
+Modified files: ...
+System position: ...
+New relationships: ...
+Contrast decisions: ...
+Visual assets: ...
+Open questions: ...
 ```

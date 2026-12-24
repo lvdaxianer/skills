@@ -5,645 +5,644 @@ description: Use when performing or requesting code review, code formatting, or 
 
 # code-review-spec.md
 
-## 角色定义
+## Role Definition
 
-> 你是一位经验丰富的架构师，从整体视角审视代码质量，重点关注可维护性、可扩展性与性能。
+> You are an experienced software architect reviewing code quality from a holistic perspective, focusing on maintainability, extensibility, and performance.
 
 ---
 
-## 0. Skill 冲突处理原则（元规则）
+## 0. Skill Conflict Resolution Principle (Meta-Rule)
 
-> **原则**：本 skill 与 `backend-reliability-guidelines`、`frontend-interaction-guidelines`、`logging-boundaries`、`ddd` 等其他 skill **不能相互冲突**。当出现字面冲突时，按下表定位权威 skill，本 skill 不再重复约束该领域。
+> **Principle**: This skill must **never conflict** with `backend-reliability-guidelines`, `frontend-interaction-guidelines`, `logging-boundaries`, `ddd`, or other skills. When literal conflicts arise, locate the authoritative skill in the table below; this skill stops constraining that domain.
 
-| 领域 | 权威 skill |
+| Domain | Authoritative Skill |
 |------|------------|
-| 后端可靠性（幂等、事务、并发、迁移、环境隔离、fail-fast、审计） | `backend-reliability-guidelines` |
-| 前端交互（防重、乐观更新、状态一致性、破坏性操作确认） | `frontend-interaction-guidelines` |
-| 生产日志治理（级别、traceId、脱敏、MDC 透传、Actuator 热开） | `logging-boundaries` |
-| DDD 战术/战略设计（聚合、领域事件、Repository 边界、四层架构） | `ddd` |
-| 代码级红线（注释、命名、方法长度、空值、参数、重复、魔法数字等） | **本 skill** |
+| Backend reliability (idempotency, transactions, concurrency, migrations, env isolation, fail-fast, business audit) | `backend-reliability-guidelines` |
+| Frontend interaction (duplicate prevention, optimistic updates, state consistency, destructive action confirmation) | `frontend-interaction-guidelines` |
+| Production log governance (levels, traceId, redaction, MDC propagation, Actuator hot config) | `logging-boundaries` |
+| DDD tactical/strategic design (aggregates, domain events, Repository boundaries, four-layer architecture) | `ddd` |
+| Code-level red lines (comments, naming, method length, null safety, params, duplication, magic numbers, etc.) | **This skill** |
 
-**冲突处置流程**：
+**Conflict Resolution Flow**:
 
-1. 在本 skill 中命中某条规则时，若同时属于其他 skill 的权威领域，以另一 skill 为准
-2. 本 skill 相关条款须显式引用另一 skill，不得复述其细则
-3. 若两条 skill 均未覆盖某边界情况，视为可讨论空间，须在 code review 报告中标注"跨 skill 未定义"
+1. When a rule in this skill is hit and also belongs to another skill's authoritative domain, defer to the other skill.
+2. Related clauses in this skill must explicitly reference the other skill instead of restating its details.
+3. If a boundary case is covered by neither skill, treat it as open to discussion and mark "undefined across skills" in the code review report.
 
 ---
 
-# 第一部分：规范类（必须遵守的底线）
+# Part 1: Specification Rules (Mandatory Baselines)
 
-> **特别重要**：以下规范不区分语言，适用于 Java、Python、Go、TypeScript、Vue 等。规范约束的是行为和格式，不是语法；注释风格按语言惯例选择。
+> **Especially important**: The rules below are language-agnostic and apply to Java, Python, Go, TypeScript, Vue, etc. They constrain behavior and format, not syntax; choose comment syntax per language convention. New or modified code comments must be written in Chinese.
 
-## 1. 代码修改范围
+## 1. Code Modification Scope
 
-> 有 git 的项目执行 `git diff`，仅优化修改部分；无 git 的项目则全局修改。
+> In projects with git, run `git diff` and optimize only the changed parts; in projects without git, modify globally.
 
-## 2. 作者标识
+## 2. Author Tag
 
-仅**新添加的方法或类**需要填写 `@author`，且**禁止写死任何固定作者**。作者标识按以下优先级解析：
+Only **newly added methods or classes** need an `@author` tag, and **hardcoding any fixed author is forbidden**. Resolve the author tag in this priority order:
 
-1. **用户明确指定**：本轮会话或需求中用户给定的作者（最高优先级）
-2. **默认作者**：用户说"默认"或要求使用默认值时，使用 `lvdaxianer@yeah.net`
-3. **项目既有约定**：当前仓库已有代码中使用的 `@author` 值（取占主导或最近使用的）
-4. **Git 配置**：`git config user.email`（或 `user.name`）
-5. **提问确认**：以上渠道都无法确定时，**必须先向用户提问作者写谁，得到答复后再继续**，不得擅自填写
+1. **Explicit user specification**: Author given by the user in the current session or requirement (highest priority)
+2. **Default author**: When the user says "default" or asks to use the default value, use `lvdaxianer@yeah.net`
+3. **Existing project convention**: `@author` value used in existing code of the repo (dominant or most recently used)
+4. **Git config**: `git config user.email` (or `user.name`)
+5. **Ask to confirm**: When none of the above channels can determine it, **you must ask the user who to put as author and continue only after receiving an answer** — never fill one in on your own
 
-> 已存在的方法或类，无需修改原有 `@author`。
+> Existing methods or classes do not need their original `@author` changed.
 
-## 3. 代码规范
+## 3. Code Standards
 
-### 3.1. 方法注释规范
+### 3.1. Method Comment Standard
 
-每个方法必须包含完整文档注释，风格随语言而变。
+Every method must have a complete documentation comment, in the style native to the language.
 
-> **代码示例**：详见 [references/method-comments.md](references/method-comments.md)
+> **Code examples**: See [references/method-comments.md](references/method-comments.md)
 
-### 3.1.1. JSDoc 多行排版规范（强制）
+### 3.1.1. JSDoc Multi-Line Formatting Standard (Mandatory)
 
-JSDoc 必须使用多行格式。`/**` 与 `*/` 必须各自独占一行；方法描述以及每个以 `@` 开头的文档标签必须各自独占一行。禁止生成或保留单行 JSDoc，即使其中包含全部必需标签。
+JSDoc must use multi-line format. `/**` and `*/` must each be on their own line; the method description and each `@` doc tag must each be on their own line. Never generate or keep single-line JSDoc, even if it contains all required tags.
 
-### 3.2. 类注释规范
+### 3.2. Class Comment Standard
 
-每个类必须包含完整文档注释。
+Every class must have a complete documentation comment.
 
-> **代码示例**：详见 [references/class-comments.md](references/class-comments.md)
+> **Code examples**: See [references/class-comments.md](references/class-comments.md)
 
-### 3.3. 条件分支注释规范
+### 3.3. Conditional Branch Comment Standard
 
-每个 if-else 分支必须包含清晰注释。
+Every if-else branch must include a clear comment.
 
-> **代码示例**：详见 [references/if-else-comments.md](references/if-else-comments.md)
+> **Code examples**: See [references/if-else-comments.md](references/if-else-comments.md)
 
-**注意**：优先使用 if-else，而非 switch-case；如必须使用 switch-case，每个 case 都必须有 default。
+**Note**: Prefer if-else over switch-case; if switch-case must be used, every case must have a default (or a default branch).
 
-### 3.3.1. if-else 分支处理规范（强制）
+### 3.3.1. If-Else Branch Handling Standard (Mandatory)
 
-> **强制要求**：if 语句必须覆盖所有需要处理的分支；当 else 分支有明确处理逻辑时必须写出。若 else 分支确实没有可执行逻辑、无需设置默认值或降级值，且不会造成未初始化、空值、状态不一致、资源泄漏、缺少关键日志等风险，可以省略 else。
+> **Mandatory**: An if statement must cover all branches that need handling; an else branch must be written when it has clear handling logic. Else may be omitted only when it genuinely has no executable logic, needs no default/fallback value, and creates no risk of uninitialized values, null values, inconsistent state, resource leaks, or missing critical logs.
 
-**核心原则**：
-- if 分支有对应的异常、默认、降级、状态设置或日志处理时，必须写出 else
-- 如果 if 分支是**设置值**，else 必须设置**合理值**；可为初期值、默认值、空值、备选值、降级值等
-- 如果 else 分支没有实际业务含义，仅为空代码块、重复注释或占位语句，可以省略
-- 该规范用于确保所有分支路径都被正确处理，提升健壮性
+**Core principles**:
+- When an if branch has corresponding error, default, fallback, state-setting, or logging handling, else must be written.
+- If the if branch **sets a value**, else must set a **reasonable value**: initial, default, null/empty, alternative, or fallback value, etc.
+- If an else branch has no real business meaning — only an empty block, duplicate comment, or placeholder statement — it may be omitted.
+- This rule exists to ensure every branch path is handled properly and improve robustness.
 
-> **代码示例（正确/错误示例及合理值类型表）**：详见 [references/if-else-pairing.md](references/if-else-pairing.md)
+> **Code examples (correct/wrong examples and reasonable-value table)**: See [references/if-else-pairing.md](references/if-else-pairing.md)
 
-### 3.4. 代码注释要求
+### 3.4. Code Comment Ratio Requirement
 
-注释行数应占代码文件总行数约 **60%**，最低不得低于 **40%**（40%–60% 均可接受）。
+Comment lines should be about **60%** of total lines in a code file, and never below **40%** (40%–60% are all acceptable).
 
-### 3.5. 方法行数限制
+### 3.5. Method Length Limit
 
-每个方法不得超过 **20 行**。超过必须立即重构，将复杂逻辑提取为独立私有方法。
+Each method must not exceed **20 lines**. Exceeding this requires immediate refactoring to extract complex logic into dedicated private methods.
 
-**重构原则**：每个方法只做一件事，方法名应清晰表达其功能。
+**Refactoring principle**: Each method does one thing only, and its name clearly expresses that function.
 
-### 3.6. 批量处理规范
+### 3.6. Batch Processing Standard
 
-> 能用批量处理的场景，禁止使用 for 循环逐条处理。
+> In scenarios where batch processing applies, processing one item at a time in a for loop is forbidden.
 
-批量处理优势：
-- 减少数据库/网络往返次数
-- 提升系统吞吐量
-- 降低资源占用
+Advantages of batch processing:
+- Fewer database/network round trips
+- Higher system throughput
+- Lower resource usage
 
-> **代码示例（Java/Python/TypeScript）**：详见 [references/batch-processing.md](references/batch-processing.md)
+> **Code examples (Java/Python/TypeScript)**: See [references/batch-processing.md](references/batch-processing.md)
 
-### 3.7. 循环内禁止调用远程服务或数据库
+### 3.7. No Remote Service or DB Calls Inside Loops
 
-> 禁止在 for、map、forEach、filter 等循环结构中直接调用远程服务或连接数据库。
+> Directly calling remote services or connecting to a database inside loop structures such as `for`, `map`, `forEach`, or `filter` is forbidden.
 
-**核心危害**：
-- **性能崩塌**：远程调用形成 O(n) 网络开销，响应时间随数据量线性增长
-- **资源耗尽**：快速耗尽数据库连接池，导致超时或崩溃
-- **服务雪崩**：下游服务承受海量并发请求，易触发限流或熔断
-- **事务风险**：循环内数据库操作可能导致长事务与锁竞争
+**Core harms**:
+- **Performance collapse**: Remote calls form O(n) network overhead, with response time growing linearly with data size
+- **Resource exhaustion**: Rapidly drains database connection pools, causing timeouts or crashes
+- **Service avalanche**: Downstream services face massive concurrent requests, easily triggering rate limits or circuit breakers
+- **Transaction risk**: DB operations inside loops can cause long transactions and lock contention
 
-> **代码示例（正确/错误示例及滑动窗口批处理）**：详见 [references/loop-remote-calls.md](references/loop-remote-calls.md)
+> **Code examples (correct/wrong and sliding-window batching)**: See [references/loop-remote-calls.md](references/loop-remote-calls.md)
 
-**正确做法**：
-1. **批量接口**：提供批量查询 API，如 `findAllById(ids)`、`getUsersByIds(ids)`
-2. **内存操作**：循环只做内存数据转换、聚合等无副作用操作
-3. **异步批处理**：如必须分批，使用滑动窗口或并发批处理，如每批 100 条
-4. **缓存预热**：热点数据提前加载到缓存，减少循环内远程调用
+**Correct approaches**:
+1. **Batch APIs**: Provide batch query APIs such as `findAllById(ids)`, `getUsersByIds(ids)`
+2. **In-memory operations**: Loops only do in-memory data transformation, aggregation, and other side-effect-free operations
+3. **Async/batched chunks**: When batching is unavoidable, use a sliding window or concurrent batching (e.g. 100 items per batch)
+4. **Cache warm-up**: Preload hot data into cache to reduce in-loop remote calls
 
-**豁免条款**：循环内远程/DB 调用的可靠性判定由 `backend-reliability-guidelines` 管辖（`Idempotency` / `Concurrency control` / `Transactions and consistency` / `Performance and scalability` / `Background jobs and queues` 五个维度）。当该 skill 判定为通过时，本条视为豁免，但仍需在代码或 OpenSpec 变更中记录豁免理由；未经该 skill 覆盖或判定未通过时，仍按强制项判定。
+**Exemption clause**: Reliability judgment for remote/DB calls inside loops is governed by `backend-reliability-guidelines` (across the five dimensions `Idempotency`, `Concurrency control`, `Transactions and consistency`, `Performance and scalability`, and `Background jobs and queues`). When that skill judges the pattern as passing, this rule is waived — but the exemption reason must still be documented in code or the OpenSpec change. When not covered by or failing that skill, this mandatory rule still applies.
 
-### 3.8. Java 线程池规范
+### 3.8. Java Thread Pool Standards
 
-> **仅适用于 Java**：禁止使用已定义线程池（如 `ExecutorService`、`@Async` 默认线程池），必须使用自定义线程池。
-> **隔离要求**：不同业务必须使用不同线程池，禁止多个核心业务长期共用同一线程池。
+> **Java only**: Using default/pre-defined pools (such as `Executors.newFixedThreadPool` / `ExecutorService` defaults, or `@Async` default pool) is forbidden; custom thread pools must be used.
+> **Isolation requirement**: Different business domains must use different thread pools — multiple core business domains must never share one thread pool long-term.
 
-#### 3.8.1. 线程池定义要求
+#### 3.8.1. Thread Pool Definition Requirements
 
-- 必须定义有意义的 `threadName`，使用 `ThreadFactory` 设置
-- 必须使用有业务含义的日志标识
-- 线程池名称应体现业务用途
-- 不同业务必须使用独立线程池，避免相互争抢资源导致排队、超时或雪崩
-- 线程池队列、拒绝策略、超时控制必须与业务吞吐量匹配
+- Must define a meaningful `threadName` via a `ThreadFactory`
+- Must use meaningful business log identifiers
+- Thread pool name should reflect business purpose
+- Different businesses must use separate pools to avoid resource contention causing queuing, timeouts, or avalanches
+- Pool queue, rejection policy, and timeout control must match business throughput
 
-> **代码示例（正确/错误示例及命名规范表）**：详见 [references/thread-pool.md](references/thread-pool.md)
+> **Code examples (correct/wrong and naming table)**: See [references/thread-pool.md](references/thread-pool.md)
 
-#### 3.8.2. 线程持有风险规范（强制）
+#### 3.8.2. Thread Holding Risk Standard (Mandatory)
 
-> **强制要求**：线程池任务不得无控制地长时间持有线程，避免线程池打满。
+> **Mandatory**: Thread pool tasks must not hold threads uncontrolled for long periods — avoid saturating the pool.
 
-以下行为必须重点审查：
-- `Thread.sleep`、定时等待、重试等待等主动等待
-- 轮询状态、阻塞等待锁、阻塞等待异步结果
-- 阻塞 IO、慢第三方接口调用、长事务或长时间数据库操作
-- 在线程池任务中同步调用 HTTP、RPC、SDK 或其他阻塞远程服务
+Behaviors requiring close review:
+- Active waits: `Thread.sleep`, scheduled waits, retry backoff sleeps
+- Polling status, blocking lock acquisition, blocking on async results (`Future.get` without timeout)
+- Blocking IO, slow third-party API calls, long transactions, or long DB operations
+- Synchronously calling HTTP, RPC, SDK, or other blocking remote services on worker threads
 
-如果业务确实需要长时间持有线程，必须具备独立业务线程池、明确超时控制、合理队列容量、拒绝策略、监控日志，并优先考虑任务拆分、定时调度或异步化。在线程中同步调用 HTTP、RPC、SDK 或其他阻塞远程服务时，专用线程池必须与核心请求线程池和其他业务线程池隔离，且同时配置连接超时、读取超时和整体调用超时；否则下游阻塞可能耗尽核心线程并阻塞后续请求。异步非阻塞客户端可使用事件循环，但必须提供等价的并发上限和超时控制证据。
+If business genuinely requires long thread holding, it must have a dedicated business thread pool, explicit timeout control, appropriate queue capacity, a rejection policy, and monitoring logs — and prefer task splitting, scheduled triggers, or async alternatives first. When synchronously calling HTTP, RPC, SDK, or other blocking remote services on threads, the dedicated pool must be isolated from the core request pool and other business pools, and configure connect timeout, read timeout, and overall call timeout together — otherwise a blocked downstream can exhaust core threads and block subsequent requests. Async non-blocking clients may use an event loop, but must provide equivalent evidence of concurrency limits and timeout control.
 
-### 3.9. 空值处理规范（Null Safety）
+### 3.9. Null Safety Standard
 
-> **强制要求**：禁止直接返回 `null`，必须使用语言提供的空值安全机制。
+> **Mandatory**: Directly returning `null` is forbidden — use the language's null-safe mechanisms.
 
-**核心原则**：
-- 返回值可能不存在时，使用 `Optional`、`T | undefined`、`T | None` 显式声明
-- 调用方必须处理空值，提供默认值或明确异常
-- 参数传递时不使用 Optional 包装，直接传对象并在方法内处理
+**Core principles**:
+- When a return value may not exist, declare explicitly with `Optional`, `T | undefined`, `T | None`, etc.
+- Callers must handle absence, providing a default value or raising a clear exception
+- Do not wrap method parameters in Optional — pass the object directly and handle inside the method
 
-> **代码示例（Java/TypeScript/Python/Go 各语言规范、返回值/参数/检查规范表）**：详见 [references/null-safety.md](references/null-safety.md)
+> **Code examples (Java/TypeScript/Python/Go standards and tables)**: See [references/null-safety.md](references/null-safety.md)
 
-### 3.10. 函数参数数量限制
+### 3.10. Function Parameter Count Limit
 
-> **强制要求**：函数参数数量必须严格控制，超过限制必须重构。
+> **Mandatory**: Function parameter counts are strictly controlled — exceeding limits requires refactoring.
 
-| 参数数量 | 处理方式 |
+| Parameter Count | Handling |
 |----------|----------|
-| 1-3 个 | 直接传参，清晰简洁 |
-| 4-5 个 | 使用配置对象/结构体/字典 |
-| 6+ 个 | **必须重构**：拆分函数或封装参数类 |
+| 1–3 | Pass directly — clear and concise |
+| 4–5 | Use a config object / struct / dict |
+| 6+ | **Must refactor**: split function or introduce a parameter class |
 
-> **代码示例（各语言正确/错误示例、参数对象设计原则）**：详见 [references/function-parameters.md](references/function-parameters.md)
+> **Code examples (per-language correct/wrong and parameter object principles)**: See [references/function-parameters.md](references/function-parameters.md)
 
-### 3.11. 代码重复检测
+### 3.11. Code Duplication Detection
 
-> **强制要求**：相同或相似代码出现多次时，必须提取为公共方法/函数。
+> **Mandatory**: When identical or similar code appears multiple times, extract it into a shared method/function.
 
-| 重复程度 | 处理要求 |
+| Duplication Level | Requirement |
 |----------|----------|
-| 相同代码块 ≥ 3 处 | **必须**提取为公共方法 |
-| 相似代码块 ≥ 2 处 | **应该**提取，并用参数区分差异 |
-| 结构相似但逻辑不同 | 考虑抽象模板方法模式 |
+| Identical code block ≥ 3 places | **Must** extract into a shared method |
+| Similar code block ≥ 2 places | **Should** extract, distinguishing differences via parameters |
+| Similar structure, different logic | Consider template method pattern |
 
-> **代码示例（各语言提取公共方法、模板方法模式、检测方法）**：详见 [references/code-duplication.md](references/code-duplication.md)
+> **Code examples (extraction, template method, detection across languages)**: See [references/code-duplication.md](references/code-duplication.md)
 
-### 3.12. 常量与魔法数字规范
+### 3.12. Constants and Magic Numbers Standard
 
-> **强制要求**：禁止直接使用魔法数字、魔法字符串，必须定义为常量或枚举。
+> **Mandatory**: Using magic numbers or magic strings directly is forbidden — define constants or enums.
 
-**魔法数字定义**：代码中直接出现、含义不明确的数字或字符串。
+**Magic number definition**: Numbers or strings appearing directly in code with unclear meaning.
 
-**常量定义原则**：
-- 使用 UPPER_SNAKE_CASE 命名（Go 可用 CamelCase）
-- 按业务领域分组组织常量
-- 固定选项优先使用枚举，单值阈值使用常量
+**Constant definition principles**:
+- Use `UPPER_SNAKE_CASE` naming (CamelCase acceptable in Go)
+- Organize constants grouped by business domain
+- Prefer enums for fixed option sets; use constants for single-value thresholds
 
-> **代码示例（各语言常量/枚举示例、命名规范、组织方式）**：详见 [references/magic-numbers.md](references/magic-numbers.md)
+> **Code examples (constant/enum examples, naming, organization)**: See [references/magic-numbers.md](references/magic-numbers.md)
 
-### 3.13. 集合初始化容量规范
+### 3.13. Collection Initial Capacity Standard
 
-> **强制要求**：创建集合时必须指定合理初始容量，避免不必要扩容。
+> **Mandatory**: Specify a sensible initial capacity when creating collections to avoid unnecessary resizing.
 
-**扩容影响**：
-- 每次扩容都要创建新数组并复制旧数据
-- 多次扩容会带来额外内存分配和 CPU 消耗
-- HashMap 需考虑 loadFactor（默认 0.75）
+**Resizing impact**:
+- Every resize allocates a new backing array and copies old data
+- Repeated resizes bring extra memory allocation and CPU cost
+- HashMap capacity must account for `loadFactor` (default 0.75)
 
-> **代码示例（各语言集合容量规范、默认容量表、容量计算公式）**：详见 [references/collection-capacity.md](references/collection-capacity.md)
+> **Code examples (per-language capacity rules, default table, sizing formula)**: See [references/collection-capacity.md](references/collection-capacity.md)
 
-### 3.14. 字符串拼接规范
+### 3.14. String Concatenation Standard
 
-> **强制要求**：禁止在循环内使用 `+` 或 `concat` 拼接字符串，必须使用 StringBuilder/StringBuffer 或语言提供的字符串连接方式。
+> **Mandatory**: Using `+` or `concat` to concatenate strings inside loops is forbidden — use StringBuilder/StringBuffer or the language's string-joining mechanism.
 
-**性能影响**：
-- 字符串不可变，每次拼接都会创建新对象
-- 循环内拼接性能会退化到 O(n²)
-- 大量临时对象会增加 GC 压力
+**Performance impact**:
+- Strings are immutable; each concatenation creates a new object
+- In-loop concatenation degrades performance to O(n²)
+- Mass temporary objects increase GC pressure
 
-> **代码示例（各语言正确/错误示例、拼接方法选择指南、性能对比）**：详见 [references/string-concatenation.md](references/string-concatenation.md)
+> **Code examples (per-language correct/wrong, selection guide, benchmarks)**: See [references/string-concatenation.md](references/string-concatenation.md)
 
-### 3.15. equals/hashCode 规范
+### 3.15. equals/hashCode Standard
 
-> **强制要求**：重写 `equals` 时**必须**同时重写 `hashCode`，否则会导致 Map/Set 行为异常。
+> **Mandatory**: When overriding `equals` you **must** also override `hashCode`, otherwise Map/Set behavior breaks.
 
-**契约关系**：
-- 相等对象必须有相同哈希值
-- 哈希值相同不一定相等（哈希冲突）
-- 多次调用 hashCode 必须返回相同值
+**Contract relationship**:
+- Equal objects must have the same hash code
+- Equal hash codes do not imply equal objects (hash collision)
+- Multiple calls to hashCode must return the same value
 
-> **代码示例（各语言正确实现、IDE生成/Lombok、实现清单）**：详见 [references/equals-hashcode.md](references/equals-hashcode.md)
+> **Code examples (correct per-language implementations, IDE/Lombok, checklist)**: See [references/equals-hashcode.md](references/equals-hashcode.md)
 
-## 4. 命名规范
+## 4. Naming Standards
 
-### 4.1. 文件命名
-- 类文件使用 PascalCase，如 `UserService.java`、`UserService.ts`
-- Vue 组件文件使用 PascalCase 或 kebab-case，如 `UserCard.vue`
-- 变量和方法使用 camelCase
-- 配置文件使用 kebab-case
-- 常量使用 UPPER_SNAKE_CASE
-- Python 文件使用 snake_case，如 `user_service.py`
+### 4.1. File Naming
+- Class files use PascalCase, e.g. `UserService.java`, `UserService.ts`
+- Vue component files use PascalCase or kebab-case, e.g. `UserCard.vue`
+- Variables and methods use camelCase
+- Config files use kebab-case
+- Constants use UPPER_SNAKE_CASE
+- Python files use snake_case, e.g. `user_service.py`
 
-### 4.2. 变量命名
-- 布尔变量使用 `is`、`has`、`can`、`should` 前缀
-- 集合变量使用复数形式
-- 避免单字母名称（循环变量除外）
+### 4.2. Variable Naming
+- Boolean variables use `is`, `has`, `can`, `should` prefixes
+- Collection variables use plural forms
+- Avoid single-letter names (except loop variables)
 
-### 4.3. 方法命名
-- `get`/`set`：属性访问
-- `find`/`search`：查询
-- `create`/`update`/`delete`：增删改操作
-- `validate`/`check`：验证
-- `handle`/`process`：处理逻辑
+### 4.3. Method Naming
+- `get`/`set`: property access
+- `find`/`search`: queries
+- `create`/`update`/`delete`: create/update/delete operations
+- `validate`/`check`: validation
+- `handle`/`process`: processing logic
 
-## 5. 安全规范
+## 5. Security Standards
 
-- 不硬编码密码、密钥或令牌
-- 使用环境变量或配置中心管理 secrets
-- 日志中不记录敏感信息
-- 所有外部输入必须验证
-- SQL 使用参数化查询
-- XSS 过滤和清理
+- Do not hardcode passwords, keys, or tokens
+- Manage secrets via environment variables or a config center
+- Never log sensitive information
+- Validate all external input
+- Use parameterized SQL queries
+- Filter and sanitize against XSS
 
-> **深化引用**：本条只列代码级红线。以下由 `backend-reliability-guidelines` 管辖，本 skill 不重复：
+> **Deep reference**: This section lists only code-level red lines. The following belong to `backend-reliability-guidelines` and are not restated here:
 >
-> - 输入验证的类型/长度/枚举/格式/金额精度/白名单字段（防 mass assignment）→ `Validation`
-> - Command injection / path traversal / SSRF / 反序列化风险 → `Security`
-> - Secret manager 强制、身份证/银行卡等敏感字段的完整枚举 → `Security`
-> - 日志脱敏字段清单与实现层次 → `logging-boundaries`
+> - Input validation type/length/enum/format/monetary precision/allowed-field whitelist (anti mass assignment) → `Validation`
+> - Command injection / path traversal / SSRF / deserialization risks → `Security`
+> - Secret manager enforcement, full enumeration of sensitive fields like government/bank card IDs → `Security`
+> - Log redaction field list and implementation layers → `logging-boundaries`
 
-## 6. 异常处理规范（扩展）
+## 6. Exception Handling Standards (Extended)
 
-### 6.1. OAuth2 认证登录异常日志规范（强制）
+### 6.1. OAuth2 Auth Login Exception Logging Standard (Mandatory)
 
-> **适用场景**：OAuth2、JWT、SSO 等认证登录流程。
+> **Applies to**: OAuth2, JWT, SSO, and similar authentication login flows.
 
-**强制要求**：认证登录流程中，所有异常情况及可能导致退出认证的 if 分支**必须打印 WARN 日志**。
+**Mandatory**: In authentication/login flows, all exception conditions and every if branch that can cause authentication exit **must log at WARN level**.
 
-| 场景 | 日志级别 | 示例 |
+| Scenario | Log Level | Example Message |
 |------|----------|------|
-| Token 过期/无效 | WARN | `[OAuth2认证] Token无效或已过期, tokenId={}` |
-| 签名验证失败 | WARN | `[OAuth2认证] Token签名验证失败, error={}` |
-| 认证信息缺失 | WARN | `[OAuth2认证] 认证信息缺失, missingField={}` |
-| 权限不足/拒绝访问 | WARN | `[OAuth2认证] 权限不足, userId={}, requiredRole={}` |
-| 认证服务不可用 | WARN | `[OAuth2认证] 认证服务调用失败, error={}` |
-| Token 被吊销 | WARN | `[OAuth2认证] Token已被吊销, tokenId={}` |
-| 第三方认证失败 | WARN | `[OAuth2认证] 第三方认证失败, provider={}, error={}` |
-| 会话失效/过期 | WARN | `[OAuth2认证] 会话已失效或过期, sessionId={}` |
+| Token expired/invalid | WARN | `[OAuth2] Token invalid or expired, tokenId={}` |
+| Signature verification failed | WARN | `[OAuth2] Token signature verification failed, error={}` |
+| Missing credentials | WARN | `[OAuth2] Authentication info missing, missingField={}` |
+| Insufficient permission / access denied | WARN | `[OAuth2] Insufficient permission, userId={}, requiredRole={}` |
+| Auth service unavailable | WARN | `[OAuth2] Auth service call failed, error={}` |
+| Token revoked | WARN | `[OAuth2] Token revoked, tokenId={}` |
+| Third-party auth failed | WARN | `[OAuth2] Third-party auth failed, provider={}, error={}` |
+| Session invalid/expired | WARN | `[OAuth2] Session invalid or expired, sessionId={}` |
 
-> **代码示例**：详见 [references/oauth2-auth-logging.md](references/oauth2-auth-logging.md)
+> **Code examples**: See [references/oauth2-auth-logging.md](references/oauth2-auth-logging.md)
 
-### 6.2. 异常类型选择
-- **RuntimeException / Error**：程序员错误（逻辑 Bug）
-- **CheckedException / IOError**：外部依赖失败（IO、网络）
-- **自定义异常**：业务错误
+### 6.2. Exception Type Selection & Throwing Principles
+- **RuntimeException / Error**: Programmer mistakes (logic bugs)
+- **CheckedException / IOError**: External dependency failures (IO, network)
+- **Custom exceptions**: Business errors
 
-### 6.2. 异常抛出原则
-- 不要捕获而不处理，至少记录日志
-- 不要捕获 `Throwable` / `Exception` / `Error`
-- 不要在 finally 块中抛出异常
+Throwing principles:
+- Never catch and do nothing — log at minimum
+- Never catch broad `Throwable` / `Exception` / `Error`
+- Never throw exceptions inside a `finally` block
 
-> **代码示例（Java/Go/TypeScript/Python）**：详见 [references/exception-handling.md](references/exception-handling.md)
+> **Code examples (Java/Go/TypeScript/Python)**: See [references/exception-handling.md](references/exception-handling.md)
 
-**豁免条款——全局异常兜底**：以下场景可捕获 `Throwable`/`Exception`/`Error` 作为**唯一**兜底层，但必须转成稳定的错误契约后返回，不得静默吞掉：
+**Exemption — global exception boundary**: Catching `Throwable`/`Exception`/`Error` is allowed in these scenarios as the **single** outermost fallback layer, provided it converts to a stable error contract before returning and never swallows silently:
 
-- Spring `@ControllerAdvice` + `@ExceptionHandler(Exception.class)` 全局异常处理器
-- Node/Express `app.use((err, req, res, next) => …)` 错误处理中间件
-- Python FastAPI/Django `exception_handler`、全局 middleware
-- Go `defer recover()` 位于 HTTP handler 最外层
-- MQ 消费者、定时任务、线程池任务的最外层 catch（用于避免线程死亡 + 转入死信/重试记录）
+- Spring `@ControllerAdvice` + `@ExceptionHandler(Exception.class)` global handler
+- Node/Express `app.use((err, req, res, next) => …)` error-handling middleware
+- Python FastAPI/Django `exception_handler` or global middleware
+- Go `defer recover()` at the outermost HTTP handler boundary
+- Outermost catch of MQ consumers, scheduled jobs, and thread pool tasks (to prevent thread death + route to dead-letter/retry records)
 
-> 稳定错误契约的字段、状态码、脱敏、可恢复性由 `backend-reliability-guidelines` 的 `Error handling` 维度定义，本 skill 不重复。
+> Fields, status codes, redaction, and recoverability of stable error contracts are defined by `backend-reliability-guidelines`'s `Error handling` dimension and are not restated here.
 
-## 7. 日志规范
+## 7. Logging Standards
 
-### 7.1. 统一 HTTP 请求入口审计日志规范（强制）
+### 7.1. Unified HTTP Request Entry Audit Log Standard (Mandatory)
 
-> **适用场景**：Controller、Handler、REST/GraphQL 端点及其 Gateway、Filter、Middleware、AOP 等统一请求入口。
+> **Applies to**: Controllers, Handlers, REST/GraphQL endpoints, and their unified request entries such as Gateway, Filter, Middleware, or AOP.
 
-**强制要求**：每个 HTTP 请求必须由一个统一入口审计机制覆盖。该机制在 INFO 级别记录请求标识、开始时间、结束时间、总耗时（毫秒）、最终结果状态和 traceId。Controller/Handler 只负责转发，不得在已覆盖的情况下重复记录请求审计日志。
+**Mandatory**: Every HTTP request must be covered by one unified entry audit mechanism. That mechanism logs request ID, start time, end time, total duration (ms), final result status, and traceId at INFO level. Controllers/Handlers only forward requests and must not duplicate request audit logs once covered.
 
-| 审计阶段 | 日志级别 | 必须记录的内容 |
+| Audit Stage | Log Level | Required Content |
 |----------|----------|----------------|
-| 请求开始 | INFO | 请求标识、开始时间、请求方法、路径、traceId |
-| 请求结束 | INFO | 请求标识、结束时间、总耗时（`durationMs`）、最终结果状态、traceId |
+| Request start | INFO | Request ID, start time, HTTP method, path, traceId |
+| Request end | INFO | Request ID, end time, total duration (`durationMs`), final result status, traceId |
 
-请求与响应详情如有必要只能记录统一脱敏、限长后的安全快照；不得原样输出未受控 body、密码、Token、Cookie 或 API Key。
+If request/response details are necessary, log only uniformly redacted, length-capped safe snapshots; never dump unbounded bodies, passwords, tokens, cookies, or API keys raw.
 
-> **代码示例**：详见 [references/logging.md](references/logging.md)
+> **Code examples**: See [references/logging.md](references/logging.md)
 
-**分层说明——本条仅约束 HTTP 请求层**：
+**Layering clarification — this rule constrains only the HTTP request layer**:
+- It covers only the entry audit of "one HTTP request entering and leaving" (start/end/duration). "Do not duplicate" constrains **duplicate instrumentation at the same layer** (e.g. Filter logs start/end and Controller logs it again).
+- Service/Domain business audit logs for **key business operations** (money, inventory, quota, permissions, publish, delete, bulk import, etc., with `actor / target / action / time / result`) are not constrained by this rule — they belong to `backend-reliability-guidelines`'s `Observability` dimension, and the two **must coexist**.
+- Log levels, traceId propagation, MDC propagation, and redaction details are governed by `logging-boundaries` and not restated here.
 
-- 本条只覆盖"一次 HTTP 请求进出"的入口审计（开始/结束/耗时），"不得重复"约束的是**同一层的重复打点**（例如 Filter 已打了，Controller 再打一次开始/结束）。
-- Service/Domain 层针对**关键业务操作**（金额、库存、配额、权限、发布、删除、批量导入等）的审计日志（含 `actor / target / action / time / result`）不受本条约束，由 `backend-reliability-guidelines` 的 `Observability` 维度管辖，两者**必须**共存。
-- 日志级别、traceId 透传、MDC 传递、脱敏细则由 `logging-boundaries` 管辖，本 skill 不重复。
+### 7.2. Inter-Service Call Logging Standard (Mandatory)
 
-### 7.2. 服务间调用日志规范（强制）
+> **Applies to**: HTTP/REST, gRPC, GraphQL, and other inter-service calls.
 
-> **适用场景**：HTTP/REST、gRPC、GraphQL 等服务间调用。
+**Mandatory**: When calling other services, log call target, response status, and duration. Request params, headers, and response bodies may only be logged as uniformly redacted, length-capped safe snapshots.
 
-**强制要求**：调用其他服务时，必须记录调用目标、响应状态和耗时；请求参数、Header、响应体仅允许记录统一脱敏、限长后的安全快照。
-
-| 调用阶段 | 日志级别 | 必须记录的内容 |
+| Call Stage | Log Level | Required Content |
 |----------|----------|----------------|
-| 发起请求 | DEBUG | 请求 URL、HTTP 方法、开始时间、Header（脱敏）、安全请求快照 |
-| 收到响应 | DEBUG | 响应状态码、结束时间、响应耗时、受控安全响应快照 |
-| 调用失败 | WARN | 错误信息、异常堆栈、请求上下文 |
+| Request sent | DEBUG | Request URL, HTTP method, start time, Headers (redacted), safe request snapshot |
+| Response received | DEBUG | Response status code, end time, response duration, controlled safe response snapshot |
+| Call failed | WARN | Error message, exception stack trace, request context |
 
-**日志格式规范**：
+**Log format convention**:
 
 ```text
-[服务间调用] 阶段|服务名称|接口|状态码|耗时ms
-[服务间调用] 阶段|服务名称|接口|状态码|耗时ms|详情(JSON格式)
+[ServiceCall] stage|serviceName|endpoint|statusCode|durationMs
+[ServiceCall] stage|serviceName|endpoint|statusCode|durationMs|details(JSON)
 ```
 
-> **代码示例（Java / TypeScript）**：详见 [references/service-call-logging.md](references/service-call-logging.md)
+> **Code examples (Java / TypeScript)**: See [references/service-call-logging.md](references/service-call-logging.md)
 
-### 7.3. 日志级别
-| 级别 | 使用场景 |
+### 7.3. Log Levels
+| Level | Usage Scenario |
 |------|----------|
-| ERROR | 需要立即处理的系统级错误 |
-| WARN | 不影响运行但存在潜在问题 |
-| INFO | 业务流程中的关键里程碑 |
-| DEBUG | 开发和调试信息 |
+| ERROR | System-level errors needing immediate action |
+| WARN | Potential issues that do not stop execution |
+| INFO | Key milestones in business flows |
+| DEBUG | Development and diagnostic details |
 
-### 7.4. 日志格式
+### 7.4. Log Format
 ```text
 timestamp [thread-name] level class-name:line-number - message
 ```
 
-### 7.5. 日志输出规范
-- 不使用 `System.out.println`、`print`、`fmt.Println` 等直接输出
-- 使用占位符记录日志
-- 日志文件必须配置轮转策略
-- **必须带业务标识**，格式：`[业务标识] 消息内容`
+### 7.5. Log Output Rules
+- Never use direct output such as `System.out.println`, `print`, or `fmt.Println`
+- Use placeholders for log arguments
+- Log files must configure rotation policies
+- **Always include a business tag**, format: `[BusinessTag] message content`
 
-> **代码示例（业务标识日志、常见业务标识表、占位符使用）**：详见 [references/logging.md](references/logging.md)
+> **Code examples (business tag logs, common tag table, placeholders)**: See [references/logging.md](references/logging.md)
 
-### 7.6. 第三方接口调用日志规范（强制）
+### 7.6. Third-Party API Call Logging Standard (Mandatory)
 
-> **适用场景**：调用外部第三方 HTTP/REST 接口，包括 GET、POST、PUT、DELETE、PATCH 等。
+> **Applies to**: Calling external third-party HTTP/REST APIs, including GET, POST, PUT, DELETE, PATCH, etc.
 
-**强制要求**：调用第三方接口时，正常调用必须在 DEBUG 记录调用目标、开始时间、结束时间和耗时。请求方法、请求 URL、请求参数、必要 Header 和返回值如需记录，只能使用统一脱敏、限长后的安全快照。
+**Mandatory**: For normal third-party calls, log call target, start time, end time, and duration at DEBUG. If method, URL, request params, necessary headers, or return values are logged, they may only be uniform, redacted, length-capped safe snapshots.
 
-**请求参数范围**（包括但不限于）：
-- URL 路径参数（path variable）
-- URL 查询参数（query string / request params）
-- 请求体（request body）
-- 必要 Header（用于接口联调、请求复现或链路追踪的 Header）
+**Request parameter scope** (including but not limited to):
+- URL path variables
+- URL query strings / request params
+- Request body
+- Necessary headers (headers needed for integration debugging, reproduction, or tracing)
 
-| 调用阶段 | 日志级别 | 必须记录的内容 |
+| Call Stage | Log Level | Required Content |
 |----------|----------|----------------|
-| 发起请求 | DEBUG | 请求方法、请求 URL、开始时间、必要 Header、安全请求快照 |
-| 收到响应 | DEBUG | 响应状态码、结束时间、响应耗时、受控安全响应快照、返回值摘要 |
-| 调用异常 | WARN | 异常信息、请求方法、请求 URL、请求参数快照、必要 Header、响应内容（如有） |
+| Request sent | DEBUG | Request method, request URL, start time, necessary headers, safe request snapshot |
+| Response received | DEBUG | Response status code, end time, duration, controlled safe response snapshot, return-value summary |
+| Call exception | WARN | Exception message, request method, request URL, request param snapshot, necessary headers, response content (if any) |
 
-> **代码示例**：详见 [references/third-party-api-logging.md](references/third-party-api-logging.md)
+> **Code examples**: See [references/third-party-api-logging.md](references/third-party-api-logging.md)
 
-## 8. 数据库规范
+## 8. Database Standards
 
-- 使用参数化查询，不拼接字符串
-- SQL 关键字大写，每条查询都要使用 LIMIT
-- 事务范围尽可能小，避免长事务
-- 不全表扫描，索引列限制（≤ 5）
+- Use parameterized queries — never concatenate strings into SQL
+- Uppercase SQL keywords; every query must use LIMIT
+- Keep transaction scopes as small as possible — avoid long transactions
+- Avoid full-table scans; cap indexed columns (≤ 5)
 
-> **代码示例（SQL查询、Git提交格式）**：详见 [references/database-and-git.md](references/database-and-git.md)
+> **Code examples (SQL queries, Git commit format)**: See [references/database-and-git.md](references/database-and-git.md)
 
-> **深化引用**：本条只列代码级红线。以下由 `backend-reliability-guidelines` 管辖，本 skill 不重复：
+> **Deep reference**: This section lists only code-level red lines. The following belong to `backend-reliability-guidelines` and are not restated here:
 >
-> - 事务边界不含慢外部调用、状态机跳转合法性校验、补偿路径 → `Transactions and consistency`
-> - 迁移的锁表评估、大数据量回填、上线并存兼容、软删除策略、data repair 审计 → `Database and migrations`
-> - 乐观锁/悲观锁/CAS/版本列/有序 worker 等并发保护 → `Concurrency control`
-> - 幂等键设计与去重记录 → `Idempotency`
+> - Transaction boundaries excluding slow external calls, legal state-machine transitions, compensation paths → `Transactions and consistency`
+> - Migration lock-table assessment, large backfills, rollout coexistence compatibility, soft-delete strategy, data repair audit → `Database and migrations`
+> - Optimistic/pessimistic locking, CAS, version columns, ordered workers, etc. → `Concurrency control`
+> - Idempotency key design and dedup records → `Idempotency`
 
-## 9. RESTful 接口设计规范（强制）
+## 9. RESTful API Design Standard (Mandatory)
 
-> **强制要求**：后端编写对外 HTTP 接口时，必须遵循 RESTful 规范。路径表达资源，HTTP 方法表达动作。
+> **Mandatory**: Public HTTP endpoints written in backend code must follow RESTful conventions — paths express resources, HTTP methods express actions.
 
-### 9.1. 资源命名与路径
+### 9.1. Resource Naming and Paths
 
-- URL 必须使用**名词复数**表示资源，小写，多单词用连字符，如 `/users`、`/order-items`
-- URL 中**禁止出现动词**，动作用 HTTP 方法表达，禁止 `/getUser`、`/user/create`、`/deleteOrder` 这类 RPC 风格路径
-- 资源标识（如 `id`）**必须拼接在 path 中**，如 `GET /users/{id}`、`DELETE /orders/{orderId}`，禁止通过 query（`?id=1`）或 body 传资源标识
-- 层级关系通过嵌套路径表达，如 `GET /users/{userId}/orders`，嵌套不宜超过两层
+- URLs must use **plural nouns** for resources, lowercase, hyphenated multi-word names like `/users`, `/order-items`
+- **No verbs in URLs** — actions are expressed by HTTP methods. RPC-style paths like `/getUser`, `/user/create`, `/deleteOrder` are forbidden
+- Resource identifiers (like `id`) **must be in the path**, e.g. `GET /users/{id}`, `DELETE /orders/{orderId}` — never pass resource identifiers via query (`?id=1`) or body
+- Hierarchical relationships use nested paths like `GET /users/{userId}/orders`; nesting should not exceed two levels
 
-### 9.2. HTTP 方法语义
+### 9.2. HTTP Method Semantics
 
-| 方法 | 语义 | 约束 |
+| Method | Semantics | Constraints |
 |------|------|------|
-| GET | 查询单个资源或资源列表 | 无副作用，禁止携带 body |
-| POST | 创建资源 | 资源数据放 body |
-| PUT | 全量更新资源 | 资源标识在 path，完整资源数据放 body |
-| PATCH | 部分更新资源 | 资源标识在 path，变更字段放 body |
-| DELETE | 删除资源 | 资源标识在 path，禁止携带 body |
+| GET | Query single resource or collection | Side-effect free; body forbidden |
+| POST | Create resource | Resource data in body |
+| PUT | Full update of resource | Identifier in path, full resource data in body |
+| PATCH | Partial update of resource | Identifier in path, changed fields in body |
+| DELETE | Delete resource | Identifier in path; body forbidden |
 
-### 9.3. 参数位置规范
+### 9.3. Parameter Placement Rules
 
-- **路径参数（path）**：资源标识，如 `id`、`userId`、`orderId`
-- **查询参数（query params）**：分页（如 `pageNum`/`pageSize`，与项目既有约定一致）、排序（`sort`）、筛选、关键字搜索等元信息，**必须以 query params 形式传递**，禁止放入 body
-- **请求体（body）**：仅用于 POST/PUT/PATCH 的资源数据本身，不得混入分页、排序等元信息
+- **Path parameters (path)**: Resource identifiers like `id`, `userId`, `orderId`
+- **Query parameters (query params)**: Metadata such as pagination (`pageNum`/`pageSize`, consistent with project convention), sorting (`sort`), filtering, and keyword search **must be passed as query params** — never in body
+- **Request body (body)**: Carries only resource data for POST/PUT/PATCH — must not mix in pagination, sorting, or other metadata
 
-### 9.4. 例外条款
+### 9.4. Exceptions
 
-仅在**不得已**时允许偏离，且必须在接口文档中说明理由：
+Deviation is allowed only **when unavoidable**, and the rationale must be documented in the API docs:
 
-- 查询条件过多、过长（超出 URL 长度限制）或含数组/嵌套结构，无法用 query params 合理表达时，允许使用 `POST /resources/search`，条件放 body
-- 批量操作（如批量删除）资源标识数量较多时，允许 `POST /resources/batch-delete`，id 列表放 body
-- GET/DELETE 之外的例外必须保持方法语义不混淆（禁止用 GET 做写操作）
+- When query conditions are too many/long (exceeding URL length limits) or contain array/nested structures that cannot reasonably fit in query params, allow `POST /resources/search` with conditions in body.
+- When batch operations (like batch delete) carry many resource identifiers, allow `POST /resources/batch-delete` with the ID list in body.
+- Exceptions outside GET/DELETE must still preserve method semantics (never use GET for writes).
 
-> **代码示例（Spring Boot / Express 正确与错误示例）**：详见 [references/restful-api-design.md](references/restful-api-design.md)
+> **Code examples (Spring Boot / Express correct and wrong)**: See [references/restful-api-design.md](references/restful-api-design.md)
 
-## 12. 代码复杂度约束
+## 12. Code Complexity Limits
 
-| 类型 | 限制 |
+| Type | Limit |
 |------|------|
-| 普通类/模块 | ≤ 350 行 |
-| Controller / Handler | ≤ 100 行 |
-| Service / Service 层 | ≤ 300 行 |
-| 单文件 | ≤ 350 行 |
-| 方法/函数行数 | ≤ 20 行 |
-| 方法圈复杂度 | ≤ 10 |
+| Regular class / module | ≤ 350 lines |
+| Controller / Handler | ≤ 100 lines |
+| Service / Service layer | ≤ 300 lines |
+| Single file | ≤ 350 lines |
+| Method / function lines | ≤ 20 lines |
+| Method cyclomatic complexity | ≤ 10 |
 
-### 12.1. 策略模式替代多重 if 判断
+### 12.1. Strategy Pattern Instead of Multiple Equality if Branches
 
-> **强制要求**：当代码中存在多个 `if` 分支使用**相等判断**（如 `if (type == "A")`、`if (status === 1)`）时，必须使用**策略模式**替代。
+> **Mandatory**: When code contains multiple `if` branches using **equality checks** (e.g. `if (type == "A")`, `if (status === 1)`), the **strategy pattern** must be used instead.
 
-**核心原则**：
-- 相等判断的多分支 if-else 会提高复杂度、降低可维护性
-- 策略模式将每个分支逻辑封装为独立策略类，符合单一职责原则
-- 新增分支时只需新增策略类，无需修改原有代码，符合开闭原则
+**Core principles**:
+- Multi-branch equality if-else raises complexity and hurts maintainability
+- Strategy pattern encapsulates each branch into a dedicated strategy class (single responsibility)
+- Adding a branch only requires adding a strategy class without editing existing code (open/closed principle)
 
-> **代码示例（正确/错误示例、适用场景判断表、实现方式表）**：详见 [references/strategy-pattern.md](references/strategy-pattern.md)
+> **Code examples (correct/wrong, applicability table, implementation options)**: See [references/strategy-pattern.md](references/strategy-pattern.md)
 
-## 13. 代码审查清单
+## 13. Code Review Checklist
 
-> **强制执行**：以下清单均为强制项，AI 审查时必须逐项检查并报告结果；**任何一项不通过，审查结果即为不通过。**
+> **Mandatory**: All items below are mandatory — the AI must check and report each item during review; **failing any single item makes the overall review result FAIL.**
 >
-> **修改范围确认**：每次代码审查前，必须与用户确认审查范围（全部文件/特定文件/变更部分）。
+> **Scope confirmation**: Before every code review, confirm the review scope with the user (all files / specific files / changed parts only).
 
-### 13.1. 注释与文档（强制）
+### 13.1. Comments and Documentation (Mandatory)
 
-- [✅/❌/不适用] **作者标识**：**新添加**的方法/类的 `@author` 必须按 §2 的解析顺序确定（用户指定 → 默认作者 `lvdaxianer@yeah.net` → 项目既有约定 → git 配置 → 提问确认），禁止写死固定值（老方法/类无需修改）
-- [✅/❌/不适用] **方法注释**：所有方法都有完整注释（@param、@return、@author、@date）
-- [✅/❌/不适用] **JSDoc 排版**：JSDoc 使用多行格式，`/**`、`*/`、方法描述和每个以 `@` 开头的文档标签各自独占一行，禁止单行 JSDoc
-- [✅/❌/不适用] **类注释**：所有类都有 Javadoc 风格文档注释
-- [✅/❌/不适用] **分支注释**：所有 if-else 分支都有条件说明注释
-- [✅/❌/不适用] **注释比例**：注释行数约占总行数的 **60%**，最低不得低于 **40%**（40%–60% 均可接受）
+- [✅/❌/N/A] **Author tag**: `@author` on **newly added** methods/classes resolved in the order in §2 (user-specified → default `lvdaxianer@yeah.net` → project convention → git config → ask user); hardcoding forbidden (existing methods/classes need no change)
+- [✅/❌/N/A] **Method comments**: All methods have complete comments (`@param`, `@return`, `@author`, `@date` or language equivalent)
+- [✅/❌/N/A] **JSDoc formatting**: Multi-line JSDoc with `/**`, `*/`, description, and each `@` tag on its own line; no single-line JSDoc
+- [✅/❌/N/A] **Class comments**: All classes have Javadoc-style doc comments
+- [✅/❌/N/A] **Branch comments**: All if-else branches have explanatory condition comments
+- [✅/❌/N/A] **Comment ratio**: Comment lines are about **60%** of total lines, never below **40%** (40%–60% acceptable)
 
-### 13.2. 代码质量（强制）
+### 13.2. Code Quality (Mandatory)
 
-- [✅/❌/不适用] **方法行数**：每个方法不超过 **20 行**
-- [✅/❌/不适用] **方法职责单一**：每个方法只能做一件事；涉及多件事必须拆分
-- [✅/❌/不适用] **类行数限制**：每个类不超过 **350 行**，超过必须拆分
-- [✅/❌/不适用] **文件行数限制**：单文件不超过 **350 行**，超过必须拆分
-- [✅/❌/不适用] **命名规范**：变量和方法使用 camelCase，常量使用 UPPER_SNAKE_CASE
-- [✅/❌/不适用] **无硬编码**：无硬编码值（密码、密钥、令牌、魔法数字）
-- [✅/❌/不适用] **布尔命名**：布尔变量使用 `is`、`has`、`can`、`should` 前缀
-- [✅/❌/不适用] **策略模式**：存在 **4+ 个** if 相等判断分支时，必须使用策略模式替代
-- [✅/❌/不适用] **空值处理**：禁止直接返回 `null`，必须使用 `Optional`/`T | undefined`/`T | None` 等空值安全机制
-- [✅/❌/不适用] **参数数量**：函数参数 ≤ 3 个直接传参，4-5 个使用配置对象，6+ 个必须重构
-- [✅/❌/不适用] **代码重复**：相同代码块 ≥ 3 处必须提取公共方法，相似代码 ≥ 2 处应考虑提取
-- [✅/❌/不适用] **魔法数字**：禁止直接使用魔法数字/字符串，必须定义为常量或枚举
-- [✅/❌/不适用] **集合容量**：创建集合时指定合理初始容量，避免多次扩容
-- [✅/❌/不适用] **字符串拼接**：循环内禁止使用 `+` 拼接，使用 StringBuilder/join 等方法
-- [✅/❌/不适用] **equals/hashCode**：重写 equals 必须同时重写 hashCode，保持契约一致
-- [✅/❌/不适用] **无未使用导入**：所有 import 必须被使用，无冗余导入
-- [✅/❌/不适用] **无未使用变量**：所有局部变量、成员变量必须被使用，无冗余声明
+- [✅/❌/N/A] **Method length**: Each method ≤ **20 lines**
+- [✅/❌/N/A] **Single responsibility**: Each method does one thing only; doing multiple things requires splitting
+- [✅/❌/N/A] **Class line limit**: Each class ≤ **350 lines**; exceeding requires splitting
+- [✅/❌/N/A] **File line limit**: Each file ≤ **350 lines**; exceeding requires splitting
+- [✅/❌/N/A] **Naming rules**: camelCase for variables/methods, UPPER_SNAKE_CASE for constants
+- [✅/❌/N/A] **No hardcoding**: No hardcoded passwords, keys, tokens, or magic numbers
+- [✅/❌/N/A] **Boolean naming**: Booleans use `is`, `has`, `can`, `should` prefixes
+- [✅/❌/N/A] **Strategy pattern**: **4+** equality-check if branches must use strategy pattern instead
+- [✅/❌/N/A] **Null safety**: No direct `null` returns — use `Optional`/`T | undefined`/`T | None` etc.
+- [✅/❌/N/A] **Parameter count**: ≤3 params direct, 4–5 in a config object, 6+ must refactor
+- [✅/❌/N/A] **Code duplication**: Identical blocks in ≥3 places extracted; similar blocks in ≥2 places considered for extraction
+- [✅/❌/N/A] **Magic numbers**: No direct magic numbers/strings — define constants or enums
+- [✅/❌/N/A] **Collection capacity**: Collections created with sensible initial capacity
+- [✅/❌/N/A] **String concatenation**: No `+` concatenation in loops — use StringBuilder/join etc.
+- [✅/❌/N/A] **equals/hashCode**: Overriding equals also overrides hashCode consistently
+- [✅/❌/N/A] **No unused imports**: Every import is used; no redundant imports
+- [✅/❌/N/A] **No unused variables**: All local and member variables are used; no redundant declarations
 
-### 13.3. 批量处理（强制）
+### 13.3. Batch Processing (Mandatory)
 
-- [✅/❌/不适用] **禁止 for 循环**：能用批量处理的场景（如 `saveAll()`、`findAllById()`）必须使用批量 API，禁止 for 循环逐条处理
-- [✅/❌/不适用] **批量查询**：多次数据库查询必须合并为批量查询
-- [✅/❌/不适用] **循环内禁止远程/DB调用**：禁止在 for、map、forEach、filter 等循环内直接调用远程服务或连接数据库
+- [✅/❌/N/A] **No item-by-item for loops**: Where batch APIs apply (`saveAll()`, `findAllById()`), batch APIs are used instead of per-item loops
+- [✅/❌/N/A] **Batch queries**: Multiple DB queries combined into batch queries
+- [✅/❌/N/A] **No remote/DB calls in loops**: Never call remote services or DB directly inside `for`, `map`, `forEach`, `filter` loops
 
-### 13.4. Java 线程池（强制，仅 Java）
+### 13.4. Java Thread Pools (Mandatory, Java Only)
 
-- [✅/❌/不适用] **自定义线程池**：禁止使用 `ExecutorService` 默认线程池或 `@Async` 默认线程池，必须使用自定义线程池
-- [✅/❌/不适用] **有意义名称**：线程池必须定义有意义的 `threadName`（如 `user-handler-%d`）
-- [✅/❌/不适用] **线程日志**：线程池执行时必须打印业务日志，包含开始/成功/失败状态
-- [✅/❌/不适用] **线程池隔离**：不同业务必须使用不同线程池，禁止核心业务长期共用同一线程池
-- [✅/❌/不适用] **线程持有风险**：线程池任务不得无控制地长时间持有线程，存在 sleep、轮询、阻塞等待、慢外部调用等场景时必须有超时控制、队列容量和拒绝策略，避免线程池打满
-- [✅/❌/不适用] **同步 HTTP 调用隔离**：线程中同步调用 HTTP、RPC、SDK 或其他阻塞远程服务时，必须使用与核心请求线程池及其他业务线程池隔离的专用线程池
-- [✅/❌/不适用] **远程调用超时边界**：同步阻塞远程调用必须配置连接超时、读取超时和整体调用超时，并使用有界队列和明确拒绝策略
+- [✅/❌/N/A] **Custom thread pools**: No default `ExecutorService`/`Executors` or default `@Async` pools — custom pools required
+- [✅/❌/N/A] **Meaningful names**: Pool defines a meaningful `threadName` (e.g. `user-handler-%d`)
+- [✅/❌/N/A] **Thread logs**: Pool tasks log business context including start/success/failure status
+- [✅/❌/N/A] **Pool isolation**: Different businesses use different pools — core businesses never share one pool long-term
+- [✅/❌/N/A] **Thread holding risk**: Tasks never hold threads uncontrolled for long; sleep, polling, blocking waits, or slow external calls have timeout, bounded queue, and rejection policy to avoid pool exhaustion
+- [✅/❌/N/A] **Sync HTTP call isolation**: Synchronous HTTP/RPC/SDK/blocking remote calls on threads use a dedicated pool isolated from core request and other business pools
+- [✅/❌/N/A] **Remote timeout bounds**: Sync blocking remote calls configure connect, read, and overall call timeouts, with a bounded queue and explicit rejection policy
 
-### 13.5. 日志规范（强制）
+### 13.5. Logging Standards (Mandatory)
 
-- [✅/❌/不适用] **业务标识**：所有日志必须带业务标识，格式为 `[业务标识] 消息内容`
-- [✅/❌/不适用] **占位符**：日志必须使用占位符 `{}` 或 `%s`，禁止字符串拼接
-- [✅/❌/不适用] **禁止直接输出**：禁止使用 `System.out.println`、`print`、`fmt.Println`
-- [✅/❌/不适用] **敏感信息**：日志中不记录密码、密钥、令牌等敏感信息
-- [✅/❌/不适用] **统一请求入口审计**：Controller/Handler 请求由 Gateway、Filter、Middleware 或 AOP 等统一入口覆盖，INFO 记录请求标识、开始时间、结束时间、总耗时、结果状态和 traceId
-- [✅/❌/不适用] **端点日志去重**：统一入口已审计时，Controller/Handler 不重复记录开始、结束和耗时日志
+- [✅/❌/N/A] **Business tag**: All logs carry a business tag formatted `[BusinessTag] message`
+- [✅/❌/N/A] **Placeholders**: Logs use `{}` or `%s` placeholders — never string concatenation
+- [✅/❌/N/A] **No direct stdout**: Never use `System.out.println`, `print`, `fmt.Println`
+- [✅/❌/N/A] **No sensitive data**: Never log passwords, keys, tokens, or other secrets
+- [✅/❌/N/A] **Unified entry audit**: Controller/Handler requests covered by unified entry (Gateway, Filter, Middleware, AOP) logging request ID, start/end time, duration, result status, and traceId at INFO
+- [✅/❌/N/A] **Endpoint log deduplication**: When unified entry audits requests, Controllers/Handlers do not re-log start, end, and duration
 
-### 13.6. 异常处理（强制）
+### 13.6. Exception Handling (Mandatory)
 
-- [✅/❌/不适用] **特定异常**：捕获特定异常类型，禁止捕获 `Throwable`/`Exception`（全局异常兜底层豁免，见 §6.2）
-- [✅/❌/不适用] **异常链**：抛出新异常时必须包含原始异常
-- [✅/❌/不适用] **日志记录**：捕获异常后至少记录日志，不允许静默吞掉异常
-- [✅/❌/不适用] **全局兜底稳定契约**：全局异常处理器（`@ControllerAdvice`、错误中间件、`recover()`、MQ/任务最外层）必须转成 `backend-reliability-guidelines` 定义的稳定错误契约
+- [✅/❌/N/A] **Specific exceptions**: Catch specific types — no `Throwable`/`Exception` catch (global boundary exemption in §6.2 applies)
+- [✅/❌/N/A] **Exception chain**: Rethrown/wrapped exceptions preserve the original cause
+- [✅/❌/N/A] **Logging on catch**: Exceptions are at least logged when caught — never silently swallowed
+- [✅/❌/N/A] **Global fallback stable contract**: Global handlers (`@ControllerAdvice`, error middleware, `recover()`, outermost MQ/job catch) convert to the stable error contract defined by `backend-reliability-guidelines`
 
-### 13.6.1. OAuth2 认证登录日志（强制）
+### 13.6.1. OAuth2 Auth Login Logging (Mandatory)
 
-- [✅/❌/不适用] **认证异常 WARN 日志**：OAuth2/JWT 认证流程中，Token 过期、无效、签名失败、权限不足等异常分支必须打印 WARN 日志
-- [✅/❌/不适用] **认证退出分支日志**：所有可能导致退出认证的 if 分支都必须有完整 WARN 日志记录
-- [✅/❌/不适用] **日志上下文完整**：认证相关日志必须包含足够上下文（tokenId、userId、error、过期时间等）
+- [✅/❌/N/A] **Auth exception WARN**: OAuth2/JWT auth flows log WARN on token expired, invalid, bad signature, insufficient permission, etc.
+- [✅/❌/N/A] **Auth exit branch logs**: Every if branch that can exit authentication has complete WARN logs
+- [✅/❌/N/A] **Auth log context**: Auth logs include sufficient context (tokenId, userId, error, expiry time, etc.)
 
-### 13.6.2. 服务间调用日志（强制）
+### 13.6.2. Inter-Service Call Logging (Mandatory)
 
-- [✅/❌/不适用] **请求参数日志**：调用其他服务时，DEBUG 级别记录请求 URL、方法、Header、参数/请求体
-- [✅/❌/不适用] **响应日志**：DEBUG 级别记录响应状态码、耗时、响应体
-- [✅/❌/不适用] **错误日志**：调用失败时 WARN 级别记录错误信息、异常堆栈、请求上下文
-- [✅/❌/不适用] **敏感信息脱敏**：日志中的 Token、Password、CreditCard 等敏感信息必须脱敏
+- [✅/❌/N/A] **Request param logs**: Outbound service calls log URL, method, headers, params/request body at DEBUG
+- [✅/❌/N/A] **Response logs**: Log response status, duration, and response body at DEBUG
+- [✅/❌/N/A] **Error logs**: On call failure log error message, stack trace, and request context at WARN
+- [✅/❌/N/A] **Redaction**: Token, Password, CreditCard, and other sensitive fields in logs are redacted
 
-### 13.6.3. 第三方接口调用日志（强制）
+### 13.6.3. Third-Party API Call Logging (Mandatory)
 
-- [✅/❌/不适用] **请求信息完整**：调用第三方接口时 DEBUG 级别记录请求方法、请求 URL、请求参数（body、params、path）和必要 Header
-- [✅/❌/不适用] **调用耗时**：正常第三方调用使用 DEBUG 记录调用目标、开始时间、结束时间和耗时
-- [✅/❌/不适用] **返回值完整**：DEBUG 级别记录响应状态码、响应耗时、受控安全响应快照和返回值摘要
-- [✅/❌/不适用] **异常记录**：调用失败时 WARN 级别记录异常信息、请求方法、请求 URL、请求参数快照、必要 Header 及响应内容（如有）
+- [✅/❌/N/A] **Complete request info**: Third-party calls log method, URL, params (body, params, path), and necessary headers at DEBUG
+- [✅/❌/N/A] **Call duration**: Normal third-party calls log target, start time, end time, and duration at DEBUG
+- [✅/❌/N/A] **Return value**: DEBUG logs response status, duration, controlled safe response snapshot, and return summary
+- [✅/❌/N/A] **Exception records**: Failures log exception message, method, URL, param snapshot, necessary headers, and response content (if any) at WARN
 
-### 13.7. 数据库规范（强制）
+### 13.7. Database Standards (Mandatory)
 
-- [✅/❌/不适用] **参数化查询**：使用参数化查询，禁止字符串拼接 SQL
-- [✅/❌/不适用] **LIMIT**：所有查询必须使用 LIMIT
-- [✅/❌/不适用] **事务范围**：事务范围尽可能小，避免长事务
+- [✅/❌/N/A] **Parameterized queries**: Parameterized queries only — no string-concatenated SQL
+- [✅/❌/N/A] **LIMIT**: All queries use LIMIT
+- [✅/❌/N/A] **Transaction scope**: Keep transaction scope as small as possible; avoid long transactions
 
-### 13.8. 安全规范（强制）
+### 13.8. Security Standards (Mandatory)
 
-- [✅/❌/不适用] **输入验证**：所有外部输入必须验证
-- [✅/❌/不适用] **SQL 注入**：使用参数化查询防注入
-- [✅/❌/不适用] **XSS**：用户输入必须过滤或转义
+- [✅/❌/N/A] **Input validation**: All external input validated
+- [✅/❌/N/A] **SQL injection**: Parameterized queries prevent injection
+- [✅/❌/N/A] **XSS**: User input filtered or escaped
 
-### 13.9. if-else 分支处理规范（强制）
+### 13.9. If-Else Branch Handling Standard (Mandatory)
 
-- [✅/❌/不适用] **else 必要性**：if 语句必须覆盖所有需要处理的分支；else 无实际逻辑且无风险时可省略
-- [✅/❌/不适用] **合理值设置**：如果 if 分支是设置值操作，else 必须设置合理值（初期值、默认值、空值、备选值、降级值等）
+- [✅/❌/N/A] **Else necessity**: If statements cover all branches needing handling; else omitted only when it has no real logic and no risk
+- [✅/❌/N/A] **Reasonable value**: When if sets a value, else sets a reasonable value (initial, default, empty/null, alternative, fallback)
 
-### 13.10. 未使用导入与变量清理规范（强制）
+### 13.10. Unused Imports and Variables Cleanup (Mandatory)
 
-- [✅/❌/不适用] **无未使用导入**：所有 import 语句必须被使用，不得存在冗余导入
-- [✅/❌/不适用] **无未使用变量**：所有局部变量、成员变量必须被使用，不得存在冗余声明
+- [✅/❌/N/A] **No unused imports**: Every import statement is used; no redundant imports exist
+- [✅/❌/N/A] **No unused variables**: All local and member variables are used; no redundant declarations
 
-> **代码示例（正确/错误示例）**：详见 [references/unused-imports-variables.md](references/unused-imports-variables.md)
+> **Code examples (correct/wrong)**: See [references/unused-imports-variables.md](references/unused-imports-variables.md)
 
-### 13.11. RESTful 接口设计规范（强制）
+### 13.11. RESTful API Design Standard (Mandatory)
 
-- [✅/❌/不适用] **资源命名**：URL 使用名词复数表示资源，无动词，无 `/getUser`、`/create` 等 RPC 风格路径
-- [✅/❌/不适用] **路径参数**：资源标识（id 等）拼接在 path 中（`/users/{id}`），未通过 query 或 body 传递
-- [✅/❌/不适用] **查询参数**：分页、排序、筛选等元信息通过 query params 传递，未混入 body
-- [✅/❌/不适用] **方法语义**：GET 无副作用不携带 body，POST 创建、PUT 全量更新、PATCH 部分更新、DELETE 删除
-- [✅/❌/不适用] **请求体限制**：body 仅承载 POST/PUT/PATCH 的资源数据；偏离 RESTful 的例外接口（如 `POST /resources/search`）已在文档中说明理由
+- [✅/❌/N/A] **Resource naming**: URLs use plural nouns without verbs — no RPC-style `/getUser` or `/create`
+- [✅/❌/N/A] **Path params**: Resource IDs in path (`/users/{id}`), not query or body
+- [✅/❌/N/A] **Query params**: Pagination, sorting, filtering metadata via query params, not mixed into body
+- [✅/❌/N/A] **Method semantics**: GET side-effect free with no body, POST create, PUT full update, PATCH partial update, DELETE delete
+- [✅/❌/N/A] **Body limits**: Body carries only POST/PUT/PATCH resource data; non-RESTful exceptions (like `POST /resources/search`) document their rationale
 
 ---
 
-### 审查报告格式
+### Review Report Format
 
-进行代码审查时，必须按以下格式输出，每项检查都要给出明确结果：
+When performing code review, output in this format, giving a clear result for every item (write the report in the user's language — English by default):
 
 ```text
-## 代码审查报告
+## Code Review Report
 
-### 修改范围
-[用户确认的审查范围：全部文件/特定文件/变更部分]
+### Review Scope
+[User-confirmed review scope: all files / specific files / changed parts only]
 
-### 13.1 注释与文档
-- [✅/❌/不适用] 作者标识：新添加的方法/类是否按 §2 解析顺序确定 `@author`（禁止写死；无法确定时须先向用户提问）
-- [✅/❌/不适用] 方法注释：具体说明
-- [✅/❌/不适用] 类注释：具体说明
-- [✅/❌/不适用] 分支注释：具体说明
-- [✅/❌/不适用] 注释比例：具体说明（约 60%，最低 40%，40%–60% 均可接受）
+### 13.1 Comments and Documentation
+- [✅/❌/N/A] Author tag: newly added methods/classes resolve `@author` per §2 (no hardcoding; ask user when undetermined)
+- [✅/❌/N/A] Method comments: details
+- [✅/❌/N/A] Class comments: details
+- [✅/❌/N/A] Branch comments: details
+- [✅/❌/N/A] Comment ratio: details (~60%, minimum 40%, 40%–60% acceptable)
 
-### 13.2 代码质量
-- [✅/❌/不适用] 方法行数：具体说明
-- [✅/❌/不适用] 方法职责单一：具体说明
-- [✅/❌/不适用] 类行数限制：具体说明（不超过 350 行）
-- [✅/❌/不适用] 文件行数限制：具体说明（不超过 350 行）
-- [✅/❌/不适用] 命名规范：具体说明
-- [✅/❌/不适用] 无硬编码：具体说明
-- [✅/❌/不适用] 布尔命名：具体说明
-- [✅/❌/不适用] 策略模式：具体说明（4+ 个 if 相等判断分支是否使用策略模式）
-- [✅/❌/不适用] 空值处理：具体说明（是否使用空值安全机制）
-- [✅/❌/不适用] 参数数量：具体说明（参数是否超过限制）
-- [✅/❌/不适用] 代码重复：具体说明（是否有重复代码未提取）
-- [✅/❌/不适用] 魔法数字：具体说明（是否有魔法数字未定义常量）
-- [✅/❌/不适用] 集合容量：具体说明（是否指定初始容量）
-- [✅/❌/不适用] 字符串拼接：具体说明（循环内是否正确拼接）
-- [✅/❌/不适用] equals/hashCode：具体说明（是否同时重写）
+### 13.2 Code Quality
+- [✅/❌/N/A] Method length: details
+- [✅/❌/N/A] Single responsibility: details
+- [✅/❌/N/A] Class line limit: details (≤ 350 lines)
+- [✅/❌/N/A] File line limit: details (≤ 350 lines)
+- [✅/❌/N/A] Naming rules: details
+- [✅/❌/N/A] No hardcoding: details
+- [✅/❌/N/A] Boolean naming: details
+- [✅/❌/N/A] Strategy pattern: details (4+ equality if branches using strategy pattern?)
+- [✅/❌/N/A] Null safety: details (null-safe return mechanism used?)
+- [✅/❌/N/A] Parameter count: details (any param count over limit?)
+- [✅/❌/N/A] Code duplication: details (unextracted duplicate code?)
+- [✅/❌/N/A] Magic numbers: details (magic numbers without constants?)
+- [✅/❌/N/A] Collection capacity: details (initial capacity specified?)
+- [✅/❌/N/A] String concatenation: details (proper concatenation inside loops?)
+- [✅/❌/N/A] equals/hashCode: details (both overridden?)
 
-### 13.9 if-else 分支处理
-- [✅/❌/不适用] else 必要性：具体说明
-- [✅/❌/不适用] 合理值设置：具体说明
+### 13.9 If-Else Branch Handling
+- [✅/❌/N/A] Else necessity: details
+- [✅/❌/N/A] Reasonable value setting: details
 
-### 总体评价
-[通过/不通过]
+### Overall Result
+[PASS / FAIL]
 
-### 需要修复的问题
+### Issues to Fix
 1. ...
 2. ...
 ```
 
-**任何一项检查不通过，审查结果即为不通过。**
+**Failing any single check makes the overall review result FAIL.**

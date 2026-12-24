@@ -1,52 +1,40 @@
-# 场景：定时任务 / 批处理
+# Scenario: Scheduled Jobs / Batch Processing
 
-> `@Scheduled`、Quartz、XXL-Job、Airflow DAG、批处理脚本共用同一套日志规则。
+> `@Scheduled`, Quartz, XXL-Job, Airflow DAGs, and batch scripts share one logging rule set.
 
 ---
 
-## 独有规则
+## Scenario-Specific Rules
 
-1. **默认静默**：正常成功执行不固定输出开始/结束 INFO；任务结果由 Metrics 和执行记录承载
-2. **循环内绝对禁止逐条业务 log**：改用**汇总日志 + 失败采样**；按时间或百分比收敛的进度心跳除外
-3. **长任务按条件心跳**：> 1 分钟的任务仅在诊断开启或达到超时/异常条件时按时间或百分比输出进度
-4. **任务开始必须建立本次执行的 traceId**：有受控诊断上下文时校验并复用，没有上游时生成
-5. **特定条件才输出**：失败、超时、状态变化、失败率超阈值或人工诊断时才输出日志
-6. **单条失败 WARN 收敛**，**整体失败率超阈值 ERROR**
-7. **日志生命周期维护必须使用定时器**：每日归档定时器负责将上一自然日已关闭的
-   `info`/`error` 文件压缩为 `yyyyMMdd.zip`；每日清理定时器在归档成功后按
-   `logging.archive.retention-days` 删除过期归档。两者不能只提供人工脚本。
-8. **归档先于清理**：归档失败、校验失败或未取得维护锁时不得删除原始日志；多实例
-   必须使用分布式锁、单实例调度或等价机制。
+1. **Silent by default**: Normal successful runs emit no fixed start/end INFO; job outcomes are carried by Metrics and execution records.
+2. **Per-item business logs inside loops strictly forbidden**: Use **aggregated summary logs + failure sampling**; time- or percentage-based progress heartbeats are the controlled exception.
+3. **Conditional heartbeats for long tasks**: Tasks running > 1 minute emit progress by time or percentage only when diagnostics are enabled or timeout/anomaly conditions are hit.
+4. **Establish this run's traceId at job start**: Validate and reuse a valid controlled diagnostic trace context when provided; generate a root traceId when there is no upstream.
+5. **Emit only under specific conditions**: Failure, timeout, state change, failure rate above threshold, or explicit human diagnostics trigger logs.
+6. **Per-item failures aggregate at WARN**, **overall failure rate above threshold escalates to ERROR**.
+7. **Log lifecycle maintenance must use timers**: A daily archive timer compresses the previous calendar day's closed `info`/`error` files into `yyyyMMdd.zip`; a daily cleanup timer deletes expired archives after archive success per `logging.archive.retention-days`. Neither may be manual-script-only.
+8. **Archive comes before cleanup**: Raw logs must never be deleted when archiving fails, validation fails, or the maintenance lock was not acquired. Multi-instance deployments must use a distributed lock, single-instance scheduling, or equivalent mechanism.
 
-定时任务入口必须先建立本次执行的 trace context。调度器提供有效 traceId 时校验并
-复用；没有入站请求或有效 ID 时生成新的 traceId。任务没有入站 Header 的要求，只有
-调用下游 HTTP/RPC 时才把当前 traceId 注入出站请求。`jobName` 和调度器的
-`jobRunId` 与 traceId 分开记录，便于从任务执行记录反查链路。
+The job entry must establish trace context for this run before anything else. When the scheduler supplies a valid traceId, validate and reuse it; when there is no inbound request or valid ID, generate a new traceId. Jobs have no inbound-header requirement — the current traceId is injected into outbound headers only when calling downstream HTTP/RPC services. Record `jobName` and the scheduler's `jobRunId` separately from traceId so job execution records map back to traces.
 
-默认成功执行不打印固定的开始、结束或每次进度日志。需要排查某次任务时，必须在
-执行前指定诊断 traceId，或开启受访问控制、限时、限量的目标任务诊断开关；执行期间
-没有产生日志的内容，事后不能仅凭 traceId 补回。
+Default successful runs print no fixed start, end, or per-step progress logs. To troubleshoot a specific run, specify a diagnostic traceId or enable an access-controlled, time-bounded, volume-capped diagnostic switch **before execution**. Process details never emitted during execution cannot be recovered afterwards from traceId alone.
 
-### 日志维护任务的固定顺序
+### Fixed Order for Log Maintenance Tasks
 
-日志归档和清理是定时任务中的基础设施维护分支，必须明确拆成两个可观测阶段：
+Log archiving and cleanup are infrastructure maintenance branches among scheduled tasks and must be two explicit observable stages:
 
 ```text
-归档定时器：建立 trace context → 获取维护锁 → 关闭上一日文件 → 临时 ZIP → 校验 → 原子提交 yyyyMMdd.zip
-清理定时器：建立 trace context → 获取维护锁 → 确认归档成功 → 按 retention-days 校验路径/日期 → 删除合规目标
+Archive timer: establish trace context → acquire maintenance lock → close previous day's files → temp ZIP → validate → atomic commit yyyyMMdd.zip
+Cleanup timer: establish trace context → acquire maintenance lock → confirm archive success → validate path/date per retention-days → delete compliant targets
 ```
 
-推荐配置两个不同的 cron 时间窗口；如果由一个调度入口串行执行，也必须保留“归档
-成功后才能清理”的门禁。正常成功可以静默，锁失败、轮转失败、ZIP 校验失败或删除
-失败必须输出带 trace context 和完整 stack 的 ERROR，并保留下一轮重试现场。
+Prefer two distinct cron windows. If run serially from a single scheduler entry point, keep the gate "cleanup runs only after archive success" — cleanup deletes expired archives only after archive success per `retention-days`. Normal success can stay silent; lock failure, rollover failure, ZIP validation failure, or deletion failure must emit ERROR with trace context and full stack trace, preserving the scene for next-run retry.
 
-归档包固定为 `yyyyMMdd.zip`，内部固定包含 `info.log` 与 `error.log`；`info` 接收
-INFO/WARN/ERROR，`error` 只接收 ERROR。完整的路径安全、保留公式和跨语言定时器契约见
-[`../references/log-rotation-retention.md`](../references/log-rotation-retention.md)。
+Archive packages are strictly named `yyyyMMdd.zip` containing fixed `info.log` and `error.log`; `info` receives INFO/WARN/ERROR and `error` receives only ERROR. Full path safety, retention formula, and cross-language timer contracts live in [`../references/log-rotation-retention.md`](../references/log-rotation-retention.md).
 
 ---
 
-## 完整参考（Java/Spring）
+## Complete Reference (Java/Spring)
 
 ```java
 @Component
@@ -58,7 +46,7 @@ public class OrderCleanupJob {
 
     @Scheduled(cron = "0 0 2 * * ?")
     public void cleanExpiredOrders() {
-        // 任务是链路起点：校验调度上下文或生成本次执行的 traceId
+        // Job is a trace root: validate scheduler context or generate this run's traceId
         String traceId = traceContext.resolveOrCreateRootTraceId();
         MDC.put("traceId", traceId);
         MDC.put("jobName", "orderCleanup");
@@ -68,29 +56,29 @@ public class OrderCleanupJob {
 
         try {
             if (diagnostic) {
-                log.info("[订单清理] job start, name=orderCleanup, cron='0 0 2 * * ?'");
+                log.info("[OrderCleanup] job start, name=orderCleanup");
             }
 
             List<Order> expired = orderRepo.findExpired();
-            BatchResult result = processBatch(expired);
+            BatchResult result = processBatch(expired, diagnostic);
 
             long cost = System.currentTimeMillis() - start;
             if (diagnostic || result.hasStateChange()) {
-                log.info("[订单清理] job done, name=orderCleanup, cost={}ms, total={}, success={}, fail={}, failSample={}",
+                log.info("[OrderCleanup] job done, name=orderCleanup, cost={}ms, total={}, success={}, fail={}, failSample={}",
                          cost, result.total(), result.success(), result.fail(), result.failSample());
             }
             if (result.fail() > 0) {
-                log.warn("[订单清理] job partial failure, name=orderCleanup, total={}, success={}, fail={}, failSample={}",
+                log.warn("[OrderCleanup] job partial failure, name=orderCleanup, total={}, success={}, fail={}, failSample={}",
                          result.total(), result.success(), result.fail(), result.failSample());
             }
 
-            // 失败率超阈值：升级 ERROR 触发告警
+            // Failure rate over threshold: escalate to ERROR to trigger alerts
             if (result.failRate() > HIGH_FAILURE_RATE) {
-                log.error("[订单清理] job high failure rate, name=orderCleanup, failRate={}%",
+                log.error("[OrderCleanup] job high failure rate, name=orderCleanup, failRate={}%",
                           result.failRate() * 100);
             }
         } catch (JobExecutionException e) {
-            log.error("[订单清理] job failed, name=orderCleanup, cost={}ms",
+            log.error("[OrderCleanup] job failed, name=orderCleanup, cost={}ms",
                       System.currentTimeMillis() - start, e);
             throw e;
         } finally {
@@ -99,9 +87,9 @@ public class OrderCleanupJob {
     }
 
     /**
-     * 批处理核心：汇总 + 采样，绝不逐条 log
+     * Batch core: aggregate + sample — never per-item logging.
      */
-    private BatchResult processBatch(List<Order> orders) {
+    private BatchResult processBatch(List<Order> orders, boolean diagnostic) {
         int success = 0, fail = 0;
         List<String> failSample = new ArrayList<>(FAIL_SAMPLE_LIMIT);
         long lastHeartbeat = System.currentTimeMillis();
@@ -117,30 +105,22 @@ public class OrderCleanupJob {
                 }
             }
 
-            // 进度心跳：每 30 秒或每 10% 输出一次
+            // Progress heartbeat: at most every 30s (only in diagnostic mode)
             if (diagnostic && System.currentTimeMillis() - lastHeartbeat > HEARTBEAT_INTERVAL_MS) {
-                log.info("[订单清理] job progress, name=orderCleanup, done={}/{}", i + 1, orders.size());
+                log.info("[OrderCleanup] job progress, name=orderCleanup, done={}/{}", i + 1, orders.size());
                 lastHeartbeat = System.currentTimeMillis();
             }
         }
         return new BatchResult(orders.size(), success, fail, failSample);
     }
-
-    // ❌ 反例（绝不能这么写）
-    // private void badBatch(List<Order> orders) {
-    //     for (Order o : orders) {
-    //         log.info("processing order {}", o.getId());   // 10 万条 = 10 万条日志
-    //         cleanOne(o);
-    //     }
-    // }
 }
 ```
 
 ---
 
-## 多语言实现
+## Multi-Language Implementations
 
-### Go（cron + zerolog）
+### Go (cron + zerolog)
 
 ```go
 func (j *OrderCleanupJob) Run(ctx context.Context) {
@@ -151,65 +131,71 @@ func (j *OrderCleanupJob) Run(ctx context.Context) {
 
     diagnostic := diagnosticPolicy.Enabled("orderCleanup", traceID)
     if diagnostic {
-        logger.Info().Msg("[订单清理] job start")
+        logger.Info().Msg("[OrderCleanup] job start")
     }
     result := j.processBatch(ctx, orders)
     cost := time.Since(start).Milliseconds()
 
     if diagnostic || result.StateChanged {
         logger.Info().Int("total", result.Total).Int("success", result.Success).
-            Int("fail", result.Fail).Int64("cost", cost).Msg("[订单清理] job done")
+            Int("fail", result.Fail).Int64("cost", cost).Msg("[OrderCleanup] job done")
     }
     if result.Fail > 0 {
         logger.Warn().Int("total", result.Total).Int("success", result.Success).
-            Int("fail", result.Fail).Msg("[订单清理] job partial failure")
+            Int("fail", result.Fail).Msg("[OrderCleanup] job partial failure")
+    }
+    if result.FailRate > highFailureRate {
+        logger.Error().Float64("failRate", result.FailRate).Msg("[OrderCleanup] job high failure rate")
     }
 }
 ```
 
-### Python（APScheduler + structlog）
+### Python (APScheduler + structlog)
 
 ```python
 @scheduler.scheduled_job("cron", hour=2)
 def cleanup_expired_orders():
     trace_id = trace_context.resolve_or_create_root_trace_id()
-    log = structlog.get_logger().bind(trace_id=trace_id, job="orderCleanup")
+    structlog.contextvars.bind_contextvars(trace_id=trace_id, job="orderCleanup")
+    log = structlog.get_logger()
     diagnostic = diagnostic_policy.enabled("orderCleanup", trace_id)
     start = time.time()
 
     try:
         if diagnostic:
-            log.info("[订单清理] job start")
+            log.info("[OrderCleanup] job start")
         result = process_batch(orders, log)
         if diagnostic or result.state_changed:
-            log.info("[订单清理] job done", cost_ms=int((time.time()-start)*1000),
+            log.info("[OrderCleanup] job done", cost_ms=int((time.time()-start)*1000),
                      total=result.total, success=result.success, fail=result.fail,
                      fail_sample=result.fail_sample[:10])
         if result.fail:
-            log.warning("[订单清理] job partial failure", total=result.total,
+            log.warning("[OrderCleanup] job partial failure", total=result.total,
                         success=result.success, fail=result.fail,
                         fail_sample=result.fail_sample[:10])
-    except JobExecutionError as e:
-        log.error("[订单清理] job failed", exc_info=e)
+    except JobExecutionError:
+        log.error("[OrderCleanup] job failed", exc_info=True)
         raise
+    finally:
+        structlog.contextvars.clear_contextvars()
 ```
 
 ---
 
 ## Checklist
 
-- [ ] 任务入口校验或生成 traceId，并 put 到 MDC / logger context
-- [ ] 正常成功执行默认不输出固定开始/结束 INFO
-- [ ] 失败、超时、状态变化、阈值告警或人工诊断时才输出日志
-- [ ] 诊断在执行前开启，并限制任务范围、时间窗口和日志数量
-- [ ] 没有产生日志的过程不会被描述为可由 traceId 事后补回
-- [ ] 循环内无逐条 `log.info`
-- [ ] 汇总日志带 total/success/fail/failSample
-- [ ] 诊断或异常长任务有受控的 30s 或 10% 粒度进度心跳
-- [ ] 整体异常有 ERROR + stack
-- [ ] 失败率超阈值触发 ERROR（可告警）
-- [ ] finally 里 `MDC.clear()`
-- [ ] 存在每日归档定时器，并按 `yyyyMMdd.zip` 原子提交上一日 INFO/ERROR 日志
-- [ ] 存在每日清理定时器，且只有归档成功后才按 `retention-days` 清理
-- [ ] 清理保护当天活动文件、临时文件、未确认归档文件和非目标文件
-- [ ] 多实例归档/清理使用维护锁或单实例调度
+- [ ] Job entry validates or generates traceId and binds to MDC / logger context
+- [ ] Normal success runs emit no fixed start/end INFO by default
+- [ ] Logs emit only on failure, timeout, state change, threshold alert, or human diagnostics
+- [ ] Diagnostics enabled before run, bounded by target scope, time window, and log count
+- [ ] Never claims unsent process logs can be recovered later via traceId
+- [ ] No per-item `log.info` inside loops
+- [ ] Summary logs carry total/success/fail/failSample
+- [ ] Diagnostic or anomalous long tasks have controlled 30s or 10% progress heartbeats
+- [ ] Overall failures have ERROR + stack
+- [ ] Failure rate above threshold triggers ERROR (alertable)
+- [ ] `MDC.clear()` in `finally` (or context cleanup equivalent)
+- [ ] Daily archive timer exists and commits previous-day INFO/ERROR atomically to `yyyyMMdd.zip`
+- [ ] Daily cleanup timer exists and cleans by `retention-days` only after archive success
+- [ ] Cleanup protects today's active files, temp files, unconfirmed files, and non-target files
+- [ ] Multi-instance archive/cleanup uses a maintenance lock or single-instance scheduling

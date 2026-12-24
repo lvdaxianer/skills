@@ -1,86 +1,69 @@
-# 日志分流、按天归档与保留门禁
+# Log Routing, Daily Archiving, and Retention Gate
 
-> 本文是 `logging-boundaries` 的运行时文件生命周期契约。它规定“必须做到什么”，
-> 不绑定 Logback、zap、structlog、pino 或某一种调度框架。
+> This file is the runtime file lifecycle contract of `logging-boundaries`. It specifies what **must** be achieved without binding to Logback, zap, structlog, pino, or any specific scheduling framework.
 
-## 1. 强制文件分流
+## 1. Mandatory File Routing
 
-生产应用 MUST 至少配置两个日志输出视角：
+Production applications MUST configure at least two log output views:
 
-| 文件视角 | 必须接收 | 用途 |
+| File View | Must Receive | Purpose |
 |---------|---------|------|
-| `info` | INFO、WARN、ERROR | 完整的常开业务日志视角 |
-| `error` | ERROR | 错误专用检索和告警视角 |
+| `info` | INFO, WARN, ERROR | Complete always-on business log view |
+| `error` | ERROR | Error-focused search and alerting view |
 
-同一条 ERROR 事件会同时写入 `info` 和 `error`，不能因为已经写入 `error` 就从
-`info` 中排除。WARN 是值得关注但可预期的业务异常，必须保留在 `info` 中。
+The same ERROR event is written to both `info` and `error` — never exclude an event from `info` just because it was already written to `error`. WARN is expected business exceptions worth noting and must stay in `info`.
 
-DEBUG 不得绕过既有热开、访问控制、脱敏、限时和限量规则。DEBUG 默认不进入
-`info`/`error` 日归档包；若项目明确需要持久化 DEBUG，必须单独声明 `debug` 视角、
-容量上限和保留策略，不能把 DEBUG 静默混入 `info`。
+DEBUG must never bypass hot-enable, access-control, redaction, time-limit, and volume-limit rules. By default DEBUG does not enter `info`/`error` daily archives. If a project explicitly needs persisted DEBUG logs, declare a separate `debug` view with capacity and retention limits — never silently mix DEBUG into `info`.
 
-所有文件视角都继承日志治理的统一边界：业务日志必须先建立有效 trace context，
-敏感字段必须由日志框架层脱敏，原始异常必须保留 stack，且不得输出未受控 body。
+All file views inherit the unified log governance boundaries: business logs establish valid trace context first, sensitive fields are redacted by the logging framework layer, raw exceptions keep stack traces, and uncontrolled bodies are never emitted.
 
-## 2. 按自然日切分
+## 2. Calendar-Day Rollover
 
-日志 MUST 按显式配置的时区切分，不能依赖不同机器的系统默认时区。活动文件建议
-使用以下命名：
+Logs MUST roll over in an explicitly configured timezone — never rely on each machine's OS default timezone. Recommended active file naming:
 
 ```text
 <log-directory>/info-yyyyMMdd.log
 <log-directory>/error-yyyyMMdd.log
 ```
 
-跨日时，新事件必须写入新日期文件；上一日文件必须先经过日志框架的轮转/关闭，
-再进入归档流程。归档任务禁止复制仍在写入的活动文件。若当天没有 ERROR 事件，
-归档包仍必须包含空的 `error.log` 条目，以保持包结构稳定。
+At day boundary, new events must go into the new date's file. The previous day's files must first be rolled/closed by the logging framework before entering the archive flow. Archive tasks must never copy active files still being written. If a day had no ERROR events, the archive ZIP must still contain an empty `error.log` entry to keep package structure stable.
 
-## 3. 每日归档定时器（必须）
+## 3. Daily Archive Timer (Mandatory)
 
-系统 MUST 提供受控的每日归档定时器，不能只提供人工脚本或依赖磁盘满后再处理。
-定时器在新自然日处理上一日已经关闭的 `info-yyyyMMdd.log` 和
-`error-yyyyMMdd.log`，将它们压缩为严格命名的：
+The system MUST provide a controlled daily archive timer — manual-only scripts or waiting until disk full are not acceptable. At the start of a new calendar day, the timer processes the previous day's closed `info-yyyyMMdd.log` and `error-yyyyMMdd.log` and compresses them into a strictly named:
 
 ```text
 <archive-directory>/yyyyMMdd.zip
 ```
 
-例如，2026 年 11 月 24 日的归档为 `20261124.zip`。ZIP 内部结构固定为：
+For example, November 24, 2026 archives to `20261124.zip`. The ZIP internal structure is fixed:
 
 ```text
 info.log
 error.log
 ```
 
-内部条目不得包含绝对路径、`..` 路径穿越或宿主机目录信息；归档前后都必须校验
-日期、条目名称和目标目录边界。
+Internal entry names must not contain absolute paths, `..` path traversal, or host directory information. Dates, entry names, and target directory boundaries must be validated before and after archiving.
 
-归档定时器必须按以下顺序执行：
+The archive timer must execute in this exact order:
 
-1. 解析维护时区和上一自然日，确认目标不是当天活动文件。
-2. 获取服务级维护锁；多实例部署使用分布式锁、leader 选举或等价的单实例调度。
-3. 触发或确认上一日的日志轮转，等待两个日志流关闭且可读。
-4. 在归档目录内写入临时 ZIP，临时文件名不得匹配最终的 `yyyyMMdd.zip` 规则。
-5. 校验 ZIP 可读、包含 `info.log` 和 `error.log`，再使用同文件系统的原子重命名提交最终包。
-6. 记录归档结果摘要（日期、包名、大小、耗时、条目校验结果）；正常成功默认不刷固定业务 INFO。
-7. 释放维护锁并清理本次任务的 MDC/context。
+1. Resolve maintenance timezone and previous calendar date; confirm the target is not today's active file.
+2. Acquire a service-level maintenance lock — multi-instance deployments use a distributed lock, leader election, or equivalent single-instance scheduling.
+3. Trigger or confirm previous-day log rollover and wait until both log streams are closed and readable.
+4. Write a temporary ZIP inside the archive directory — its temporary filename must not match the final `yyyyMMdd.zip` pattern.
+5. Verify the ZIP is readable and contains both `info.log` and `error.log`, then commit to the final name via an **atomic rename** on the same filesystem.
+6. Record archive outcome summary (date, package name, size, duration, entry validation result) — normal success does not need to spam fixed business INFO by default.
+7. Release the maintenance lock and clean up this task's MDC/context.
 
-最终包已存在且校验通过时，重复执行必须幂等：不得覆盖完整包、不得追加重复条目、
-不得删除其原始文件。包不存在、损坏或校验失败时，必须保留原始日志，清理任务不得
-把它视为成功归档。
+When the final package already exists and passes validation, repeated runs must be idempotent: never overwrite a complete package, never append duplicate entries, and never delete its raw source files prematurely. When the package is missing, corrupted, or fails validation, raw logs must be preserved and the cleanup timer must not treat it as a successful archive.
 
-归档失败、轮转失败、锁失败或校验失败属于维护任务异常，必须输出带 trace context
-和完整 stack 的 ERROR，并保留下一轮重试所需的原始文件和临时现场。不要为了释放
-磁盘空间在归档失败时先删除原始日志。
+Archive failure, rollover failure, lock acquisition failure, or validation failure counts as a maintenance job failure: emit ERROR with trace context and full stack trace, keeping raw files and temporary scene needed for retry. Never delete raw logs just to free disk space when archiving failed.
 
-## 4. 每日清理定时器（必须）
+## 4. Daily Cleanup Timer (Mandatory)
 
-系统 MUST 提供每日清理定时器，且清理必须在归档成功检查之后执行。推荐把清理安排
-在归档后的独立时间窗口；即使使用同一个调度入口，也必须保留“归档成功 → 清理”的
-顺序边界。清理不能只依赖人工执行。
+The system MUST provide a daily cleanup timer, and cleanup must run **after** archive success is verified. Prefer scheduling cleanup in a separate window after archiving; even when sharing one scheduler entry point, the "archive success → cleanup" order boundary must be preserved. Cleanup cannot rely on manual runs.
 
-至少提供以下配置：
+Provide at least this configuration:
 
 ```yaml
 logging:
@@ -92,49 +75,44 @@ logging:
     retention-days: 7
 ```
 
-配置要求：
+Configuration requirements:
+- `retention-days` MUST be an integer greater than or equal to 1 — missing, zero, negative, or non-integer values must be rejected at startup or config refresh.
+- `retention-days=N` keeps the most recent N calendar days and deletes archives dated earlier than `today - (N - 1)`; e.g. when today is `20261125` and N is 7, the oldest retained date is `20261119`.
+- `archive-cron` and `cleanup-cron` MUST be controlled timer configs — config refreshes still pass through access control and audit.
+- Log directory, archive directory, and lock resource names must be explicit application configuration — never assembled from unvalidated request parameters.
 
-- `retention-days` MUST 是大于等于 1 的整数；缺失、零、负数和非整数必须在启动或配置刷新时拒绝。
-- `retention-days=N` 表示保留最近 N 个自然日，删除日期早于 `today - (N - 1)` 的归档；例如今天是 `20261125` 且 N 为 7，最早保留 `20261119`。
-- `archive-cron` 和 `cleanup-cron` MUST 是受控的定时器配置，配置刷新仍需经过访问控制和审计。
-- 日志目录、归档目录和锁资源必须是明确的应用配置，不得从未校验的请求参数拼接。
+The cleanup timer may delete only targets satisfying all of these conditions:
+1. Target is inside the configured archive directory — not the directory itself and not outside it.
+2. Filename strictly matches `^\d{8}\.zip$`, parses as `yyyyMMdd`, and is not a future date.
+3. ZIP has finished and passed entry validation — temporary ZIPs, corrupted ZIPs, and unknown extensions are never deleted.
+4. If deleting rolled raw `info`/`error` files, first confirm the ZIP for the same date exists and passes verification.
+5. Today's active files, unfinished archives, unconfirmed raw files, audit logs, and other non-target files are never deleted.
 
-清理定时器只允许删除满足全部条件的目标：
+Cleanup results should expose Metrics or structured summaries including deleted count, deleted date range, freed bytes, skipped count, and failed count. Deletion failures must not block retries in the next run; failures and exceptions must emit ERROR + stack.
 
-1. 目标位于已配置的归档目录内，不能是目录本身或目录外路径。
-2. 目标文件严格匹配 `^\\d{8}\\.zip$`，日期能按 `yyyyMMdd` 解析且不是未来日期。
-3. ZIP 已经完成并通过条目校验；临时 ZIP、损坏 ZIP 和未知扩展名不得删除。
-4. 若删除轮转后的原始 `info`/`error` 文件，必须先确认同日期 ZIP 存在且校验通过。
-5. 当天活动文件、未完成归档、未确认归档的原始文件、审计日志和其他非目标文件不得删除。
+## 5. Cross-Language Timer Contracts
 
-清理结果至少应提供删除数量、删除日期范围、释放空间、跳过数量和失败数量等 Metrics
-或结构化摘要。删除失败不得导致下一轮失去重试机会；失败和异常必须输出 ERROR + stack。
+Specific frameworks may differ, but behavior must be identical:
 
-## 5. 跨语言定时器契约
-
-具体框架可不同，但行为必须一致：
-
-| 语言/框架 | 归档定时器 | 清理定时器 | 必须补齐 |
+| Language / Framework | Archive Timer | Cleanup Timer | Must Also Provide |
 |----------|------------|------------|---------|
-| Java/Spring | `@Scheduled`、Quartz 或平台调度 | 独立 `@Scheduled` 或同一维护任务的清理阶段 | 分布式锁、MDC 建立/清理、原子 ZIP 提交 |
-| Go | `cron`、平台 CronJob 或等价调度 | 独立 cron 或归档后的清理阶段 | `context.Context`、锁、错误 stack/结构化字段 |
-| Python | APScheduler、Celery Beat 或平台调度 | 独立 job 或归档后的清理阶段 | `contextvars`、锁、异常堆栈和路径校验 |
-| Node.js | `node-cron`、队列调度或平台 CronJob | 独立 job 或归档后的清理阶段 | `AsyncLocalStorage`、锁、原子重命名和边界校验 |
+| Java/Spring | `@Scheduled`, Quartz, or platform scheduler | Separate `@Scheduled` or cleanup phase after archive | Distributed lock, MDC setup/cleanup, atomic ZIP commit |
+| Go | `cron`, platform CronJob, or equivalent | Separate cron or cleanup phase after archive | `context.Context`, lock, error stack/structured fields |
+| Python | APScheduler, Celery Beat, or platform scheduler | Separate job or cleanup phase after archive | `contextvars`, lock, exception stack, and path validation |
+| Node.js | `node-cron`, queue scheduler, or platform CronJob | Separate job or cleanup phase after archive | `AsyncLocalStorage`, lock, atomic rename, boundary checks |
 
-定时任务本身必须先建立本次执行的 trace context；无上游请求时生成根 traceId，
-并在 finally/等价清理钩子中清理 worker 上下文。维护任务的正常成功可以静默，失败、
-超时、状态变化、跳过或阈值告警才输出受控日志。
+The maintenance job itself must establish trace context for this execution: generate a root traceId when there is no upstream request and clear worker context in `finally` or an equivalent cleanup hook. Normal maintenance success may be silent; failures, timeouts, state changes, skips, or threshold alerts emit controlled logs.
 
-## 6. Review 门禁
+## 6. Review Gate
 
-审查日志实现时必须逐项确认：
+Verify every item when reviewing logging implementations:
 
-- [ ] `info` 接收 INFO/WARN/ERROR，`error` 只接收 ERROR，ERROR 不从 `info` 丢失。
-- [ ] 日志按显式时区自然日切分，跨日不会混写。
-- [ ] 存在每日归档定时器，产出严格 `yyyyMMdd.zip`，包内固定有 `info.log` 和 `error.log`。
-- [ ] 存在每日清理定时器，且清理发生在归档成功之后。
-- [ ] `retention-days` 可配置且校验为 `>= 1`，删除公式和边界有测试或验证证据。
-- [ ] 归档使用临时文件、校验和原子提交，重复执行幂等。
-- [ ] 归档失败保留原始日志，清理不删除活动/未确认归档文件。
-- [ ] 多实例使用锁或单实例调度，维护任务传播并清理 trace context。
-- [ ] 路径、ZIP 条目和日期文件名经过安全校验，不能发生路径穿越或越界删除。
+- [ ] `info` receives INFO/WARN/ERROR and `error` receives only ERROR, with ERROR never missing from `info`.
+- [ ] Logs roll over on calendar days in an explicit timezone without cross-day mixing.
+- [ ] A daily archive timer exists producing strict `yyyyMMdd.zip` containing fixed `info.log` and `error.log`.
+- [ ] A daily cleanup timer exists and runs only after archive success.
+- [ ] `retention-days` is configurable and validated as `>= 1`, with tests or verification evidence for deletion formula and boundaries.
+- [ ] Archiving uses temp file, validation, and atomic commit, and repeated runs are idempotent.
+- [ ] Raw logs are preserved on archive failure, and cleanup never deletes active or unconfirmed files.
+- [ ] Multi-instance deployments use locks or single-instance scheduling, and maintenance tasks propagate and clean trace context.
+- [ ] Paths, ZIP entries, and date filenames pass safety validation — no path traversal or out-of-bounds deletion possible.

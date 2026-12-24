@@ -1,17 +1,21 @@
-# design-to-development 安装说明
+# design-to-development — Installation and Overview
 
-> 本文件是给 AI 读取并执行的安装协议。用户说“安装 `design-to-development`”时，AI 应按本文件完成主 Skill、依赖 Skill、平台映射和安装后验证，而不是只复制一个 `SKILL.md`。
+[English](./README.md) | [简体中文](./README.zh-CN.md)
 
-## 1. 安装目标
+`design-to-development` turns a text requirement OR a design image into a runnable, reusable full-stack product slice on a fixed stack: **Vue 3 + Vite + TypeScript + SCSS + Tailwind + Pinia** on the frontend and **Java 21 + Spring Boot + H2 + MyBatis-Plus** on the backend. It enforces JDK 21 preflight, `superpowers:brainstorming` design confirmation, TDD, frontend interaction, backend reliability, logging, code review, and verification gates.
 
-安装完成后，AI 必须能够直接使用 `design-to-development`，并且在运行时找到它声明的规范依赖。这个 Skill 用于把文字需求或设计图转换成更接近正式开发的可运行前后端实现。
+> This file is an installation protocol meant for an AI to read and execute. When a user says "install `design-to-development`", the AI follows this document to install the main skill, dependency skills, platform mapping, and post-install verification — rather than only copying a single `SKILL.md`.
 
-固定技术架构不因安装方式改变：
+See [`SKILL.md`](./SKILL.md) and the [`references/`](./references/architecture.md) files for the skill rules themselves.
 
-- 前端：Vue 3、Vite、TypeScript、SCSS、Tailwind CSS、Pinia、Vue Router
-- 后端：JDK 21、Spring Boot、Maven、H2、MyBatis-Plus、Flyway 或可审计迁移方案
+## 1. Installation Goals
 
-前端目录也属于固定架构的一部分。新项目按技术类型组织，页面按业务模块分组：
+After installation, the AI must be able to use `design-to-development` directly and locate its declared spec dependencies at runtime. The fixed tech stack never changes with installation method:
+
+- Frontend: Vue 3, Vite, TypeScript, SCSS, Tailwind CSS, Pinia, Vue Router
+- Backend: JDK 21, Spring Boot, Maven, H2, MyBatis-Plus, Flyway or an auditable migration tool
+
+Frontend directory layout is also part of the fixed architecture. New projects organize by technical type with pages grouped by business module:
 
 ```text
 frontend/
@@ -19,80 +23,80 @@ frontend/
 ├── src/
 │   ├── main.ts
 │   ├── app/ layouts/ router/
-│   ├── views/<module>/             # 页面、页面专属 components、__tests__
-│   ├── components/                 # 跨页面共享组件
+│   ├── views/<module>/             # Pages, page-specific components, __tests__
+│   ├── components/                 # Cross-page shared components
 │   ├── stores/ composables/
-│   ├── api/                        # API Client 和 mocks Adapter
+│   ├── api/                        # API clients and mocks Adapter
 │   ├── types/ utils/ styles/ assets/
-│   └── test/                       # 测试初始化和共享 fixtures
+│   └── test/                       # Test setup and shared fixtures
 └── tests/e2e/
 ```
 
-API、Pinia Store 和类型分别位于 `api/`、`stores/` 和 `types/`，按业务命名拆分文件；页面和组件不得直接拼接后端请求或引用 Mock。页面专属组件留在 `views/<module>/components/`，只有跨页面稳定复用的组件才进入 `components/`。单元/组件测试邻近源码，跨页面流程测试放在 `tests/e2e/`。已有项目复用等价目录，只在新增能力需要时增量补齐。
+API clients, Pinia stores, and types live in `api/`, `stores/`, and `types/` in files named by business domain; pages and components never build backend requests directly or import mocks. Page-specific components stay in `views/<module>/components/`, and only components stably reused across pages enter `components/`. Unit/component tests sit next to source, and cross-page flow tests go in `tests/e2e/`. Existing projects reuse equivalent directories and fill in gaps incrementally only when a new capability needs them.
 
-## 2. 给 AI 的执行契约
+## 2. Execution Contract for the AI
 
-读取本文件后，按以下顺序执行：
+After reading this file, execute in this order:
 
-1. 将当前文件所在目录的父目录识别为仓库根目录；不要假设当前 shell 工作目录就是仓库根目录。
-2. 识别当前运行时，并选择对应的 Skill 目标目录：
-   - Claude Code：优先 `~/.claude/skills/`
-   - Codex：优先 `~/.codex/skills/`
-   - 使用 Agent skill root 的环境：使用其已配置的 `~/.agents/skills/`
-   - 仅安装到当前项目时：使用项目内 `.claude/skills/` 或平台对应的项目级目录
-3. 读取第 3 节的完整依赖清单。主 Skill 和所有“每次开发必需”依赖必须安装；建议扩展依赖默认一并安装，避免第一次实现时才发现缺失。
-4. 优先从当前仓库复制或链接同名 Skill。仓库没有的依赖，使用当前平台已配置的 Skill 注册源、插件安装器或 Skill 管理能力按精确名称安装。
-5. 已存在且可验证的同名 Skill 可以复用；已有目录内容不明确或版本冲突时，不覆盖、不删除，报告冲突并停止该依赖的安装。
-6. 安装后执行第 6 节的验证。任一必需 Skill、主 Skill 引用文件或 brainstorming 入口无法验证时，不得报告“安装成功”。
-7. 输出第 7 节的安装结果，包含目标目录、实际安装项、复用项、冲突项、缺失项和验证结果。
+1. Identify the parent directory of the directory containing this file as the repository root; do not assume the current shell working directory is the repo root.
+2. Identify the current runtime and pick the matching skill target directory:
+   - Claude Code: `~/.claude/skills/` first
+   - Codex: `~/.codex/skills/` first
+   - Environments using an Agent skill root: their configured `~/.agents/skills/`
+   - Project-only install when requested: `.claude/skills/` in the project or the platform's project-level directory
+3. Read the full dependency list in Section 3. The main skill and all "required for every development task" dependencies must be installed; recommended extension dependencies are installed by default too so they are not discovered missing mid-implementation.
+4. Prefer copying or linking same-name skills from this repository. For dependencies not in this repo, use the current platform's configured skill registry, plugin installer, or skill management capability to install by exact name.
+5. An existing, verifiable same-name skill can be reused. When an existing directory's contents are unclear or have a version conflict, do not overwrite or delete it — report the conflict and stop installing that dependency.
+6. Run Section 6 verification after installation. Never report "installation succeeded" when any required skill, main-skill reference file, or the brainstorming entry point cannot be verified.
+7. Output the installation result from Section 7 (template in Section 6.3), including target directory, actual installed items, reused items, conflicts, missing items, and verification results.
 
-安装请求本身已经授权执行安装，不要在已经确认目标目录和来源后重复询问“是否安装”。但不要绕过权限，也不要执行未知远程脚本。
+The install request itself already authorizes executing installation — do not repeatedly ask "shall I install?" once target directory and source are confirmed. Still do not bypass permissions or run unknown remote scripts.
 
-## 3. 依赖清单
+## 3. Dependency Inventory
 
-### 3.1 主 Skill
+### 3.1 Main Skill
 
-| Skill | 来源 | 级别 |
+| Skill | Source | Level |
 | --- | --- | --- |
-| `design-to-development` | 当前目录 | 必须 |
+| `design-to-development` | Current directory | Required |
 
-### 3.2 每次开发都必须可用
+### 3.2 Required for Every Development Task
 
-这些 Skill 是主流程的硬依赖，必须在进入实际开发前完成安装或验证：
+These skills are hard dependencies of the main workflow and must be installed or verified before real implementation starts:
 
-| Skill | 用途 |
+| Skill | Purpose |
 | --- | --- |
-| `brainstorming` 或 `superpowers:brainstorming` | 需求讨论、设计确认和实现前门禁 |
-| `frontend-interaction-guidelines` | 前端交互、状态、重复操作和恢复路径 |
-| `backend-reliability-guidelines` | 后端可靠性、事务、幂等、并发、错误和配置 |
-| `code-review-spec` | 代码级规范和变更审查 |
-| `logging-boundaries` | traceId、MDC、脱敏、日志级别和异步边界 |
-| `test-driven-development` | TDD 的 RED/GREEN/REFACTOR 流程 |
-| `verification-before-completion` | 完成前的新鲜证据和交付审计 |
+| `brainstorming` or `superpowers:brainstorming` | Requirements discussion, design confirmation, and pre-implementation gate |
+| `frontend-interaction-guidelines` | Frontend interactions, states, duplicate actions, and recovery paths |
+| `backend-reliability-guidelines` | Backend reliability, transactions, idempotency, concurrency, errors, and config |
+| `code-review-spec` | Code-level standards and change review |
+| `logging-boundaries` | traceId, MDC, redaction, log levels, and async boundaries |
+| `test-driven-development` | TDD RED/GREEN/REFACTOR flow |
+| `verification-before-completion` | Fresh evidence before completion and delivery audit |
 
-`superpowers:brainstorming` 是优先入口名称。若当前平台不支持 `superpowers:` 命名空间，但提供同名本地 `brainstorming` Skill，则将 `brainstorming` 作为等价适配入口；不得因此跳过头脑风暴门禁。若两者都不存在，应安装 Superpowers 插件或平台对应的 brainstorming Skill。
+`superpowers:brainstorming` is the preferred entry name. If the platform does not support the `superpowers:` namespace but provides a local `brainstorming` skill of the same name, use `brainstorming` as an equivalent adapter entry — never skip the brainstorming gate because of this. If neither exists, install the Superpowers plugin or the platform's brainstorming skill.
 
-### 3.3 建议预装的扩展依赖
+### 3.3 Recommended Pre-installed Extension Dependencies
 
-这些 Skill 会在对应任务触发，建议安装时一并完成：
+These trigger on corresponding tasks and are recommended to install together:
 
-| Skill | 触发条件 |
+| Skill | Trigger condition |
 | --- | --- |
-| `ui-ux-pro-max` | 设计图解析、视觉系统、布局、排版、色彩、动效、视觉无障碍或 3D 视觉方向 |
-| `threejs-*` | 3D、WebGL、Three.js、模型、相机、着色器、后处理或 3D 性能 |
-| `rest-api-documentation` | 新增或修改对外 Controller/API |
-| `project-hygiene` | 初始化项目、构建清单、环境变量或基线文件 |
-| `ddd` | 复杂领域建模、聚合边界或领域事件 |
-| `vue-best-practices` | Vue 组件、组合式逻辑和模板实现 |
-| `vue-pinia-best-practices` | Pinia Store 和跨页面状态 |
-| `vue-router-best-practices` | Vue Router 路由和导航守卫 |
-| `vue-testing-best-practices` | Vue 组件和前端行为测试 |
+| `ui-ux-pro-max` | Design image parsing, visual systems, layout, typography, color, motion, visual accessibility, or 3D visual direction |
+| `threejs-*` | 3D, WebGL, Three.js, models, cameras, shaders, post-processing, or 3D performance |
+| `rest-api-documentation` | Adding or modifying public Controllers/APIs |
+| `project-hygiene` | Initializing a project, build manifests, environment variables, or baseline files |
+| `ddd` | Complex domain modeling, aggregate boundaries, or domain events |
+| `vue-best-practices` | Vue components, composition logic, and template implementation |
+| `vue-pinia-best-practices` | Pinia stores and cross-page state |
+| `vue-router-best-practices` | Vue Router routes and navigation guards |
+| `vue-testing-best-practices` | Vue component and frontend behavior tests |
 
-### 3.4 权威下载源与路径映射
+### 3.4 Authoritative Sources and Path Mapping
 
-安装时按以下来源顺序获取，不要让 AI 自己猜仓库地址：
+Fetch in the source order below — never let the AI guess repository URLs:
 
-| Skill/套件 | 权威来源 | 源码路径 |
+| Skill / Suite | Authoritative Source | Source Path |
 | --- | --- | --- |
 | `design-to-development` | [lvdaxianer/skills](https://gitee.com/lvdaxianer/skills.git) | `design-to-development/SKILL.md` |
 | `frontend-interaction-guidelines` | [lvdaxianer/skills](https://gitee.com/lvdaxianer/skills.git) | `frontend-interaction-guidelines/SKILL.md` |
@@ -103,15 +107,15 @@ API、Pinia Store 和类型分别位于 `api/`、`stores/` 和 `types/`，按业
 | `rest-api-documentation` | [lvdaxianer/skills](https://gitee.com/lvdaxianer/skills.git) | `rest-api-documentation/SKILL.md` |
 | `project-hygiene` | [lvdaxianer/skills](https://gitee.com/lvdaxianer/skills.git) | `project-hygiene/SKILL.md` |
 | `ui-ux-pro-max` | [lvdaxianer/skills](https://gitee.com/lvdaxianer/skills.git) | `ui-ux-pro-max/SKILL.md` |
-| Vue 专项 Skill | [lvdaxianer/skills](https://gitee.com/lvdaxianer/skills.git) | `<skill-name>/SKILL.md`，安装前必须确认该路径存在 |
-| `brainstorming`、`test-driven-development`、`verification-before-completion` | [Superpowers](https://github.com/cline/superpowers.git) | `<skill-name>/SKILL.md` |
-| `threejs-*` 套件 | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills.git) | `skills/<skill-name>/SKILL.md` |
+| Vue-specific skills | [lvdaxianer/skills](https://gitee.com/lvdaxianer/skills.git) | `<skill-name>/SKILL.md` — confirm the path exists before installing |
+| `brainstorming`, `test-driven-development`, `verification-before-completion` | [Superpowers](https://github.com/cline/superpowers.git) | `<skill-name>/SKILL.md` |
+| `threejs-*` suite | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills.git) | `skills/<skill-name>/SKILL.md` |
 
-本仓库的第一方源是 `https://gitee.com/lvdaxianer/skills.git`；Superpowers 流程依赖的官方源是 `https://github.com/cline/superpowers.git`；Three.js 实现参考源是 `https://github.com/CloudAI-X/threejs-skills.git`。如果团队使用内部镜像，可以替换为已备案的等价镜像，但必须记录实际 URL，并保持同名 Skill 路径不变。
+This repository's first-party source is `https://gitee.com/lvdaxianer/skills.git`; Superpowers process dependencies come from `https://github.com/cline/superpowers.git`; Three.js implementation references come from `https://github.com/CloudAI-X/threejs-skills.git`. If a team uses an internal mirror, substitute a registered equivalent mirror while keeping the same skill paths unchanged and recording the actual URL used.
 
-### 3.5 下载源获取命令
+### 3.5 Download and Clone Commands
 
-AI 需要从干净环境安装时，先把两个源克隆到临时或受控的源码目录，再从源码目录复制/链接 Skill：
+To install from a clean environment, clone the sources into a temporary or controlled source directory first, then copy/link skills from there:
 
 ```sh
 FIRST_PARTY_SOURCE="${FIRST_PARTY_SOURCE:-$HOME/.cache/lvdaxianer-skills}"
@@ -131,7 +135,7 @@ if [ ! -d "$THREEJS_SOURCE/.git" ]; then
 fi
 ```
 
-克隆后必须验证来源和文件：
+Verify sources and files after cloning:
 
 ```sh
 git -C "$FIRST_PARTY_SOURCE" remote get-url origin
@@ -146,11 +150,11 @@ test -f "$THREEJS_SOURCE/skills/threejs-fundamentals/SKILL.md"
 test -f "$THREEJS_SOURCE/skills/threejs-performance/SKILL.md"
 ```
 
-如果 `lvdaxianer/skills` 源中找不到某个 Vue 专项 Skill 或 `ui-ux-pro-max`，不能把不存在的路径当成已下载；应先更新可信镜像或使用当前平台的同名 Skill 包，并对最终 `SKILL.md` 做第 6 节验证。Three.js Skill 必须从 `CloudAI-X/threejs-skills` 的 `skills/` 目录获取，不能用 `ui-ux-pro-max` 的视觉建议替代实现 Skill。
+If a Vue-specific skill or `ui-ux-pro-max` is missing from the `lvdaxianer/skills` source, do not treat a nonexistent path as downloaded: update to a trusted mirror or use the platform's same-name skill package, and run Section 6 verification on the final `SKILL.md`. Three.js skills must come from `CloudAI-X/threejs-skills`'s `skills/` directory — do not substitute `ui-ux-pro-max` visual suggestions for implementation skills.
 
-### 3.6 本仓库可直接提供的依赖
+### 3.6 Dependencies Available Directly in This Repository
 
-如果 README 所在仓库是本仓库，下列目录可直接安装，不需要联网：
+When the repo containing this README is this repository, the following directories can be installed directly without network access:
 
 ```text
 design-to-development
@@ -163,62 +167,63 @@ rest-api-documentation
 project-hygiene
 ```
 
-如果本地已经是本仓库的 checkout，直接使用当前 checkout；否则从第 3.4 节的 Gitee 地址获取。Superpowers 依赖不要从本仓库猜测，使用第 3.4 节列出的 Superpowers 源。
+If you already have a local checkout of this repo, use it directly; otherwise fetch from the Gitee URL in Section 3.4. Do not guess Superpowers dependencies from this repo — use the Superpowers source in Section 3.4.
 
-## 4. 安装方式
+## 4. Installation Methods
 
-### 4.1 选择目标目录
+### 4.1 Choose the Target Directory
 
-优先安装到当前 AI 实际加载的全局 Skill 目录。不要因为系统同时存在多个 AI 工具，就未经判断地把文件复制到所有目录。
+Prefer installing into the global skill directory actually loaded by the current AI. Do not blindly copy into every directory just because multiple AI tools exist on the machine.
 
-可以用以下规则判断：
-
-```text
-当前是 Claude Code       → ~/.claude/skills
-当前是 Codex              → ~/.codex/skills
-当前运行时暴露 ~/.agents  → ~/.agents/skills
-用户明确要求项目级安装     → <project>/.claude/skills 或平台对应项目目录
-```
-
-如果无法判断运行时，先读取当前平台的 Skill 加载配置；仍无法判断时，报告候选目录并请求用户指定，不要静默安装到错误目录。
-
-### 4.2 本地仓库复制模式
-
-复制模式适合希望把当前版本固定到目标环境的用户。AI 应对每个同名 Skill 执行以下逻辑：
+Decision rules:
 
 ```text
-source = <仓库根目录>/<skill-name>
-target = <目标 Skill 目录>/<skill-name>
-
-source/SKILL.md 不存在 → 标记为“本地来源缺失”，转到第 5 节
-target 不存在       → 创建 target 的父目录并复制 source
-target 已存在且可验证 → 复用，不重复覆盖
-target 已存在但不明确 → 标记冲突，不删除、不覆盖
+Current runtime is Claude Code     → ~/.claude/skills
+Current runtime is Codex           → ~/.codex/skills
+Current runtime exposes ~/.agents  → ~/.agents/skills
+User explicitly asks for project-level install
+                                   → <project>/.claude/skills or the platform's project dir
 ```
 
-POSIX 环境的单个本地 Skill 安装命令示例：
+If the runtime cannot be determined, read the current platform's skill loading config first; if still unclear, report candidate directories and ask the user to specify — do not silently install into the wrong place.
+
+### 4.2 Local Repository Copy Mode
+
+Copy mode suits users who want to pin this version into a target environment. For each same-name skill, the AI applies this logic:
+
+```text
+source = <repo-root>/<skill-name>
+target = <target-skill-dir>/<skill-name>
+
+source/SKILL.md missing          → mark "local source missing", go to Section 5
+target does not exist            → create parent of target and copy source
+target exists and verifiable     → reuse, do not overwrite again
+target exists but unclear        → mark conflict, do not delete or overwrite
+```
+
+Example POSIX command for one local skill:
 
 ```sh
 mkdir -p "$TARGET_SKILL_ROOT"
 cp -R "$REPO_ROOT/design-to-development" "$TARGET_SKILL_ROOT/"
 ```
 
-执行前必须把 `REPO_ROOT` 和 `TARGET_SKILL_ROOT` 替换为已验证的绝对路径。不要使用未解析的通配符，也不要把仓库根目录复制成目标目录中的嵌套仓库。
+Before running, substitute `REPO_ROOT` and `TARGET_SKILL_ROOT` with verified absolute paths. Do not use unresolved wildcards or copy the repo root into a nested directory inside the target.
 
-### 4.3 仓库软链接模式
+### 4.3 Repository Symlink Mode
 
-软链接适合本仓库的持续开发和更新。它只适用于当前仓库目录可信且不会被移动的情况：
+Symlinks suit ongoing development and updates of this repository. Only use when this repo directory is trusted and will not be moved:
 
 ```sh
 mkdir -p "$TARGET_SKILL_ROOT"
 ln -sfn "$REPO_ROOT/design-to-development" "$TARGET_SKILL_ROOT/design-to-development"
 ```
 
-依赖 Skill 也必须逐个链接。若目标是一个真实目录而不是软链接，禁止用 `ln -sfn` 覆盖；先报告冲突，避免破坏用户已有 Skill。
+Link dependency skills one by one as well. If a target is a real directory rather than a symlink, never overwrite with `ln -sfn` — report the conflict first to avoid destroying existing user skills.
 
 ### 4.4 Windows PowerShell
 
-Windows 使用等价的目标目录和复制逻辑：
+Windows uses equivalent target directories and copy logic:
 
 ```powershell
 $TargetSkillRoot = Join-Path $env:USERPROFILE ".claude\skills"
@@ -226,32 +231,32 @@ New-Item -ItemType Directory -Force -Path $TargetSkillRoot | Out-Null
 Copy-Item -Recurse -Path (Join-Path $RepoRoot "design-to-development") -Destination $TargetSkillRoot
 ```
 
-如果目标已存在，不要直接覆盖；先检查其 `SKILL.md`、版本和来源，再决定复用或报告冲突。
+If a target already exists, do not overwrite directly — inspect its `SKILL.md`, version, and source first, then decide whether to reuse or report a conflict.
 
-## 5. 缺失依赖的安装协议
+## 5. Protocol for Installing Missing Dependencies
 
-当依赖不在当前 checkout，也不在目标目录时，AI 必须按以下顺序处理：
+When a dependency is neither in the current checkout nor in the target directory, the AI must handle it in this order:
 
-1. 按第 3.4 节的精确 URL 克隆或复用对应源码目录；3D 任务必须同时准备 `ui-ux-pro-max` 和 `threejs-*`。
-2. 如果依赖属于 `superpowers:*` 命名空间，使用 Superpowers 源或平台对该套件的官方适配；同时确认 `superpowers:brainstorming` 可被调用。
-3. 如果权威源没有该路径，再使用当前平台提供的 Skill 搜索/安装能力按精确名称查找，并记录实际来源。
-4. 安装后重新检查目标目录和 `SKILL.md` frontmatter。
-5. 如果平台没有安装能力、没有可信来源或安装需要用户凭据，停止并报告精确缺失项；不要编造 URL，不要执行 `curl | sh`、`wget | sh` 或未知安装器。
+1. Clone or reuse the matching source directory from the exact URL in Section 3.4; 3D tasks must prepare both `ui-ux-pro-max` and `threejs-*`.
+2. If the dependency belongs to the `superpowers:*` namespace, use the Superpowers source or the platform's official adapter for that suite; also confirm `superpowers:brainstorming` is callable.
+3. If the authoritative source lacks that path, use the platform's skill search/install capability to search by exact name and record the actual source.
+4. After installation, re-check the target directory and `SKILL.md` frontmatter.
+5. If the platform has no install capability, no trusted source exists, or installation needs user credentials, stop and report the exact missing items. Never invent URLs or run `curl | sh`, `wget | sh`, or unknown installers.
 
-缺失依赖不能被“用一段总结代替”。本 Skill 的规范依赖必须以可读取的 Skill 文件存在，才能进入实际开发。
+Missing dependencies cannot be replaced by "a summary paragraph". This skill's spec dependencies must exist as readable skill files before actual development can start.
 
-## 6. 安装后验证
+## 6. Post-Install Verification
 
-### 6.1 文件验证
+### 6.1 File Verification
 
-对主 Skill 和所有必需依赖逐项确认：
+For the main skill and every required dependency, confirm:
 
 ```sh
 test -f "$TARGET_SKILL_ROOT/<skill-name>/SKILL.md"
 rg -q '^name:' "$TARGET_SKILL_ROOT/<skill-name>/SKILL.md"
 ```
 
-主 Skill 还必须确认以下引用文件全部存在：
+For the main skill, also confirm all these reference files exist:
 
 ```text
 references/architecture.md
@@ -260,19 +265,19 @@ references/workflow.md
 references/interaction-and-state.md
 references/api-and-data-contract.md
 references/quality-gates.md
+references/visual-and-3d.md
 ```
 
-### 6.2 行为验证
+### 6.2 Behavior Verification
 
-AI 必须确认：
+The AI must confirm:
+- `design-to-development`'s `SKILL.md` is installed and matches its trigger description.
+- The brainstorming entry is available and requires design confirmation before implementation.
+- Frontend, backend, logging, code review, TDD, and verification dependencies are all readable.
+- This skill's README files, `SKILL.md`, and dependency files were not truncated or nested one directory too deep during installation.
+- If the current environment needs a restart or skill-index refresh, tell the user the next step explicitly — never treat "files copied" as "loaded by runtime".
 
-- `design-to-development` 的 `SKILL.md` 已安装，并能按描述触发。
-- brainstorming 入口可用，且在实现前会要求设计确认。
-- frontend、backend、logging、code review、TDD、verification 依赖均可读取。
-- Skill 的 README、`SKILL.md` 和依赖文件没有因为安装被截断或嵌套错一层目录。
-- 如果当前环境需要重启或刷新 Skill 索引，明确告诉用户下一步；不要把“文件已复制”当成“运行时已加载”。
-
-### 6.3 安装结果模板
+### 6.3 Installation Result Template
 
 ```text
 Skill installation: PASS | FAIL
@@ -287,20 +292,20 @@ Verification: <commands/results>
 Next step: <ready to use | refresh/restart runtime | manual action required>
 ```
 
-只有 `Missing dependencies: none`、`Conflicts: none` 且验证通过时，才能输出 `Skill installation: PASS`。
+Only output `Skill installation: PASS` when `Missing dependencies: none`, `Conflicts: none`, and verification passes.
 
-## 7. 安装后如何使用
+## 7. How to Use After Installation
 
-安装成功后，用户可以直接提出：
-
-```text
-请根据这段文字需求制作一个可运行的产品功能切片。
-```
-
-或者：
+After installation succeeds, the user can directly ask:
 
 ```text
-请根据这张设计图实现一个开发型产品功能。
+Build a runnable product feature slice from this text requirement: ...
 ```
 
-Skill 会先完成 JDK 21 环境预检，再进入 brainstorming。输入可以只有文字，也可以只有设计图；不要求用户同时提供两种输入。
+Or:
+
+```text
+Implement a development-grade product feature from this design image.
+```
+
+The skill runs JDK 21 environment preflight first, then enters brainstorming. Input can be text only or an image only — the user is never required to provide both.

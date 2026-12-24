@@ -1,35 +1,35 @@
-# 交付门禁
+# Delivery Gates
 
-借鉴 Hallmark（github.com/Nutlope/hallmark）的分层门禁思想：不是每条规则同等重要，分三级处理。
+Borrows Hallmark's (github.com/Nutlope/hallmark) tiered gate philosophy: rules do not all carry equal weight — sort them into three tiers.
 
-## Floor：永不放行（阻断交付）
+## Floor: Never Pass (Blocks Delivery)
 
-任何一条不过就必须修完再交付：
+If any item fails, fix it before delivering:
 
-- **分辨率**：1440 × 900 视口无横向滚动、无截断、无遮挡；1280 无横向滚动。
-- **对比度**：正文文字对背景对比度 ≥ 4.5:1，大标题 ≥ 3:1；强调色上的白字/深色字可读。
-- **i18n 完整性**：界面无硬编码中文，zh/en 语言文件键完全对齐，切换语言无裸键名。
-- **事实真实**：不编造真实数据、功能、链接；演示数据明确标注。
-- **交互可用**：按钮有点击反馈，表单可提交/报错，抽屉可开关，不存在点了没反应的元素。
+- **Resolution**: No horizontal scroll, no clipping, no overlap in a 1440 × 900 viewport; no horizontal scroll at 1280 either.
+- **Contrast**: Body text-to-background contrast ≥ 4.5:1, large headings ≥ 3:1; white or dark text on accent backgrounds must be readable.
+- **i18n completeness**: No hardcoded UI strings bypassing i18n; `zh` and `en` locale keys match exactly; switching languages never shows raw key names.
+- **Factuality**: Never fabricate real data, features, or links; clearly label demo/mock data.
+- **Interaction usability**: Buttons give click feedback, forms can submit/show errors, drawers open and close — no dead clickable elements.
 
-## Reflex：模型本能默认值（有理由可豁免）
+## Reflex: Model Default Instincts (Waivable with Reason)
 
-这些是 AI 生成页面的常见套路，默认避免；确因本规范要求而使用时，视为已"记录在案"，不再纠结：
+These are common patterns in AI-generated pages — avoid by default; when intentionally used because this spec mandates them, treat them as "documented and accepted" rather than re-litigating:
 
-- 页头"英文小标签 + 大标题 + 描述"三层结构（本规范指定，属于 CloudDesk 风格而非机械套用）。
-- 彩色状态圆点、药丸 Tab、骨架屏。
-- 深色侧栏 + 浅色内容区的强分割。
+- Page header "English eyebrow label + large title + description" three-tier structure (mandated by this spec — CloudDesk style rather than mechanical defaulting).
+- Colored status dots, pill tabs, skeleton screens.
+- Strong separation of a dark sidebar + light content area.
 
-真正要避免且不在豁免名单的 AI 味：紫蓝渐变、玻璃拟态、发光描边、整页居中 hero、标题里单个词换色、满屏图标卡片。
+What is genuinely AI-flavored and NOT on the waiver list: purple-blue gradients, glassmorphism, glowing borders, full-page centered heroes, recoloring a single word inside a title, and screens full of icon cards.
 
-## Finish：工艺细节（提醒但不阻断）
+## Finish: Craftsmanship Details (Reminders, Non-Blocking)
 
-- hover 动效时长在 150–200ms，过渡自然。
-- 数字用 `tabular-nums`，时间/ID 等宽。
-- 表格列对齐方式按内容类型（文本左、数字右、状态居中）。
+- Hover transitions run 150–200ms with natural easing.
+- Numbers use `tabular-nums`; timestamps/IDs use monospace where appropriate.
+- Table column alignment follows content type (text left, numbers right, status centered).
 
-## 交付流程
+## Delivery Workflow
 
-1. 页面完成后，headless 浏览器在 **1440 × 900 和 1920** 两个视口各截图一张。
-2. 截图交给一个**全新上下文的审查 agent**（不带实现过程）看图评审：对照本 skill 的 Floor 清单 + 整体观感，列出问题。
-3. 修复审查发现的问题，复审通过后交付；审查意见与修复记录在交付说明中注明。
+1. Once pages are done, use a headless browser to take one screenshot at **1440 × 900** and one at **1920**.
+2. Hand the screenshots to a **review agent in a fresh context** (without the implementation history) to review visually: check against this skill's Floor list plus overall visual quality and list issues.
+3. Fix the review findings and pass re-review before delivering; note review feedback and fixes in the delivery notes.

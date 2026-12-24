@@ -1,22 +1,22 @@
-# 场景：HTTP 同步接口
+# Scenario: HTTP Synchronous Endpoints
 
-> Controller → Service → HTTP Client 全链路日志约束。适用 REST/GraphQL 同步请求。
-
----
-
-## 独有规则（与其他场景的差异）
-
-1. **分层职责必须严格分开**：Gateway 打 access，Service 打业务里程碑，Client 打依赖调用
-2. **HTTP Client 拦截器必须智能分级**：正常 DEBUG / 慢或失败 WARN 安全快照
-3. **Controller 层禁止业务日志**：只处理转发，日志留给 Service
-4. **每个请求 INFO 上限 3 条**（入口 + 出口 + 至多 1 个关键跃迁）
-5. **小型安全请求 DTO 允许 INFO 受控全量**：必须字段受控、低频，并经过统一脱敏和限长；否则只打摘要
+> End-to-end logging constraints across Controller → Service → HTTP Client. Applies to REST/GraphQL synchronous requests.
 
 ---
 
-## 完整参考实现（Java/Spring）
+## Scenario-Specific Rules (Differences from Other Scenarios)
 
-### 1. TraceFilter：MDC 注入（每个请求开头必装）
+1. **Layer responsibilities must stay strictly separated**: Gateway logs access, Service logs business milestones, Client logs dependency calls
+2. **HTTP Client interceptors must classify intelligently**: Normal → DEBUG / slow or failed → WARN safe snapshot
+3. **Controller layer forbidden from business logs**: Only forwards requests — leave logs to Service (and unified entry audit)
+4. **Max 3 INFO logs per HTTP request** (entry + exit + at most 1 key transition)
+5. **Small safe request DTOs may log full payload at INFO in a controlled way**: Field-controlled and low-frequency, with unified redaction and length caps; otherwise summary only
+
+---
+
+## Complete Reference Implementation (Java/Spring)
+
+### 1. TraceFilter: MDC Injection (Installed at the Start of Every Request)
 
 ```java
 @Component
@@ -30,7 +30,6 @@ public class TraceFilter extends OncePerRequestFilter {
                                  .filter(s -> !s.isEmpty())
                                  .orElse(UUID.randomUUID().toString().replace("-", ""));
         MDC.put("traceId", traceId);
-        MDC.put("userId", UserContext.getUserIdOrAnon());
         try {
             chain.doFilter(req, resp);
         } finally {
@@ -40,13 +39,13 @@ public class TraceFilter extends OncePerRequestFilter {
 }
 ```
 
-### 2. Controller：日志零污染
+### 2. Controller: Zero Log Noise
 
 ```java
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
-    // ✅ 不打日志；method/path/status 由 Gateway 记录，业务参数由 Service 记录
+    // ✅ No manual request-start/end logs here; unified filter/gateway and Service cover entry/milestones
     @PostMapping
     public Result<OrderVO> create(@Valid @RequestBody CreateOrderReq req) {
         return Result.ok(orderService.create(req));
@@ -54,30 +53,30 @@ public class OrderController {
 }
 ```
 
-### 3. Service：里程碑 + 异常现场
+### 3. Service: Milestones + Exception Evidence
 
 ```java
 @Slf4j
 public class OrderService {
     public OrderVO create(CreateOrderReq req) {
-        // CreateOrderReq 小且字段受控；safeLog 统一脱敏并限制长度
-        log.info("[订单创建] createOrder request={}", safeLog(req));
+        // CreateOrderReq is small and field-controlled; safeLog redacts uniformly and caps length
+        log.info("[OrderCreate] createOrder request={}", safeLog(req));
 
         ProductDTO product = productClient.get(req.getSkuId());
         if (product.getStock() < req.getQty()) {
-            log.warn("[订单创建] stock not enough, skuId={}, need={}, remain={}",
+            log.warn("[OrderCreate] stock not enough, skuId={}, need={}, remain={}",
                      req.getSkuId(), req.getQty(), product.getStock());
             throw new BizException(ErrorCode.STOCK_NOT_ENOUGH);
         }
 
         Order order = orderRepo.save(build(req, product));
-        log.info("[订单创建] createOrder done, orderId={}, amount={}", order.getId(), order.getAmount());
+        log.info("[OrderCreate] createOrder done, orderId={}, amount={}", order.getId(), order.getAmount());
         return OrderVO.from(order);
     }
 }
 ```
 
-### 4. SmartHttpLogInterceptor：智能分级（本场景的杀手锏）
+### 4. SmartHttpLogInterceptor: Intelligent Level Routing (Killer Feature of This Scenario)
 
 ```java
 @Slf4j
@@ -95,12 +94,12 @@ public class SmartHttpLogInterceptor implements ClientHttpRequestInterceptor {
 
         boolean abnormal = buf.getStatusCode().isError() || cost > SLOW_MS;
         if (abnormal) {
-            log.warn("[HTTP客户端] HTTP {} {} status={} cost={}ms reqBody={} respBody={}",
+            log.warn("[HttpClient] HTTP {} {} status={} cost={}ms reqBody={} respBody={}",
                      req.getMethod(), req.getURI(), buf.getStatusCode().value(), cost,
-                     truncate(mask(new String(body)), BODY_MAX),
+                     truncate(mask(new String(body, StandardCharsets.UTF_8)), BODY_MAX),
                      truncate(mask(buf.bodyAsString()), BODY_MAX));
         } else if (log.isDebugEnabled()) {
-            log.debug("[HTTP客户端] HTTP {} {} status={} cost={}ms",
+            log.debug("[HttpClient] HTTP {} {} status={} cost={}ms",
                       req.getMethod(), req.getURI(), buf.getStatusCode().value(), cost);
         }
         return buf;
@@ -110,9 +109,9 @@ public class SmartHttpLogInterceptor implements ClientHttpRequestInterceptor {
 
 ---
 
-## 多语言实现
+## Multi-Language Implementations
 
-### Go（gin + zerolog）
+### Go (gin + zerolog)
 
 ```go
 func TraceMiddleware() gin.HandlerFunc {
@@ -127,14 +126,14 @@ func TraceMiddleware() gin.HandlerFunc {
     }
 }
 
-// Service 层
+// Service layer
 func (s *OrderService) Create(ctx context.Context, req CreateReq) (*Order, error) {
-    log.Ctx(ctx).Info().Str("skuId", req.SkuID).Int("qty", req.Qty).Msg("[订单创建] createOrder start")
+    log.Ctx(ctx).Info().Str("skuId", req.SkuID).Int("qty", req.Qty).Msg("[OrderCreate] createOrder start")
     // ...
 }
 ```
 
-### Python（FastAPI + structlog）
+### Python (FastAPI + structlog)
 
 ```python
 @app.middleware("http")
@@ -146,13 +145,13 @@ async def trace_middleware(request: Request, call_next):
     finally:
         structlog.contextvars.clear_contextvars()
 
-# Service 层
-log = structlog.get_logger()
+# Service layer
 def create_order(req: CreateOrderReq):
-    log.info("[订单创建] createOrder start", sku_id=req.sku_id, qty=req.qty)
+    log = structlog.get_logger()
+    log.info("[OrderCreate] createOrder start", sku_id=req.sku_id, qty=req.qty)
 ```
 
-### Node.js（Express + pino + AsyncLocalStorage）
+### Node.js (Express + pino + AsyncLocalStorage)
 
 ```javascript
 const store = new AsyncLocalStorage();
@@ -167,14 +166,14 @@ const log = pino({ mixin: () => store.getStore() || {} });
 
 ## Checklist
 
-Review HTTP 接口时逐项检查：
+Check item by item when reviewing HTTP endpoints:
 
-- [ ] 入口 Filter 是否注入 MDC（traceId / userId）
-- [ ] Controller 是否没有日志（只有转发）
-- [ ] Service 每个方法 INFO 日志 ≤ 3 条
-- [ ] INFO 完整请求是否满足字段受控、低频、统一脱敏和限长；否则是否退回摘要
-- [ ] 异常分支是否带够复现字段
-- [ ] HTTP Client 是否装了智能拦截器（慢/失败自动 WARN）
-- [ ] Client 日志有没有脱敏 + 截断
-- [ ] `log.error` 是否传了 exception 参数（不是 `getMessage`）
-- [ ] `@Async` 或线程池调用是否透传 MDC（跳去 [`async-mdc.md`](async-mdc.md) 验证）
+- [ ] Entry Filter injects MDC (traceId / userId where applicable)
+- [ ] Controller has no duplicate request start/end business logs (only forwarding)
+- [ ] Each Service flow emits ≤ 3 INFO logs
+- [ ] Full payload at INFO meets field-controlled, low-frequency, uniform redaction, and length-cap criteria; otherwise summary mode
+- [ ] Exception branches carry enough decision fields to reproduce
+- [ ] HTTP Client uses a smart interceptor (slow/failure auto-WARN)
+- [ ] Client logs redact before truncating
+- [ ] `log.error` passes the exception object as last arg (not just `getMessage()`)
+- [ ] `@Async` or thread pool calls propagate MDC (verify in [`async-mdc.md`](async-mdc.md))

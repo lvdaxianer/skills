@@ -2,54 +2,54 @@
 
 ## Scope
 
-本规范约束 `runtime_target=docker-container` 的 Dockerfile、构建上下文和运行时入口。它与 [docker-deployment.md](docker-deployment.md) 配套：本文件负责镜像如何构建以及启动时资源从哪里来，Docker deployment reference 负责镜像发布、宿主机持久化、生命周期、健康、回滚和保留。
+This spec governs Dockerfiles, build contexts, and runtime entrypoints for `runtime_target=docker-container`. It pairs with [docker-deployment.md](docker-deployment.md): this file owns how the image is built and where resources come from at startup; the Docker deployment reference owns image release, host persistence, lifecycle, health, rollback, and retention.
 
-Kubernetes、Helm 和 Swarm 不自动继承本规范；这些目标必须使用各自的容器标准。
+Kubernetes, Helm, and Swarm do not automatically inherit this spec; those targets must follow their respective container standards.
 
 ## Non-negotiable rules
 
-生产 Dockerfile MUST 满足以下规则：
+Production Dockerfiles MUST obey all of these rules:
 
-1. 生产基础镜像必须使用完整 digest，例如 `eclipse-temurin:21-jre@sha256:<64-hex>`；禁止只使用 `latest`、`stable`、`dev`、`snapshot` 或未审批的浮动 tag。
-2. 生产镜像 MUST 使用独立的 build stage 和 runtime stage；如果确实无法多阶段构建，必须记录原因，并证明构建工具、缓存和凭据不会进入 runtime stage。
-3. 构建上下文必须有 `.dockerignore`，至少排除 `.git/`、`.env*`、密钥、证书私钥、`conf/`、`logs/`、`run/`、`release-records/`、本地缓存、测试输出和未审计构建产物。
-4. `COPY` 只能复制已声明的应用产物、默认配置、静态资源、模型和库；生产 Dockerfile 禁止使用远程 URL `ADD`。需要归档时先在 build stage 下载并校验，再用本地 `COPY` 进入 runtime stage。
-5. 依赖下载只能发生在受信任的 build stage。下载必须使用 lockfile、版本固定和 SHA-256/签名校验；下载结果必须成为可审计的镜像层或构建产物。
-6. runtime stage 必须使用非 root 用户运行；例外必须记录原因、影响范围和补偿控制。用户、组、UID/GID 必须固定或由发布 manifest 明确记录，不能依赖宿主机动态创建。
-7. 必须设置显式 `WORKDIR /app`，并使用 `/app/bin`、`/app/lib`、`/app/conf`、`/app/html`、`/app/data` 等稳定路径。前端、后端、配置和 Java 服务的默认库必须保留在镜像中；宿主机/PVC 覆盖必须通过部署流程挂载到 `/app/overrides/<extension>` 或 `/app/overrides/layers/<precedence>/lib` 等独立、只读的 layer 路径，不能覆盖 `/app`、`/app/bin`、`/app/lib`、`/app/html` 或 entrypoint。
-8. 必须使用本地、确定性的 `ENTRYPOINT`；启动脚本必须以 `exec` 替换为实际主进程。`CMD` 只能提供稳定默认参数，不得包含下载、安装或远程脚本。
-9. `HEALTHCHECK` 只能做快速本地探测；它不能下载资源、修改数据或替代部署流程中的 readiness、liveness、依赖和业务 smoke check。
-10. runtime 镜像必须支持 `read_only: true`；确需写入的临时目录只能使用声明的 `tmpfs` 或持久化挂载。不得把业务数据、配置、证书、日志、release record 或不可重建索引留在容器 writable layer 中。
+1. Production base images MUST be pinned by full digest, e.g. `eclipse-temurin:21-jre@sha256:<64-hex>` — floating tags like `latest`, `stable`, `dev`, `snapshot`, or unapproved tags are forbidden.
+2. Production images MUST use separate build and runtime stages. If multi-stage build is genuinely impossible, document the reason and prove build tools, caches, and credentials never enter the runtime stage.
+3. The build context must have a `.dockerignore` excluding at least `.git/`, `.env*`, secrets, private keys/certificates, `conf/`, `logs/`, `run/`, `release-records/`, local caches, test outputs, and un-audited build artifacts.
+4. `COPY` may copy only declared application artifacts, default config, static assets, models, and libraries. Remote URL `ADD` is forbidden in production Dockerfiles. Download archives in a build stage, verify them, and then bring local files into the runtime stage via `COPY`.
+5. Dependency downloads may happen only inside trusted build stages, using lockfiles, pinned versions, and SHA-256/signature verification. Downloads must become auditable image layers or build artifacts.
+6. The runtime stage must run as a non-root user. Any exception must document reason, impact scope, and compensating controls. User, group, and UID/GID must be fixed or explicitly recorded in the release manifest — never dynamically created depending on the host.
+7. Set an explicit `WORKDIR /app` and use stable paths such as `/app/bin`, `/app/lib`, `/app/conf`, `/app/html`, `/app/data`. Default frontend, backend, config, and Java libraries must remain bundled in the image; host/PVC overrides are mounted by deployment into separate read-only extension/layer paths like `/app/overrides/<extension>` or `/app/overrides/layers/<precedence>/lib` — never overwriting `/app`, `/app/bin`, `/app/lib`, `/app/html`, or the entrypoint.
+8. Use a local, deterministic `ENTRYPOINT`. The startup script must replace itself with the real main process via `exec`. `CMD` provides stable default arguments only — never downloads, installs, or remote scripts.
+9. `HEALTHCHECK` performs only a quick local probe. It must not download resources, modify data, or replace the deployment flow's readiness, liveness, dependency, and business smoke checks.
+10. The runtime image must support `read_only: true`; directories that genuinely need writes use only declared `tmpfs` or persistence mounts. Never leave business data, config, certs, logs, release records, or non-rebuildable indexes solely in the container writable layer.
 
 ## Standard runtime layout
 
-推荐的生产镜像布局如下：
+Recommended production image layout:
 
 ```text
 /app/
 ├── bin/
-│   ├── entrypoint.sh       # 本地启动入口，负责校验并 exec 主进程
-│   └── healthcheck.sh      # 快速本地探测，不下载资源
-├── lib/                    # 镜像内默认库，不能被任何 override layer 直接遮蔽
-├── conf/                   # 非敏感默认配置；live 配置来自外部 conf/ 或 EnvironmentFile
-├── html/                   # 镜像内默认前端资源；外部覆盖必须使用声明的 extension point
-├── data/                   # 仅在 manifest 明确声明时使用
+│   ├── entrypoint.sh       # Local startup entry — validates and execs main process
+│   └── healthcheck.sh      # Fast local probe — never downloads resources
+├── lib/                    # Default libraries bundled in image — never shadowed directly by override layers
+├── conf/                   # Non-sensitive default config; live config comes from external conf/ or EnvironmentFile
+├── html/                   # Default frontend assets in image; external overrides must use declared extension points
+├── data/                   # Used only when explicitly declared by manifest
 └── overrides/
-    └── layers/             # 由 Compose 为 release override_chain 挂载的只读层
+    └── layers/             # Read-only layers mounted by Compose per release override_chain
 ```
 
-镜像内的 `conf/` 只能是非敏感默认值。部署不得把镜像默认配置复制回 `<service-root>/conf`，也不得把宿主机 live env、证书或密钥打进镜像。
+`conf/` inside the image may hold non-sensitive defaults only. Deployment never copies image default config back into `<service-root>/conf`, and never bakes host live env files, certificates, or secrets into the image.
 
 ## Reference Dockerfile
 
-下面示例是结构模板，不是可直接部署的业务 Dockerfile。所有版本、digest、产物路径和用户 ID 必须替换为发布 manifest 中经过验证的值：
+The example below is a structural template, not a ready-to-deploy business Dockerfile. Replace all versions, digests, artifact paths, and user IDs with values verified in the release manifest:
 
 ```dockerfile
 # syntax=docker/dockerfile:1.7
 FROM registry.example.invalid/build-jdk:21@sha256:<64-hex> AS build
 WORKDIR /src
 
-# 只 COPY lockfile 和构建描述，利用缓存但不带入 live 配置。
+# Copy only lockfile and build descriptor to leverage cache without live config.
 COPY pom.xml pom.xml
 COPY pom.xml.sha256 pom.xml.sha256
 RUN sha256sum -c pom.xml.sha256
@@ -57,102 +57,101 @@ RUN ./mvnw -B -DskipTests package
 
 FROM registry.example.invalid/runtime-jre:21@sha256:<64-hex> AS runtime
 WORKDIR /app
-RUN addgroup --gid 10001 service \\
+RUN addgroup --gid 10001 service \
  && adduser --uid 10001 --gid 10001 --disabled-password service
 COPY --from=build --chown=10001:10001 target/app.jar /app/lib/app.jar
 COPY --chown=10001:10001 bin/ /app/bin/
 COPY --chown=10001:10001 conf/defaults/ /app/conf/
-RUN chmod 0555 /app/bin/entrypoint.sh /app/bin/healthcheck.sh \\
- && chmod 0555 /app \\
+RUN chmod 0555 /app/bin/entrypoint.sh /app/bin/healthcheck.sh \
+ && chmod 0555 /app \
  && test -r /app/lib/app.jar
 USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["/app/bin/entrypoint.sh"]
 CMD ["/app/lib/app.jar"]
-HEALTHCHECK --interval=5s --timeout=3s --retries=18 \\
+HEALTHCHECK --interval=5s --timeout=3s --retries=18 \
   CMD ["/app/bin/healthcheck.sh"]
 ```
 
-实际项目如果使用 Node、Python、Go 或其他运行时，目录、用户和入口契约仍然适用；依赖锁定、产物校验和 runtime/build stage 分离必须按对应生态实现。
+For Node, Python, Go, or other runtimes, the directory, user, and entrypoint contracts still apply; dependency locking, artifact verification, and build/runtime stage separation must be implemented per ecosystem.
 
 ## Entrypoint contract
 
-`/app/bin/entrypoint.sh` MUST：
+`/app/bin/entrypoint.sh` MUST:
 
-- 使用 `set -eu` 或等价的失败即停策略，并在启动前校验必需本地文件、目录和外部配置的存在性；
-- 不 `source` 镜像内未经验证的 live 配置；Shell env loader 必须遵守 [artifact-and-config-security.md](artifact-and-config-security.md)；
-- 不执行远程 shell、包安装或资源下载；
-- 按 `override_chain` 的 precedence 从新到旧加载 `/app/overrides/layers/<n>/lib`，最后加载 `/app/lib`；不得用 override layer 覆盖 `/app/lib`，也不得假设只有一个 override 目录；
-- 最后使用 `exec` 启动唯一主进程，并将退出码传递给容器运行时；
-- 不依赖宿主机当前目录、宿主机 PATH、未声明的 socket 或任意外部文件。
+- Use `set -eu` (or equivalent fail-fast) and verify required local files, directories, and external config exist before startup.
+- Never `source` unverified live config bundled in the image; shell env loaders must obey [artifact-and-config-security.md](artifact-and-config-security.md).
+- Never execute remote shells, package installs, or resource downloads.
+- Load `/app/overrides/layers/<n>/lib` from newest to oldest per `override_chain` precedence, and load `/app/lib` last; never let an override layer overwrite `/app/lib`, and never assume there is only one override directory.
+- End by `exec`-ing the single main process and propagating its exit code to the container runtime.
+- Never depend on the host's current working directory, host `PATH`, undeclared sockets, or arbitrary external files.
 
-下列行为在 runtime entrypoint、`CMD`、`HEALTHCHECK`、启动 hook 和应用启动脚本中禁止：
+The following are forbidden inside runtime entrypoint, `CMD`, `HEALTHCHECK`, startup hooks, and application startup scripts:
 
 ```text
-curl/wget/aria2c 下载文件或脚本
+curl/wget/aria2c downloading files or scripts
 git clone/fetch/pull
-curl ... | sh、wget ... | bash 及等价远程执行
-apt/apk/yum/dnf/pip/npm/pnpm/yarn/mvn/gradle install 或 update
-下载 JAR、wheel、npm 包、模型、浏览器、字体、证书或压缩包后再使用
-通过环境变量控制下载 URL、安装命令或远程脚本
+curl ... | sh, wget ... | bash, or equivalent remote execution
+apt/apk/yum/dnf/pip/npm/pnpm/yarn/mvn/gradle install or update
+Downloading JARs, wheels, npm packages, models, browsers, fonts, certs, or archives and then using them
+Controlling download URLs, install commands, or remote scripts via env vars
 ```
 
-`curl`、`wget` 等工具只有在本地健康检查确实需要时才允许使用，并且目标必须是 loopback/声明的本地服务，不能把响应保存为文件、交给 shell 执行或作为运行时依赖补齐机制。
+Tools like `curl` or `wget` may be used only when genuinely required for local health checks — and targets must be loopback or declared local services. Responses must never be saved to files, piped to a shell, or used as a runtime dependency-fetch mechanism.
 
 ## Runtime network policy
 
-“运行时不能下载资源”不等于“服务必须完全断网”。允许访问的网络目标必须在部署 manifest 中声明，例如数据库、Redis、Milvus/Elasticsearch、对象存储或内部 API。以下目标默认禁止：
+"Cannot download at runtime" does not mean "the service must be completely offline". Network targets the service may reach must be declared in the deployment manifest — e.g. database, Redis, Milvus/Elasticsearch, object storage, or internal APIs. These targets are forbidden by default:
 
-- 容器 registry、操作系统包仓库、语言包仓库、代码仓库；
-- 模型仓库、脚本 CDN、浏览器/字体下载站点；
-- 任意未列入依赖清单的 URL、IP 和端口。
+- Container registries, OS package repos, language package registries, code repositories;
+- Model hubs, script CDNs, browser/font download sites;
+- Any URLs, IPs, and ports not listed in the dependency inventory.
 
-首选使用 `--network none` 做无依赖启动测试。若服务确实依赖外部组件，使用只允许声明业务依赖的 egress-restricted 网络，并确保测试中 registry、包仓库、代码仓库和模型仓库不可达。业务依赖访问失败属于依赖健康失败；下载或安装行为属于镜像契约失败，不能通过重试掩盖。
+Prefer `--network none` for dependency-free startup tests. If the service genuinely depends on external components, use an egress-restricted network allowing only declared business dependencies, and ensure registries, package repos, code repos, and model hubs are unreachable during the test. Failing to reach a business dependency is a dependency health failure; attempting to download or install is an image contract failure — never hide it behind retries.
 
 ## Build and acceptance commands
 
-构建和部署工具必须以不泄露凭据的方式传入 registry 认证。示例命令中的值均为占位符：
+Build and deploy tools must pass registry auth without leaking credentials. Values in example commands are placeholders:
 
 ```sh
-# 1. 检查 Dockerfile 语法和最佳实践
+# 1. Check Dockerfile syntax and best practices
 docker buildx build --check .
 
-# 2. 构建并生成 SBOM/provenance；所有基础镜像在 Dockerfile 中已固定 digest
-docker buildx build --provenance=true --sbom=true \\
-  --label org.opencontainers.image.revision="$SOURCE_COMMIT" \\
-  --label org.opencontainers.image.version="$RELEASE_ID" \\
-  --tag "$REGISTRY/$SERVICE:$RELEASE_ID" \\
+# 2. Build with SBOM/provenance; all base images are digest-pinned in Dockerfile
+docker buildx build --provenance=true --sbom=true \
+  --label org.opencontainers.image.revision="$SOURCE_COMMIT" \
+  --label org.opencontainers.image.version="$RELEASE_ID" \
+  --tag "$REGISTRY/$SERVICE:$RELEASE_ID" \
   --push .
 
-# 3. 拉取后只使用 digest 验证
+# 3. Verify by digest only after pull
 docker pull "$IMAGE_DIGEST"
-docker image inspect "$IMAGE_DIGEST" \\
+docker image inspect "$IMAGE_DIGEST" \
   --format '{{json .RepoDigests}} {{json .Config.User}} {{json .Config.WorkingDir}} {{json .Config.Entrypoint}} {{json .Config.Labels}}'
 
-# 4. 无业务依赖的服务必须进行无外网启动；依赖型服务改用 egress allowlist
-docker run --rm --network none "$IMAGE_DIGEST" \\
+# 4. Services with no business dependencies must start with --network none; others use egress allowlist
+docker run --rm --network none "$IMAGE_DIGEST" \
   /app/bin/healthcheck.sh
 
-# 5. 检查镜像历史中没有明显的秘密或运行时安装层
+# 5. Inspect image history for obvious secrets or runtime-install layers
 docker history --no-trunc "$IMAGE_DIGEST"
 ```
 
-上述命令不是只看退出码。验收还必须确认：
+Do not judge only by exit codes above. Acceptance must also confirm:
+- `/app/bin/entrypoint.sh`, healthcheck, default JAR/libs, and required static assets exist with correct permissions.
+- `Config.User` is the declared non-root user, `WorkingDir` is `/app`, and the entrypoint is a local path.
+- Selected image identity (registry manifest digest or local image ID), OCI labels, and SBOM/provenance match the release record.
+- Startup logs show no download/install behavior, process command lines hide no download commands, and the container creates no undeclared files.
+- Actually loaded JARs/overrides come from the image/manifest belonging to the current release.
+- Runtime network policy allows only declared business dependencies.
 
-- `/app/bin/entrypoint.sh`、healthcheck、默认 JAR/库和必需静态资源存在且权限正确；
-- `Config.User` 为声明的非 root 用户，`WorkingDir` 为 `/app`，入口为本地路径；
-- selected image identity（Registry manifest digest 或 local image ID）、OCI labels、SBOM/provenance 与 release record 一致；
-- 启动日志没有下载/安装行为，进程命令行没有隐藏下载命令，容器没有产生未声明的文件；
-- 实际加载的 JAR/override 来自 current release 对应的 image/manifest；
-- 运行时网络策略只允许已声明的业务依赖。
-
-如果服务需要外部业务依赖，不能把 `--network none` 的失败误判为镜像失败；必须改用精确 allowlist，并单独记录依赖不可用与 runtime download 两种结果。
+If a service needs external business dependencies, do not misclassify a `--network none` failure as an image failure — use a precise allowlist and record dependency unavailability and runtime download attempts as separate results.
 
 ## Failure behavior
 
-Dockerfile lint、digest、资源完整性、用户/入口、runtime offline/egress-restricted startup、网络策略或日志检查任一失败时：
+When Dockerfile lint, digest pinning, artifact integrity, user/entrypoint, runtime offline/egress-restricted startup, network policy, or log checks fail:
 
-1. 在停止 current 或替换容器前失败；
-2. 保留失败 release descriptor、镜像 digest、检查输出路径和失败阶段；
-3. 不通过重试、启动脚本补下载或临时安装来绕过门禁；
-4. 只允许按现有 rollback state machine 恢复已记录的 previous release，不得猜测第三个版本。
+1. Fail before stopping `current` or replacing containers.
+2. Preserve the failed release descriptor, image digest, check output paths, and failed phase.
+3. Never bypass gates via retries, startup-script re-downloads, or ad-hoc installs.
+4. Restore only the recorded previous release per the existing rollback state machine — never guess a third release.

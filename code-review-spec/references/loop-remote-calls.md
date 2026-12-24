@@ -1,17 +1,17 @@
-# 循环内禁止调用远程服务或数据库示例
+# No Remote Service or DB Calls Inside Loops — Examples
 
-> **通用原则**：禁止在 for、map、forEach、filter 等循环结构中直接调用远程服务或连接数据库。
+> **General rule**: Directly calling remote services or connecting to a database inside loop structures such as `for`, `map`, `forEach`, or `filter` is forbidden.
 
-## 正确示例
+## Correct Examples
 
 ### Java
 
 ```java
-// 正确：先批量查询，再循环处理
-List<User> users = userRepository.findAllById(ids);  // 批量查询
+// Correct: batch fetch first, then loop in memory
+List<User> users = userRepository.findAllById(ids);  // Batch query
 List<UserDTO> results = new ArrayList<>();
 for (User user : users) {
-    UserDTO dto = transform(user);  // 仅内存操作
+    UserDTO dto = transform(user);  // In-memory operation only
     results.add(dto);
 }
 ```
@@ -19,92 +19,92 @@ for (User user : users) {
 ### TypeScript
 
 ```typescript
-// 正确：先批量获取，再循环处理
-const users = await userService.findByIds(userIds);  // 批量查询
-const results = users.map(user => transform(user));   // 仅内存操作
+// Correct: batch fetch first, then loop in memory
+const users = await userService.findByIds(userIds);  // Batch query
+const results = users.map(user => transform(user));   // In-memory operation only
 ```
 
 ### Python
 
 ```python
-# 正确：先批量查询，再循环处理
-users = user_repository.find_all_by_ids(user_ids)  # 批量查询
-results = [transform(user) for user in users]       # 仅内存操作
+# Correct: batch fetch first, then loop in memory
+users = user_repository.find_all_by_ids(user_ids)  # Batch query
+results = [transform(user) for user in users]       # In-memory operation only
 ```
 
 ### Go
 
 ```go
-// 正确：先批量查询，再循环处理
-users := userRepository.FindAllByIDs(ids)  // 批量查询
+// Correct: batch fetch first, then loop in memory
+users := userRepository.FindAllByIDs(ids)  // Batch query
 for _, user := range users {
-    results = append(results, transform(user))  // 仅内存操作
+    results = append(results, transform(user))  // In-memory operation only
 }
 ```
 
-## 错误示例
+## Wrong Examples
 
 ### Java
 
 ```java
-// 错误：在 for 循环内调用数据库
+// Wrong: database call inside a for loop
 for (Long id : ids) {
-    User user = userRepository.findById(id);  // 每条记录一次数据库查询
+    User user = userRepository.findById(id);  // One DB query per record
 }
 
-// 错误：在 forEach 内调用远程服务
+// Wrong: remote service call inside forEach
 userIds.forEach(id -> {
-    remoteService.getUserDetail(id);  // 每条记录一次远程调用
+    remoteService.getUserDetail(id);  // One remote call per record
 });
 ```
 
 ### TypeScript
 
 ```typescript
-// 错误：在 map 内调用远程服务
+// Wrong: remote service call inside map
 const results = userIds.map(async id => {
-    return await remoteService.getUserDetail(id);  // 每条记录一次远程调用
+    return await remoteService.getUserDetail(id);  // One remote call per record
 });
 
-// 错误：在 filter 内调用数据库
+// Wrong: database call inside filter
 const activeUsers = userIds.filter(id => {
-    return database.isUserActive(id);  // 每条记录一次数据库查询
+    return database.isUserActive(id);  // One DB query per record
 });
 ```
 
 ### Python
 
 ```python
-# 错误：在 for 循环内调用远程服务
+# Wrong: remote service call inside a for loop
 for user_id in user_ids:
-    user = api.get_user(user_id)  # 每条记录一次远程调用
+    user = api.get_user(user_id)  # One remote call per record
 
-# 错误：在列表推导式内调用数据库
-active_users = [u for u in db.get_all_users() if db.is_active(u.id)]  # 每条记录一次数据库查询
+# Wrong: database call inside a list comprehension
+active_users = [u for u in db.get_all_users() if db.is_active(u.id)]  # One DB query per record
 ```
 
 ### Go
 
 ```go
-// 错误：在 for 循环内调用远程服务
+// Wrong: remote service call inside a for loop
 for _, id := range ids {
-    user, _ := remoteService.GetUserDetail(id)  // 每条记录一次远程调用
+    user, _ := remoteService.GetUserDetail(id)  // One remote call per record
 }
 ```
 
-## 滑动窗口批处理示例
+## Sliding-Window Batching Example
 
 ### Java
 
 ```java
-// 正确：分批处理，每批 100 条
+// Correct: chunked processing, 100 items per batch
 private static final int BATCH_SIZE = 100;
 
 public void processUsers(List<Long> userIds) {
-    // 分批处理大列表，避免一次性加载或处理
+    // Process large lists in chunks to avoid loading/processing everything at once
     for (int i = 0; i < userIds.size(); i += BATCH_SIZE) {
         List<Long> batch = userIds.subList(i, Math.min(i + BATCH_SIZE, userIds.size()));
-        processBatch(batch);  // 每批内部仍是批量操作
+        processBatch(batch);  // Each chunk still uses a batch operation
     }
 }
 ```

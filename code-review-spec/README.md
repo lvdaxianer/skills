@@ -1,47 +1,36 @@
-# Code Review Spec - 全局自动触发配置指南
+# code-review-spec
 
-本文档说明如何配置 Claude Code 实现代码审查的**自动触发**功能。
+[English](./README.md) | [简体中文](./README.zh-CN.md)
 
----
+Language-agnostic **code-level red lines and review checklist** covering Java, Python, Go, TypeScript, Vue, and more. It also documents how to wire Claude Code `PostToolUse` hooks for automatic code review after `Edit`/`Write`.
 
-## 目录
+## What It Enforces
 
-- [概述](#概述)
-- [配置步骤](#配置步骤)
-- [文件位置](#文件位置)
-- [工作流程](#工作流程)
-- [验证配置](#验证配置)
-- [常见问题](#常见问题)
+- **Comments & docs**: Method/class/branch comments, JSDoc strict multi-line layout, comment ratio ~60% (40%–60% acceptable, never below 40%), and `@author` resolution order (user → default `lvdaxianer@yeah.net` → project convention → git config → ask user; never hardcode). New/modified code comments are written in Chinese per rule 5 of `SKILL.md`.
+- **Size & complexity**: Method ≤ 20 lines, class/file ≤ 350 lines, Controller ≤ 100 lines, Service ≤ 300 lines, cyclomatic complexity ≤ 10. Strategy pattern replaces 4+ equality if branches.
+- **Data & safety**: Null-safe returns (no bare `null`), parameter limits (1–3 direct, 4–5 config object, 6+ refactor), duplication extraction (≥3 identical / ≥2 similar), constants instead of magic values, initial collection capacity (`loadFactor` aware), no `+` string concat in loops, paired `equals`/`hashCode`, no unused imports/variables.
+- **Loops & threads (Java)**: Batch APIs instead of per-item loops; no remote/DB calls in loops (unless exempted via `backend-reliability-guidelines`); custom named thread pools isolated per business domain with bounded queues, rejection policies, and timeouts for blocking remote calls.
+- **Logging, exceptions, DB, REST**: Unified HTTP entry audit at INFO (no duplicate Controller logs), third-party/inter-service calls at DEBUG and failures/slow calls at WARN with redaction, OAuth2 auth exit branches at WARN, business tags + placeholders, specific exception catching (with global boundary exemption to stable error contracts), parameterized SQL with `LIMIT`, RESTful paths/methods/parameter placement.
+- **Scope & conflict resolution**: Reviews `git diff` when git is present (confirm scope first). Defers to authoritative skills (`backend-reliability-guidelines`, `frontend-interaction-guidelines`, `logging-boundaries`, `ddd`) on their domains.
 
----
+## Files
 
-## 概述
+- [`SKILL.md`](./SKILL.md) — 11 core review rules and entry instructions.
+- [`spec.md`](./spec.md) — full specification, complexity table, 13.x checklist, and review report template.
+- [`references/`](./references/) — 23 per-topic example files linked from `spec.md`.
 
-通过配置 `PostToolUse` Hook，可以在以下场景**自动触发** code-review-spec skill：
+## Automatic Trigger Configuration via Claude Code Hooks
 
-| 触发条件 | 描述 |
+Configure a `PostToolUse` hook so review runs **automatically** after `Edit` or `Write`.
+
+| Trigger Tool | When |
 |---------|------|
-| `Edit` | 修改代码文件后 |
-| `Write` | 写入新文件后 |
+| `Edit` | After modifying a code file |
+| `Write` | After writing a new file |
 
-**检查范围**：
-- 类/方法 Javadoc 注释
-- 注释占比 ≥60%
-- 命名规范
-- 方法行数限制（≤20行）
-- 安全规范
-- 异常处理
-- 日志规范
-- 线程池隔离
-- 代码复杂度约束
+### 1. Settings Configuration
 
----
-
-## 配置步骤
-
-### 1. 配置文件
-
-需要在 `~/.claude/settings.json` 中添加以下配置：
+Add the following to `~/.claude/settings.json`:
 
 ```json
 {
@@ -58,7 +47,7 @@
         "hooks": [
           {
             "type": "agent",
-            "prompt": "Review the modified code file using code-review-spec skill.\n\nExtract the file path from the hook arguments ($ARGUMENTS), read the file, and check:\n- Class and method documentation (Javadoc/comments)\n- Comment ratio (must be ≥60%)\n- Naming conventions\n- Method length (≤20 lines)\n- Security, exception handling, logging standards\n- Thread pool isolation across business modules\n- Code complexity limits\n- If/else branch handling: require else only when the branch has meaningful fallback/default/error/logging logic; omit else when there is truly nothing to do and no correctness risk\n\nIMPORTANT: \n1. Only review and fix code files (.java, .ts, .tsx, .js, .py, .go, .vue, .sql, etc.)\n2. Do NOT edit .claude directory, skills directory, or settings files\n3. Only fix CRITICAL issues - missing class/method comments, comment ratio <40%, method length >20 lines, shared thread pools across core business modules\n4. Report findings briefly, do not overwhelm\n\nHook arguments: $ARGUMENTS",
+            "prompt": "Review the modified code file using code-review-spec skill.\n\nExtract the file path from the hook arguments ($ARGUMENTS), read the file, and check:\n- Class and method documentation (Javadoc/comments)\n- Comment ratio (must be ≥40%, target ~60%)\n- Naming conventions\n- Method length (≤20 lines)\n- Security, exception handling, logging standards\n- Thread pool isolation across business modules\n- Code complexity limits\n- If/else branch handling: require else only when the branch has meaningful fallback/default/error/logging logic; omit else when there is truly nothing to do and no correctness risk\n\nIMPORTANT: \n1. Only review and fix code files (.java, .ts, .tsx, .js, .py, .go, .vue, .sql, etc.)\n2. Do NOT edit .claude directory, skills directory, or settings files\n3. Only fix CRITICAL issues - missing class/method comments, comment ratio <40%, method length >20 lines, shared thread pools across core business modules\n4. Report findings briefly, do not overwhelm\n\nHook arguments: $ARGUMENTS",
             "timeout": 120,
             "statusMessage": "Running code review..."
           }
@@ -69,103 +58,65 @@
 }
 ```
 
-### 2. 配置说明
+### 2. Configuration Fields
 
-| 配置项 | 说明 |
-|-------|------|
-| `matcher` | 匹配工具名称，支持正则表达式，如 `Edit\|Write` |
-| `type: agent` | 使用 Agent 执行代码审查 |
-| `prompt` | Agent 的提示词，包含审查规则 |
-| `timeout` | 超时时间（秒） |
-| `statusMessage` | 状态栏显示消息 |
+| Field | Description |
+|-------|-------------|
+| `matcher` | Tool name regex, e.g. `Edit\|Write` |
+| `type: agent` | Run review via an agent |
+| `prompt` | Review prompt sent to the agent |
+| `timeout` | Timeout in seconds |
+| `statusMessage` | Message shown in the status bar |
 
-### 3. Skill 文件位置
+### 3. Install Location
 
-将 skill 文件放置到全局目录：
+Place this skill directory at:
 
-```
+```text
 ~/.claude/skills/code-review-spec/SKILL.md
 ```
 
----
+Directory layout:
 
-## 文件位置
-
-```
+```text
 ~/.claude/
-├── settings.json          # 全局配置（包含 hook）
+├── settings.json          # Global settings including the hook
 └── skills/
     └── code-review-spec/
-        └── SKILL.md      # Skill 定义文件
+        ├── SKILL.md
+        ├── spec.md
+        └── references/
 ```
 
----
+### Workflow
 
-## 工作流程
-
-```
-1. 用户编辑代码 (Edit/Write)
+```text
+1. User edits code (Edit/Write)
          ↓
-2. PostToolUse Hook 触发
+2. PostToolUse Hook fires
          ↓
-3. Agent 执行 code-review-spec skill
+3. Agent runs code-review-spec skill
          ↓
-4. 审查代码并报告问题
+4. Reviews code and reports issues
          ↓
-5. 如有严重问题，自动修复
+5. Auto-fixes CRITICAL issues if present
 ```
 
----
+### Verify Configuration
 
-## 验证配置
+1. Validate JSON: `jq empty ~/.claude/settings.json && echo "valid JSON"`
+2. Reload hooks with `/hooks` inside Claude Code, or restart Claude Code.
+3. Edit a code file and confirm the review triggers.
 
-### 1. 检查 JSON 语法
+### FAQ
 
-```bash
-jq empty ~/.claude/settings.json && echo "JSON 有效"
-```
+- **Hook didn't fire?** Check JSON syntax, run `/hooks` to confirm it is loaded, and restart Claude Code.
+- **Disable auto trigger?** Remove the `hooks` block from `~/.claude/settings.json`.
+- **Limit to certain file types?** Adjust the file-type filter lines in the hook `prompt` (defaults to `.java`, `.ts`, `.tsx`, `.js`, `.py`, `.go`, `.vue`, `.sql`).
+- **Permission denied?** Ensure `permissions.allow` includes `Skill(code-review-spec)` and `Read`.
 
-### 2. 重启 Claude Code
+## Related Skills
 
-```
-/hooks
-```
-
-或重启 Claude Code 应用以加载新配置。
-
-### 3. 测试触发
-
-编辑任意代码文件，观察是否触发代码审查。
-
----
-
-## 常见问题
-
-### Q: Hook 没有触发？
-
-1. 检查 `~/.claude/settings.json` JSON 语法是否正确
-2. 运行 `/hooks` 确认 hook 已加载
-3. 重启 Claude Code
-
-### Q: 如何禁用自动触发？
-
-删除 `~/.claude/settings.json` 中的 `hooks` 配置项。
-
-### Q: 如何限制只审查特定文件类型？
-
-当前配置已默认限制代码文件（.java, .ts, .tsx, .js, .py, .go, .vue, .sql）。
-
-如需进一步限制，修改 `prompt` 中的文件类型判断逻辑。
-
-### Q: 权限不足？
-
-确保 `permissions.allow` 中包含：
-- `Skill(code-review-spec)`
-- `Read`
-
----
-
-## 相关文档
-
-- [SKILL.md](./SKILL.md) - Skill 详细定义
-- [Claude Code Hooks 文档](https://docs.claude.code/hooks)
+- [`backend-reliability-guidelines`](../backend-reliability-guidelines/README.md) — backend reliability domain authority.
+- [`logging-boundaries`](../logging-boundaries/README.md) — production logging governance authority.
+- [`rest-api-documentation`](../rest-api-documentation/README.md) — API documentation contracts.

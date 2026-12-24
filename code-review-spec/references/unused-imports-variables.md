@@ -1,139 +1,138 @@
-# 未使用导入与变量清理规范
+# Unused Imports and Variables Cleanup Standard
 
-> **说明**：示例中的 `{author}` 为占位符，实际值按 [../spec.md](../spec.md) 第 2 节"作者标识"的解析顺序确定，禁止写死固定值。
+> **Note**: `{author}` in examples is a placeholder — resolve per §2 "Author Tag" in [../spec.md](../spec.md); never hardcode a fixed author.
 
-## 1. 未使用导入清理
+## 1. Unused Imports Cleanup
 
-> **强制要求**：所有 import 语句必须被实际使用，不得存在任何冗余导入。
+> **Mandatory**: Every `import` statement must actually be used — no redundant imports.
 
-**危害**：
-- 增加编译时间（Java 需要解析更多文件）
-- 增加类加载时间
-- 代码可读性差，难以判断依赖关系
-- 可能隐藏循环依赖问题
+**Harms**:
+- Slower compilation (Java resolves more files)
+- Slower class loading
+- Poor readability — dependency relationships are hard to see
+- Can hide circular dependency issues
 
-### 1.1 Java 未使用导入
+### 1.1 Java Unused Imports
 
 <details>
-<summary><b>错误示例</b></summary>
+<summary><b>Wrong Example</b></summary>
 
 ```java
 package com.example.service;
 
-import cn.dev33.satoken.stp.StpUtil;           // 未使用
-import com.uino.hundun.base.bean.auth.bo.Subject;  // 已使用
-import com.uino.hundun.common.properties.SprayAuthProperties;  // 未使用
-import com.uino.hundun.common.util.SprayUtil;    // 已使用
-import com.uino.hundun.hundunauthoffline.sso.loginauth.login.impl.GanziOauthLogin;  // 已使用
-import com.uino.hundun.hundunauthoffline.sso.loginauth.oauth.GanziOauthConstants;  // 已使用
-import com.uino.hundun.hundunauthoffline.sso.loginauth.oauth.GanziOauthUrlBuilder;  // 已使用
-import io.swagger.annotations.Api;              // 未使用
-import io.swagger.annotations.ApiOperation;     // 已使用
-import lombok.RequiredArgsConstructor;          // 已使用
-import lombok.extern.slf4j.Slf4j;               // 已使用
-import org.springframework.web.bind.annotation.GetMapping;    // 已使用
-import org.springframework.web.bind.annotation.RequestMapping; // 已使用
-import org.springframework.web.bind.annotation.RestController; // 已使用
+import cn.dev33.satoken.stp.StpUtil;           // unused
+import com.uino.hundun.base.bean.auth.bo.Subject;  // used
+import com.uino.hundun.common.properties.SprayAuthProperties;  // unused
+import com.uino.hundun.common.util.SprayUtil;    // used
+import com.uino.hundun.hundunauthoffline.sso.loginauth.login.impl.GanziOauthLogin;  // used
+import com.uino.hundun.hundunauthoffline.sso.loginauth.oauth.GanziOauthConstants;  // used
+import com.uino.hundun.hundunauthoffline.sso.loginauth.oauth.GanziOauthUrlBuilder;  // used
+import io.swagger.annotations.Api;              // unused
+import io.swagger.annotations.ApiOperation;     // used
+import lombok.RequiredArgsConstructor;          // used
+import lombok.extern.slf4j.Slf4j;               // used
+import org.springframework.web.bind.annotation.GetMapping;    // used
+import org.springframework.web.bind.annotation.RequestMapping; // used
+import org.springframework.web.bind.annotation.RestController; // used
 
-import javax.servlet.http.HttpServletRequest;   // 已使用
-import javax.servlet.http.HttpServletResponse;   // 已使用
-import java.io.IOException;                     // 已使用
-import java.util.Optional;                      // 已使用
+import javax.servlet.http.HttpServletRequest;   // used
+import javax.servlet.http.HttpServletResponse;   // used
+import java.io.IOException;                     // used
+import java.util.Optional;                      // used
 ```
 
 </details>
 
 <details>
-<summary><b>正确示例</b></summary>
+<summary><b>Correct Example</b></summary>
 
 ```java
 package com.example.service;
 
-import com.uino.hundun.base.bean.auth.bo.Subject;  // 已使用
-import com.uino.hundun.common.util.SprayUtil;    // 已使用
-import com.uino.hundun.hundunauthoffline.sso.loginauth.login.impl.GanziOauthLogin;  // 已使用
-import com.uino.hundun.hundunauthoffline.sso.loginauth.oauth.GanziOauthConstants;  // 已使用
-import com.uino.hundun.hundunauthoffline.sso.loginauth.oauth.GanziOauthUrlBuilder;  // 已使用
-import io.swagger.annotations.ApiOperation;     // 已使用
-import lombok.RequiredArgsConstructor;          // 已使用
-import lombok.extern.slf4j.Slf4j;               // 已使用
-import org.springframework.web.bind.annotation.GetMapping;    // 已使用
-import org.springframework.web.bind.annotation.RequestMapping; // 已使用
-import org.springframework.web.bind.annotation.RestController; // 已使用
+import com.uino.hundun.base.bean.auth.bo.Subject;
+import com.uino.hundun.common.util.SprayUtil;
+import com.uino.hundun.hundunauthoffline.sso.loginauth.login.impl.GanziOauthLogin;
+import com.uino.hundun.hundunauthoffline.sso.loginauth.oauth.GanziOauthConstants;
+import com.uino.hundun.hundunauthoffline.sso.loginauth.oauth.GanziOauthUrlBuilder;
+import io.swagger.annotations.ApiOperation;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import javax.servlet.http.HttpServletRequest;   // 已使用
-import javax.servlet.http.HttpServletResponse;   // 已使用
-import java.io.IOException;                     // 已使用
-import java.util.Optional;                      // 已使用
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Optional;
 ```
 
 </details>
 
-### 1.2 TypeScript 未使用导入
+### 1.2 TypeScript Unused Imports
 
 ```typescript
-// 错误示例：unusedFunction, unusedValue 未使用
+// Wrong: unusedFunction and unusedValue are imported but never used
 import { usedFunction, usedValue, unusedFunction, unusedValue } from './utils';
 
-// 正确示例：只导入实际使用的
+// Correct: import only what is used
 import { usedFunction, usedValue } from './utils';
 ```
 
 ```typescript
-// 错误示例：InterfaceA, TypeB 未使用
+// Wrong: InterfaceA and TypeB are never used
 import { InterfaceA, TypeB, ClassC } from './types';
 
-// 正确示例
+// Correct
 import { ClassC } from './types';
 ```
 
-## 2. 未使用变量清理
+## 2. Unused Variables Cleanup
 
-> **强制要求**：所有声明的变量（局部变量、成员变量）必须被实际使用，不得存在冗余声明。
+> **Mandatory**: Every declared variable (local or member field) must actually be used — no redundant declarations.
 
-**危害**：
-- 增加内存占用（成员变量）
-- 代码可读性差，容易误导读者
-- 可能遗漏真正的业务逻辑
-- 增加维护成本
+**Harms**:
+- Wastes memory (member fields held by long-lived beans)
+- Confuses readers about what the code actually depends on
+- Can mask missing business logic ("computed but never used")
+- Increases maintenance cost
 
-### 2.1 Java 未使用变量
+### 2.1 Java Unused Variables
 
 <details>
-<summary><b>错误示例</b></summary>
+<summary><b>Wrong Example</b></summary>
 
 ```java
 /**
- * OAuth2 登录 Controller
+ * OAuth2 login controller
  */
 @RestController
 @RequestMapping("oauth")
 public class OauthController {
 
     /**
-     * 认证配置（已使用）
+     * Auth config (used)
      */
     private final SprayAuthProperties sprayAuthProperties;
 
     /**
-     * 未使用的配置字段
+     * Unused config field
      */
-    private final UnusedConfig unusedConfig;  // 错误：未使用的成员变量
+    private final UnusedConfig unusedConfig;  // Wrong: unused member field
 
     /**
-     * 登录方法
+     * Login endpoint
      */
     public void login(HttpServletRequest request) {
-        // 获取配置
+        // Load config
         Sys ganzi = sprayAuthProperties.getSys("ganzi");
 
-        // 错误：声明但未使用的局部变量
+        // Wrong: declared local variables never used
         String unusedLocalVar = "this is not used";
-        String anotherUnused = ganzi.getClientId();  // 获取了但从不使用
+        String anotherUnused = ganzi.getClientId();  // Fetched but never used
 
-        // 正确使用已声明的变量
         if (ganzi != null) {
-            log.info("配置存在: {}", ganzi.getClientId());
+            log.info("[OAuth2] Config found, clientId={}", ganzi.getClientId());
         }
     }
 }
@@ -142,36 +141,36 @@ public class OauthController {
 </details>
 
 <details>
-<summary><b>正确示例</b></summary>
+<summary><b>Correct Example</b></summary>
 
 ```java
 /**
- * OAuth2 登录 Controller
+ * OAuth2 login controller
  */
 @RestController
 @RequestMapping("oauth")
 public class OauthController {
 
     /**
-     * 认证配置
+     * Auth config
      */
     private final SprayAuthProperties sprayAuthProperties;
 
     /**
-     * 登录实现
+     * Login delegate
      */
     private final OauthLogin oauthLogin;
 
     /**
-     * 登录方法
+     * Login endpoint
      */
     public void login(HttpServletRequest request) {
-        // 获取配置
+        // Load config
         Sys ganzi = sprayAuthProperties.getSys("ganzi");
 
-        // 正确：所有变量都被使用
+        // Correct: every variable is used
         if (ganzi != null) {
-            log.info("配置存在: {}", ganzi.getClientId());
+            log.info("[OAuth2] Config found, clientId={}", ganzi.getClientId());
             oauthLogin.login(ganzi);
         }
     }
@@ -180,53 +179,54 @@ public class OauthController {
 
 </details>
 
-### 2.2 TypeScript 未使用变量
+### 2.2 TypeScript Unused Variables
 
 ```typescript
-// 错误示例
+// Wrong
 const unusedVariable = "this is not used";
-const result = calculate(); // 结果从不使用
+const result = calculate(); // result never used
 
-// 正确示例
+// Correct
 const result = calculate();
 console.log(result);
 ```
 
-## 3. IDE 自动清理工具
+## 3. IDE Auto-Cleanup Tools
 
 ### 3.1 IntelliJ IDEA
 
-| 操作 | 快捷键 |
+| Action | Shortcut |
 |------|--------|
-| 优化导入 | `Ctrl + Alt + O` (Windows/Linux) / `Cmd + Option + O` (macOS) |
-| 优化所有文件 | `Ctrl + Alt + O` 多次或通过 Refactor > Optimize Imports |
+| Optimize imports | `Ctrl + Alt + O` (Windows/Linux) / `Cmd + Option + O` (macOS) |
+| Optimize all files | `Ctrl + Alt + O` repeatedly, or Code → Optimize Imports |
 
-**设置自动优化**：
-1. `Settings` > `Editor` > `General` > `Auto Import`
-2. 勾选 `Optimize imports on the fly`
-3. 勾选 `Add unambiguous imports on the fly`
+**Enable automatic cleanup**:
+1. `Settings` → `Editor` → `General` → `Auto Import`
+2. Check `Optimize imports on the fly`
+3. Check `Add unambiguous imports on the fly`
 
 ### 3.2 VS Code
 
-安装扩展：`ESLint` + `TypeScript Importer`
+Install extensions: `ESLint` + TypeScript language features.
 
-手动清理：`Cmd + Shift + P` > `ESLint: Fix all auto-fixable problems`
+Manual cleanup: `Cmd/Ctrl + Shift + P` → `ESLint: Fix all auto-fixable problems` or `Organize Imports`.
 
 ### 3.3 Eclipse
 
-| 操作 | 快捷键 |
+| Action | Shortcut |
 |------|--------|
-| 优化导入 | `Ctrl + Shift + O` |
+| Organize imports | `Ctrl + Shift + O` |
 
-## 4. 参考示例：GanziOauthController
+## 4. Reference Example: GanziOauthController
 
-以下为符合规范的参考实现：
+A reference implementation following the rules above:
 
 ```java
 package com.uino.hundun.hundunauthoffline.um.controller;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.uino.hundun.base.bean.auth.bo.Subject;
+import com.uino.hundun.common.properties.SprayAuthProperties;
 import com.uino.hundun.common.util.SprayUtil;
 import com.uino.hundun.hundunauthoffline.sso.loginauth.login.impl.GanziOauthLogin;
 import com.uino.hundun.hundunauthoffline.sso.loginauth.oauth.GanziOauthConstants;
@@ -245,86 +245,74 @@ import java.io.IOException;
 import java.util.Optional;
 
 /**
- * 甘孜州统一认证 OAuth2 登录 Controller
- * 提供 OAuth2 授权码模式的登录、回调、退出功能
+ * Unified OAuth2 login controller (Ganzi).
+ * Provides login redirect, callback, and logout for the OAuth2 authorization-code flow.
  *
  * @author {author}
- * @date 2026/04/22
+ * @date 2026-04-22
  */
-@Api("甘孜州 OAuth2 登录")
+@Api("Ganzi OAuth2 Login")
 @RestController
 @RequiredArgsConstructor
 @Slf4j
 @RequestMapping("ganzi/oauth")
 public class GanziOauthController {
 
-    // ========== 依赖注入 ==========
+    // ========== Dependencies ==========
 
     private final SprayAuthProperties sprayAuthProperties;
     private final GanziOauthLogin ganziOauthLogin;
     private final GanziOauthUrlBuilder urlBuilder = new GanziOauthUrlBuilder();
 
-    // ========== 接口方法 ==========
+    // ========== Endpoints ==========
 
     /**
-     * 甘孜州 OAuth2 登录入口
+     * OAuth2 login entry point.
      */
     @GetMapping("redirect")
-    @ApiOperation("甘孜州 OAuth2 登录入口")
+    @ApiOperation("Ganzi OAuth2 login entry")
     public void redirect(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        log.info("【甘孜州 OAuth2】开始登录流程");
+        log.info("[GanziOAuth2] Starting login flow");
 
-        // 获取甘孜州配置
         Sys ganzi = sprayAuthProperties.getSys("ganzi");
-
-        // 校验配置
         if (!validateConfig(ganzi)) {
             redirectConfigError(ganzi, request, response);
             return;
         }
 
-        // 生成 state
         String state = urlBuilder.generateAndSaveState(request);
-
-        // 构造回调 URL
         String callbackUrl = urlBuilder.buildCallbackUrl(ganzi, request);
-        log.info("【甘孜州 OAuth2】回调地址: {}", callbackUrl);
+        log.info("[GanziOAuth2] Callback URL built for clientId={}", ganzi.getClientId());
 
-        // 构造并重定向授权 URL
         String authorizeUrl = urlBuilder.buildAuthorizeUrl(ganzi.getServerUrl(), ganzi.getClientId(), callbackUrl, state);
-        log.info("【甘孜州 OAuth2】重定向到授权页面: {}", authorizeUrl);
+        log.info("[GanziOAuth2] Redirecting to authorize URL host");
         response.sendRedirect(authorizeUrl);
     }
 
     /**
-     * 甘孜州 OAuth2 回调处理
+     * OAuth2 callback handler.
      */
     @GetMapping("callback")
-    @ApiOperation("甘孜州 OAuth2 回调")
+    @ApiOperation("Ganzi OAuth2 callback")
     public void callback(HttpServletRequest request, HttpServletResponse response, String code, String state, String error) throws IOException {
-        log.info("【甘孜州 OAuth2】收到回调, code={}, state={}, error={}", code, state, error);
+        log.info("[GanziOAuth2] Callback received, state={}, hasError={}", state, SprayUtil.isEmpty(error));
 
-        // 获取配置
         Sys ganzi = sprayAuthProperties.getSys("ganzi");
-
-        // 处理错误
         if (!SprayUtil.isEmpty(error)) {
-            log.warn("【甘孜州 OAuth2】收到 OAuth 错误，中断流程");
+            log.warn("[GanziOAuth2] OAuth error received — aborting flow");
             redirectOAuthError(ganzi, request, response, error);
             return;
         }
 
-        // 校验 state
         if (!urlBuilder.validateState(request, state)) {
-            log.warn("【甘孜州 OAuth2】state 验证失败，中断流程");
+            log.warn("[GanziOAuth2] State validation failed — aborting flow");
             redirectStateError(ganzi, request, response);
             return;
         }
 
-        // 登录用户
         Optional<Subject> userOpt = loginUser(code);
         if (!userOpt.isPresent()) {
-            log.warn("【甘孜州 OAuth2】获取用户信息失败，中断流程");
+            log.warn("[GanziOAuth2] Failed to fetch user info — aborting flow");
             redirectUserInfoError(ganzi, request, response);
             return;
         }
@@ -333,69 +321,65 @@ public class GanziOauthController {
     }
 
     /**
-     * 甘孜州 OAuth2 退出登录
+     * OAuth2 logout handler.
      */
     @GetMapping("logout")
-    @ApiOperation("甘孜州 OAuth2 退出登录")
+    @ApiOperation("Ganzi OAuth2 logout")
     public void logout(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        log.info("【甘孜州 OAuth2】开始退出登录");
+        log.info("[GanziOAuth2] Starting logout flow");
 
         Sys ganzi = sprayAuthProperties.getSys("ganzi");
 
         Optional<String> accessTokenOpt = getAccessToken();
-        log.info("【甘孜州 OAuth2】获取 access_token 结果: {}", accessTokenOpt.isPresent() ? "成功" : "失败");
+        log.info("[GanziOAuth2] Access token lookup present={}", accessTokenOpt.isPresent());
 
         StpUtil.logout();
-        log.info("【甘孜州 OAuth2】Sa-Token 登出成功");
+        log.info("[GanziOAuth2] Local Sa-Token logout succeeded");
 
         String frontendUrl = urlBuilder.getFrontendUrl(ganzi, request);
-        log.info("【甘孜州 OAuth2】前端回调地址: {}", frontendUrl);
-
         String logoutUrl = accessTokenOpt.isPresent()
             ? urlBuilder.buildLogoutUrl(ganzi.getServerUrl(), ganzi.getClientId(), accessTokenOpt.get(), frontendUrl)
             : urlBuilder.buildLogoutUrl(ganzi.getServerUrl(), frontendUrl);
 
-        log.info("【甘孜州 OAuth2】重定向到甘孜州登出页面: {}", logoutUrl);
+        log.info("[GanziOAuth2] Redirecting to provider logout page");
         response.sendRedirect(logoutUrl);
     }
 
-    // ========== 私有方法 ==========
+    // ========== Private Helpers ==========
 
     private boolean validateConfig(Sys ganzi) {
         if (ganzi == null || SprayUtil.isEmpty(ganzi.getClientId()) || SprayUtil.isEmpty(ganzi.getServerUrl())) {
-            log.error("【甘孜州 OAuth2】配置缺失");
+            log.error("[GanziOAuth2] OAuth2 client config missing");
             return false;
         }
-        log.info("【甘孜州 OAuth2】配置校验通过");
+        log.info("[GanziOAuth2] OAuth2 client config validated");
         return true;
     }
 
     private Optional<Subject> loginUser(String code) {
-        log.info("【甘孜州 OAuth2】开始用 code 换取用户信息");
+        log.info("[GanziOAuth2] Exchanging code for user info");
         Subject user = ganziOauthLogin.loginByTk(code);
         return Optional.ofNullable(user);
     }
 
     private void handleLoginSuccess(Sys ganzi, HttpServletRequest request, HttpServletResponse response, Subject user) throws IOException {
-        log.info("【甘孜州 OAuth2】获取用户信息成功, username={}", user.getUserName());
+        log.info("[GanziOAuth2] User info retrieved, userId={}", user.getUserName());
 
         StpUtil.login(user.getOpenid());
-        log.info("【甘孜州 OAuth2】Sa-Token 登录成功");
+        log.info("[GanziOAuth2] Sa-Token login succeeded");
 
         saveAccessToken();
 
         String token = StpUtil.getTokenValue();
-        log.info("【甘孜州 OAuth2】生成 token: {}", token);
-
         String frontendUrl = urlBuilder.getFrontendUrl(ganzi, request);
         String redirectUrl = urlBuilder.buildSuccessRedirectUrl(frontendUrl, token);
-        log.info("【甘孜州 OAuth2】登录成功，重定向: {}", redirectUrl);
+        log.info("[GanziOAuth2] Login complete — redirecting to frontend");
         response.sendRedirect(redirectUrl);
     }
 
     private Optional<String> getAccessToken() {
         if (!StpUtil.isLogin()) {
-            log.warn("【甘孜州 OAuth2】用户未登录，无法获取 access_token");
+            log.warn("[GanziOAuth2] User not logged in — cannot fetch access_token");
             return Optional.empty();
         }
         String token = (String) StpUtil.getSession().get(GanziOauthConstants.SESSION_ACCESS_TOKEN_KEY);
@@ -406,9 +390,9 @@ public class GanziOauthController {
         String token = ganziOauthLogin.getLastAccessToken();
         if (!SprayUtil.isEmpty(token)) {
             StpUtil.getSession().set(GanziOauthConstants.SESSION_ACCESS_TOKEN_KEY, token);
-            log.info("【甘孜州 OAuth2】保存 access_token");
+            log.info("[GanziOAuth2] Saved access_token to session");
         } else {
-            log.warn("【甘孜州 OAuth2】access_token 为空，跳过保存");
+            log.warn("[GanziOAuth2] access_token was empty — skipped saving");
         }
     }
 
@@ -419,21 +403,21 @@ public class GanziOauthController {
     }
 
     private void redirectOAuthError(Sys ganzi, HttpServletRequest request, HttpServletResponse response, String error) throws IOException {
-        log.error("【甘孜州 OAuth2】认证失败: {}", error);
+        log.error("[GanziOAuth2] Authentication failed: {}", error);
         String frontendUrl = urlBuilder.getFrontendUrl(ganzi, request);
         String errorUrl = urlBuilder.buildErrorUrl(frontendUrl, error);
         response.sendRedirect(errorUrl);
     }
 
     private void redirectStateError(Sys ganzi, HttpServletRequest request, HttpServletResponse response) throws IOException {
-        log.error("【甘孜州 OAuth2】state 验证失败");
+        log.error("[GanziOAuth2] State validation failed");
         String frontendUrl = urlBuilder.getFrontendUrl(ganzi, request);
         String errorUrl = urlBuilder.buildErrorUrl(frontendUrl, GanziOauthConstants.ERROR_STATE_INVALID);
         response.sendRedirect(errorUrl);
     }
 
     private void redirectUserInfoError(Sys ganzi, HttpServletRequest request, HttpServletResponse response) throws IOException {
-        log.error("【甘孜州 OAuth2】获取用户信息失败");
+        log.error("[GanziOAuth2] Failed to obtain user info");
         String frontendUrl = urlBuilder.getFrontendUrl(ganzi, request);
         String errorUrl = urlBuilder.buildErrorUrl(frontendUrl, GanziOauthConstants.ERROR_USER_INFO_FAILED);
         response.sendRedirect(errorUrl);
@@ -441,9 +425,9 @@ public class GanziOauthController {
 }
 ```
 
-**规范要点**：
-- 所有 `import` 均被实际使用，无冗余
-- 所有成员变量（`sprayAuthProperties`、`ganziOauthLogin`、`urlBuilder`）均被使用
-- 所有局部变量均有实际用途
-- 日志完整，包含业务标识 `【甘孜州 OAuth2】`
-- OAuth 异常分支使用 `WARN` 级别日志
+**Compliance points demonstrated**:
+- Every `import` is used (and `SprayAuthProperties` is explicitly imported rather than missing).
+- Every member field (`sprayAuthProperties`, `ganziOauthLogin`, `urlBuilder`) is used.
+- Every local variable has a real purpose, and raw tokens are never logged.
+- Logs carry business tags (`[GanziOAuth2]`) and placeholders.
+- OAuth error/abort branches use `WARN` level logs.

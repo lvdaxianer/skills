@@ -1,84 +1,83 @@
-# 开发型产品实现工作流参考
+# Product-Grade Implementation Workflow Reference
 
-本流程吸收 `development-workflow` 的有效机制，但不要求每个项目都执行完整的 OpenSpec、分支 Worktree、子 Agent 编排和逐任务合并流程。
+This workflow borrows useful mechanisms from `development-workflow` without requiring every project to run full OpenSpec, branch worktrees, sub-agent orchestration, and per-task merging.
 
-## 阶段与门禁
+## Stages and Gates
 
-### 0. 启动环境预检
+### 0. Startup Environment Preflight
 
-在任何需求讨论和工程操作前读取 `references/environment-preflight.md`，确认当前进程使用完整 JDK 21：`java` 和 `javac` 存在、主版本均为 21、`JAVA_HOME` 指向同一套 JDK。
+Before any requirement discussion or project operation, read `references/environment-preflight.md` and confirm the current process uses a full JDK 21: `java` and `javac` exist, both report major version 21, and `JAVA_HOME` points to the same JDK.
 
-如果 JDK 21 缺失，按参考文件探测当前平台的受信任包管理器并直接安装；保留已有 JDK，不使用未知远程安装脚本。安装后重新验证，验证失败必须停止，不能开始 brainstorming、工程生成、代码修改或 TDD。
+If JDK 21 is missing, detect a trusted package manager for the current platform and install directly as described in that reference; keep existing JDKs and never use unknown remote install scripts. Re-verify after installation — on failure you must stop and cannot start brainstorming, project scaffolding, code edits, or TDD.
 
-### 1. 输入分析
+### 1. Input Analysis
 
-识别输入是文字需求、设计图，还是二者同时提供；检查已有项目、可复用组件、启动命令、测试命令和现有 API。不要把设计图中看不见的业务行为当成事实。
+Identify whether input is a text requirement, a design image, or both. Inspect the existing project, reusable components, start commands, test commands, and existing APIs. Never treat business behavior invisible in a design image as fact.
 
 ### 2. Brainstorming
 
-强制使用 `superpowers:brainstorming`：
+Mandatory use of `superpowers:brainstorming`:
+1. Read project context first.
+2. Ask only one key question at a time.
+3. Prioritize questions that change page scope, data boundaries, permissions, or acceptance outcomes.
+4. Propose interaction and implementation scope — never re-select the fixed tech stack.
+5. Form design conclusions, assumptions, and acceptance criteria.
+6. Wait for the user to confirm the design before entering implementation.
 
-1. 先读取项目上下文。
-2. 一次只问一个关键问题。
-3. 优先澄清会改变页面范围、数据边界、权限或验收结果的问题。
-4. 提出交互和实现范围，不重新选择固定技术栈。
-5. 形成设计结论、假设和验收标准。
-6. 等待用户确认设计后再进入实现。
+While the design is unconfirmed, reading files and discussion are allowed — creating implementation code, migrations, components, or test implementations is not.
 
-设计未确认时，允许读文件和讨论，不得创建实现代码、迁移、组件或测试实现。
+### 3. Design Mapping
 
-### 3. 设计映射
+Read `references/visual-and-3d.md`. Form page/route inventory, component tree, state matrices, business modules, use cases, API draft, error codes, Repository boundaries, and test scenarios. Fill in states not shown in the design image, distinguishing "confirmed" from "inferred".
 
-读取 `references/visual-and-3d.md`。形成页面/路由清单、组件树、状态矩阵、业务模块、用例、API 草案、错误码、Repository 边界和测试场景。把设计图中未表达的状态补齐，并区分“已确认”和“推断”。
+Also produce the frontend directory mapping: pages in `views/<module>/`, page-specific components in the page directory, shared components in `components/`; API clients, stores, and types in their respective technical directories named by business domain; focused tests next to source and e2e tests in `tests/e2e/`. Confirm pages access the backend only through API Clients, and mocks are switched only via an Adapter of the same Client.
 
-同时生成前端目录映射：页面放在 `views/<module>/`，页面专属组件放在页面目录，共享组件放在 `components/`；API、Store 和类型分别放在对应技术目录并按业务命名；聚焦测试邻近源码，端到端测试放在 `tests/e2e/`。确认页面只能通过 API Client 访问后端，Mock 只能通过同一 Client 的 Adapter 切换。
+Design-image, screenshot, or visual-reproduction tasks must load `ui-ux-pro-max`. 3D, WebGL, Three.js, model, camera, shader, post-processing, or 3D performance tasks must load both `ui-ux-pro-max` and the relevant `threejs-*` skills. Record visual decisions, Three.js theme, Vue integration approach, fallbacks, accessibility paths, and performance verification items.
 
-设计图、截图或视觉还原任务必须加载 `ui-ux-pro-max`。3D、WebGL、Three.js、模型、相机、着色器、后处理或 3D 性能任务必须同时加载 `ui-ux-pro-max` 和相关 `threejs-*` Skill。记录视觉决策、Three.js 主题、Vue 集成方式、降级方案、无障碍路径和性能验证项。
+### 4. Task Breakdown
 
-### 4. 任务拆分
-
-每个任务必须有清晰边界：负责模块、允许文件、排除范围、依赖、聚焦验证命令、 broader verification 命令和交接证据。任务必须小到可以独立执行 RED/GREEN/REFACTOR。
+Every task must have clear boundaries: owning module, allowed files, excluded scope, dependencies, focused verification command, broader verification command, and handoff evidence. Tasks must be small enough to run RED/GREEN/REFACTOR independently.
 
 ### 5. TDD
 
-每个行为任务执行：
+Run for every behavior task:
 
 ```text
-RED       写最小失败测试，运行并确认失败原因
-GREEN     写最小生产代码，运行并确认通过
-REFACTOR  消除重复、整理依赖和命名，保持测试通过
-VERIFY    执行更大范围测试、lint、build 或用户流程检查
+RED       Write a minimal failing test, run it, and confirm the failure reason
+GREEN     Write minimal production code, run it, and confirm it passes
+REFACTOR  Remove duplication, tidy dependencies and naming, keep tests passing
+VERIFY    Run broader tests, lint, build, or user-flow checks
 ```
 
-测试必须表达用户或业务行为。测试先通过，或失败原因是语法/测试自身错误时，不能进入 GREEN。
+Tests must express user or business behavior. Do not enter GREEN if the test already passes or fails due to a syntax/test-authoring bug.
 
-### 6. 专项实现
+### 6. Domain-Specific Implementation
 
-- 新项目按固定前端目录生成；已有项目先复用等价目录，只增量补齐缺失边界。
-- 视觉设计、设计图解析、视觉系统、排版、动效和视觉无障碍加载 `ui-ux-pro-max`。
-- 3D/WebGL 实现加载 `threejs-skills` 中与范围匹配的 `threejs-*` Skill；默认用核心 Three.js 集成 Vue 3，不切换到 React Three Fiber。
-- 前端加载 `frontend-interaction-guidelines`，必要时再加载 Vue 相关 Skill。
-- 后端加载 `backend-reliability-guidelines`。
-- 生产日志加载 `logging-boundaries`。
-- 所有代码加载 `code-review-spec`。
-- 新增对外路由加载 `rest-api-documentation`。
-- 新增构建清单、工具目录、环境变量或基线文件时加载 `project-hygiene`。
+- New projects follow the fixed frontend directory layout; existing projects reuse equivalent directories first and fill in missing boundaries incrementally.
+- Visual design, design-image parsing, visual systems, typography, motion, and visual accessibility → load `ui-ux-pro-max`.
+- 3D/WebGL implementation → load matching `threejs-*` skills from `threejs-skills`; default to integrating core Three.js into Vue 3, never switching to React Three Fiber.
+- Frontend → load `frontend-interaction-guidelines`, plus Vue-specific skills when needed.
+- Backend → load `backend-reliability-guidelines`.
+- Production logging → load `logging-boundaries`.
+- All code → load `code-review-spec`.
+- New public routes → load `rest-api-documentation`.
+- New build manifests, tool directories, env vars, or baseline files → load `project-hygiene`.
 
-具体 Skill 的规则高于本参考资料；本资料只负责编排时机。
+Concrete skills' rules outrank this reference — this file governs timing only.
 
-### 7. 审查与验证
+### 7. Review and Verification
 
-先检查实现是否符合设计映射和任务范围，再按领域 Skill 审查。修复发现后重新运行聚焦测试和 broader verification。必须有新鲜命令输出才能声称通过。
+First check implementation against the design mapping and task scope, then review with domain skills. After fixing findings, re-run focused tests and broader verification. Claim passing only with fresh command output.
 
-3D 任务额外验证 WebGL 不可用降级、减少动效、键盘/触摸替代操作、模型加载失败、资源释放、首屏加载、帧率、绘制调用和 GPU/纹理内存边界。
+3D tasks additionally verify WebGL-unavailable fallback, reduced motion, keyboard/touch alternative controls, model load failure, resource disposal, initial load time, frame rate, draw calls, and GPU/texture memory bounds.
 
-### 8. 交付
+### 8. Delivery
 
-交付说明必须包含启动、测试、构建命令，已实现范围，假设，未实现事项，API 文档位置和可复用边界。任何必需验证失败都要明确报告，不得用“应该可以”替代证据。
+The delivery note must include start, test, and build commands; implemented scope; assumptions; unimplemented items; API doc location; and reusable boundaries. Explicitly report any required verification failure — never substitute "should work" for evidence.
 
-## 变更类型处理
+## Change-Type Handling
 
-- 新项目：按固定布局生成最小可运行前后端。
-- 已有项目：先复用已有边界和组件，只有在缺失能力时才新增；不得为了套模板大范围重写。
-- 纯视觉调整：仍需验证交互没有回归；若不改变行为，可用组件/视觉检查代替新增行为测试，但必须说明原因。
-- 业务行为调整：必须执行完整 TDD。
+- New project: generate a minimal runnable frontend and backend in the fixed layout.
+- Existing project: reuse existing boundaries and components first, adding only missing capabilities; never rewrite broadly just to fit the template.
+- Pure visual tweak: still verify interactions have not regressed; if behavior is unchanged, component/visual checks may replace new behavior tests, with the reason stated.
+- Business behavior change: full TDD is mandatory.

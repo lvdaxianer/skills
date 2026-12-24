@@ -1,38 +1,36 @@
-# 验收证据协议
+# Acceptance Evidence Protocol
 
-## 证据目录
+## Evidence Directory
 
-每次 run 在项目 `.product/runs/<runId>/` 下保存：
+Each run stores under `.product/runs/<runId>/` in the project:
+- `contracts.json`: one verification contract per acceptance criterion;
+- `verification/evidence/*.json`: command, API, browser, or smoke evidence;
+- `verification/verification-bundle.json`: final gate result, evidence references, version binding, and hash.
 
-- `contracts.json`：每条验收标准一条验证契约；
-- `verification/evidence/*.json`：命令、API、浏览器或冒烟证据；
-- `verification/verification-bundle.json`：最终门禁结果、证据引用、版本绑定和哈希。
+Runs involving RSI context must also store in `contracts.json` or corresponding evidence:
+- `snapshotId`: snapshot actually read by this Worker, development, or test;
+- `sourceHash` and `contentHash`: confirm global/project/current sources and injected content have not drifted;
+- `provider` and `injectionMethod`: file, Prompt, or MCP;
+- `manifest` reference: to restore the same snapshot and verify item evidence;
+- `eventId` of feedback events: to link failures, near misses, and human feedback to project fact sources.
 
-涉及 RSI 上下文的 run 还必须在 `contracts.json` 或对应证据中保存：
+An RSI injection missing `snapshotId`, hashes, or `manifest` can only be marked `INCONCLUSIVE` — never claim "context injected successfully". When a Provider Adapter returns `fallback`, record the fallback reason and the method actually used in the evidence too.
 
-- `snapshotId`：本次 Worker、开发或测试实际读取的快照；
-- `sourceHash`、`contentHash`：确认全局/项目/current 来源与注入内容没有漂移；
-- `provider` 和 `injectionMethod`：文件、Prompt 或 MCP；
-- `manifest` 引用：用于恢复同一快照和核对条目证据；
-- 反馈事件的 `eventId`：用于把失败、near miss、人工反馈与项目事实源关联。
+## Required Fields
 
-缺少 snapshotId、hash 或 manifest 的 RSI 注入只能标记为 `INCONCLUSIVE`，不能声称“上下文已成功注入”。Provider Adapter 返回 `fallback` 时，也必须把 fallback 原因和实际采用的方式写入证据。
-
-## 必要字段
-
-| 类型 | 必须保存 |
+| Type | Must Save |
 | --- | --- |
-| `command` | 命令、预期、实际、退出码、status、commit/release |
-| `api` | API 摘要、预期、实际、status、commit/release |
-| `browser` | 页面 URL、操作记录、页面断言、截图引用、预期、实际、status、commit/release |
-| `smoke` | 命令、退出码、预期、实际、status、commit/release |
+| `command` | Command, expected, actual, exit code, status, commit/release |
+| `api` | API summary, expected, actual, status, commit/release |
+| `browser` | Page URL, action log, page assertions, screenshot reference, expected, actual, status, commit/release |
+| `smoke` | Command, exit code, expected, actual, status, commit/release |
 
-页面证据还应尽量保存 trace、console/network 摘要和下载 checksum。截图、URL、操作或断言缺失时不能标记成功。
+Page evidence should also save trace, console/network summaries, and download checksums whenever possible. Without screenshots, URL, actions, or assertions, never mark success.
 
-## 结果语义
+## Result Semantics
 
-- `FAILED`：证据明确失败。
-- `INCONCLUSIVE`：证据缺失、版本不匹配或无法建立当前版本绑定。
-- `VERIFIED`：每条验收都有完整、通过且绑定当前 commit/release 的证据。
+- `FAILED`: evidence clearly fails.
+- `INCONCLUSIVE`: evidence is missing, version binding mismatches, or binding to the current version cannot be established.
+- `VERIFIED`: every acceptance criterion has complete, passing evidence bound to the current commit/release.
 
-只有 `VERIFIED` 才能进入最终审计和部署决策。文件 bundle 自带 SHA-256 内容哈希，可用于交接时确认内容没有被替换。
+Only `VERIFIED` may proceed to final audit and deployment decision. The bundle file carries its own SHA-256 content hash to confirm at handoff time that contents were not replaced.

@@ -1,21 +1,21 @@
-# 图表规范
+# Chart Guidelines
 
-仪表盘、统计页等图表场景的轻量规则。不追求复杂可视化，够用、克制、不 AI 脸。
+Lightweight rules for charts on dashboards and analytics pages: do not chase complex visualization — keep it sufficient, restrained, and free of generic AI styling.
 
-## 取色
+## Colors
 
-- 图表系列色从当前主题色板派生，固定顺序取：强调色 → 成功绿 → 警告橙 → 正蓝 → 灰阶。禁止用组件库的默认彩虹配色。
-- 单一系列时直接用强调色；对比"好/坏"两系列时用成功绿/失败红。
-- 网格线用 `--border` 细线，坐标轴文字用次要文字色 12px。
+- Derive chart series colors from the current theme palette in a fixed order: accent → success green → warning orange → standard blue → grayscale. Never use a component library's default rainbow palette.
+- For a single series, use the accent color directly; for two-series "good/bad" comparisons, use success green / failure red.
+- Grid lines use thin `--border` lines; axis labels use 12px secondary text color.
 
-## 形式
+## Form
 
-- 只用 2D 图表：折线、柱状、环形、面积；不用 3D 图表、不用阴影立体效果。
-- 环形图最多 5 个分块，超出合并为"其他"。
-- 大数字指标卡：数值用 28px 粗体 + 等宽数字，标签 12px 次要色，趋势用小箭头 + 百分比（绿涨红跌或按语义）。
+- Use 2D charts only: line, bar, donut, area — never 3D charts or shadowed pseudo-3D effects.
+- Donut charts have at most 5 slices; merge anything beyond that into "Other".
+- Large metric cards: value in 28px bold + tabular numbers, label in 12px secondary color, trend shown as a small arrow + percentage (green up / red down, or by semantics).
 
-## 数据标注
+## Data Labels
 
-- 图表上的数字用 12px 等宽，避免长数字换行错位。
-- 没有真实数据时，用明确标注的演示数据填满图表，不交空图表或整屏破折号。
-- tooltip 跟随主题卡片样式（`--card-bg` + 细边框 + 圆角），不用浏览器默认样式。
+- Numbers on charts use 12px tabular/monospace figures to avoid line-wrap misalignment of long numbers.
+- When real data is unavailable, fill charts with clearly labeled demo data — never deliver empty charts or a screen full of dashes.
+- Tooltips follow the theme card style (`--card-bg` + hairline border + border-radius), never browser-default styling.

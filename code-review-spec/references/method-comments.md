@@ -1,18 +1,18 @@
-# 方法注释规范示例
+# Method Comment Examples
 
-> **说明**：示例中的 `{author}` 为占位符，实际值按 [../spec.md](../spec.md) 第 2 节"作者标识"的解析顺序确定（用户指定 → 项目既有约定 → git 配置 → 提问确认），禁止写死固定值。
+> **Note**: `{author}` in the examples is a placeholder — resolve its actual value per §2 "Author Tag" in [../spec.md](../spec.md) (user-specified → default `lvdaxianer@yeah.net` → project convention → git config → ask user). Never hardcode a fixed author. Per spec, write new/modified code comments in Chinese in actual code; English below illustrates structure only.
 
 ## Java
 
 ```java
 /**
- * 方法功能的简要描述
+ * Brief description of what the method does
  *
- * @param paramName 参数描述（有效值、无效值）
- * @param paramName2 参数描述
- * @return 返回值描述（可能的值、边界情况）
+ * @param paramName Parameter description (valid and invalid values)
+ * @param paramName2 Parameter description
+ * @return Return value description (possible values, edge cases)
  * @author {author}
- * @date 创建日期（格式：yyyy-MM-dd）
+ * @date Creation date (format: yyyy-MM-dd)
  */
 public void methodName(String paramName) {
 
@@ -22,13 +22,13 @@ public void methodName(String paramName) {
 ## Go
 
 ```go
-// MethodName 方法功能的简要描述
+// MethodName Brief description of what the method does
 //
 // Parameters:
-//   - paramName: 参数描述（有效值、无效值）
-//   - paramName2: 参数描述
+//   - paramName: Parameter description (valid and invalid values)
+//   - paramName2: Parameter description
 //
-// Returns: 返回值描述（可能的值、边界情况）
+// Returns: Return value description (possible values, edge cases)
 //
 // Author: {author}
 // Date: 2024-01-15
@@ -39,15 +39,15 @@ func MethodName(paramName string) {
 
 ## TypeScript / Vue
 
-> JSDoc 必须使用多行格式：`/**` 与 `*/` 各自独占一行，方法描述和每个以 `@` 开头的文档标签各自独占一行。禁止将多个标签压缩到同一行。
+> JSDoc must use multi-line format: `/**` and `*/` each on their own line, and the method description and each `@` tag on their own lines. Never compress multiple tags onto one line.
 
 ```typescript
 /**
- * 方法功能的简要描述
+ * Brief description of what the method does
  *
- * @param paramName - 参数描述（有效值、无效值）
- * @param paramName2 - 参数描述
- * @returns 返回值描述（可能的值、边界情况）
+ * @param paramName - Parameter description (valid and invalid values)
+ * @param paramName2 - Parameter description
+ * @returns Return value description (possible values, edge cases)
  * @author {author}
  * @date 2024-01-15
  */
@@ -56,10 +56,10 @@ function methodName(paramName: string): void {
 }
 
 /**
- * Vue 组合式函数示例
+ * Vue composable example
  *
- * @param userId - 用户 ID（有效值 > 0）
- * @returns 用户信息对象
+ * @param userId - User ID (valid value > 0)
+ * @returns User info object
  * @author {author}
  * @date 2024-01-15
  */
@@ -69,13 +69,13 @@ async function fetchUser(userId: number): Promise<User> {
 ```
 
 ```typescript
-// Vue 组件方式（script setup）
+// Vue component form (script setup)
 // <script setup lang="ts">
 /**
- * 获取用户信息
+ * Fetch user information
  *
- * @param userId - 用户 ID（有效值 > 0）
- * @returns 用户信息对象
+ * @param userId - User ID (valid value > 0)
+ * @returns User info object
  * @author {author}
  * @date 2024-01-15
  */
@@ -89,14 +89,14 @@ const getUser = async (userId: number): Promise<User> => {
 ```python
 def method_name(param_name: str) -> None:
     """
-    方法功能的简要描述
+    Brief description of what the method does
 
     Args:
-        param_name: 参数描述（有效值、无效值）
-        param_name2: 参数描述
+        param_name: Parameter description (valid and invalid values)
+        param_name2: Parameter description
 
     Returns:
-        返回值描述（可能的值、边界情况）
+        Return value description (possible values, edge cases)
 
     Author: {author}
     Date: 2024-01-15
@@ -107,16 +107,16 @@ def method_name(param_name: str) -> None:
 ```python
 async def fetch_user(user_id: int) -> dict:
     """
-    获取用户信息
+    Fetch user information
 
     Args:
-        user_id: 用户 ID（有效值 > 0）
+        user_id: User ID (valid value > 0)
 
     Returns:
-        用户信息字典
+        Dictionary of user information
 
     Raises:
-        UserNotFoundError: 用户不存在时抛出
+        UserNotFoundError: Raised when the user does not exist
 
     Author: {author}
     Date: 2024-01-15

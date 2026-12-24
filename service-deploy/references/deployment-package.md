@@ -1,56 +1,56 @@
 # Deployment Package Contract
 
-这是面向交付方的部署包标准。部署包不是单独的 JAR、镜像或 YAML 文件，而是包含版本身份、模式材料、运行时闭包、操作入口、文档和验证证据的完整交付单元。
+This is the delivery package standard for package producers. A deployment package is not a standalone JAR, image, or YAML file — it is a complete delivery unit bundling version identity, per-mode materials, runtime closure, operator entrypoints, documentation, and verification evidence.
 
-## 1. 交付包身份
+## 1. Package Identity
 
-包文件名 MUST 使用：
+Package archive filenames MUST follow:
 
 ```text
 <service-name>-package-<package-version>-<YYYYMMDD>-<architecture>.tar.gz
 ```
 
-禁止使用 `latest.zip`、`final.tar.gz`、`正式版.zip` 等不可追溯名称。包版本、应用版本和服务器发布 ID 是三个不同字段：
+Untraceable names such as `latest.zip`, `final.tar.gz`, or `production-final.zip` are forbidden. Package version, application version, and server release ID are three distinct fields:
 
-| 身份 | 作用 | 来源 |
+| Identity | Purpose | Origin |
 | --- | --- | --- |
-| `package_version` | 交付包不可变版本 | 构建发布流程 |
-| `application_version` | 包内程序版本 | 应用构建产物 |
-| `release_id` | 客户机器上的一次发布 | 部署锁和 sequence.state |
+| `package_version` | Immutable delivery package version | Build/release pipeline |
+| `application_version` | Version of the program inside the package | Application build artifact |
+| `release_id` | One deployment on the customer machine | Deploy lock and `sequence.state` |
 
-包内 `package-manifest.json` MUST 记录包版本、应用版本、构建时间、源码提交号、支持系统、CPU 架构、支持模式、离线能力、权限、端口、迁移提示、入口、每个文件的 SHA-256、模式 payload、默认持久化资源目录和 `preflight` 契约。资源目录至少包含前端、后端、lib、conf、数据库、MinIO/对象存储，并标记镜像默认值、容器扩展路径、只读属性、覆盖许可、备份要求和“必须客户确认”。
+`package-manifest.json` inside the package MUST record package version, application version, build time, source commit, supported OS, CPU architecture, supported modes, offline capability, permissions, ports, migration notes, entrypoints, per-file SHA-256, mode payloads, default persistence resource directories, and the `preflight` contract. The resource inventory covers at least frontend, backend, lib, conf, database, and MinIO/object storage, marking image defaults, container extension paths, read-only attributes, override permission, backup requirements, and "must be confirmed by customer".
 
-## 1.1 一键部署 preflight 契约
+## 1.1 One-Click Deployment Preflight Contract
 
-`preflight` MUST 声明通用检查、所支持模式检查、端口冲突策略、目标路径最小可用字节和 inode、owner/group/模式/读写执行能力、内存/CPU/文件描述符/进程数、依赖和回滚空间。构包校验只检查这些字段是否完整、安全且可解析；目标机的端口冲突、实际磁盘空间/inode、权限和依赖连通性由 `./doctor.sh` 只读检查。
+`preflight` MUST declare common checks, supported-mode checks, port conflict policy, minimum free bytes and inodes on target paths, owner/group/mode and read/write/execute permission requirements, memory/CPU/file descriptors/process limits, dependencies, and rollback space. Package validation only checks these fields are complete, safe, and parseable; actual port conflict, disk space/inodes, permission, and dependency connectivity on the target host are checked read-only by `./doctor.sh`.
 
-构包校验、doctor 和 deploy 的关系必须固定为：
+The relationship between package validation, doctor, and deploy is fixed:
 
 ```text
 package-contract-test.sh  ->  ./doctor.sh  ->  ./deploy.sh
-       静态事实                 现场事实          变更门禁
+     Static facts               Site facts        Mutation gate
 ```
 
-缺少 preflight、端口冲突、空间/inode、权限或报告绑定时，安装器只能输出 dry-run，不得停止、写入、创建容器/Pod 或切换 lib。
+When preflight declarations, port conflict checks, space/inode, permission declarations, or report binding are missing, the installer may output `dry-run` only — it must not stop services, write files, create containers/Pods, or switch `lib`.
 
-## 2. 推荐目录
+## 2. Recommended Directory Layout
 
 ```text
 deploy-package/
-├── install.sh                  # 唯一一次性包根入口
+├── install.sh                  # Single one-time package-root entrypoint
 ├── package-manifest.json
 ├── checksums.sha256
 ├── docs/
-│   ├── 00-开始部署.md
-│   ├── 01-部署方式怎么选.md
-│   ├── 02-本机直接运行.md
-│   ├── 03-Docker部署.md
-│   ├── 04-Kubernetes部署.md
-│   ├── 升级.md
-│   ├── 回滚.md
-│   ├── 卸载.md
-│   ├── 故障排查.md
-│   └── 交付验收单.md
+│   ├── 00-getting-started.md
+│   ├── 01-choosing-a-mode.md
+│   ├── 02-direct-host.md
+│   ├── 03-docker.md
+│   ├── 04-kubernetes.md
+│   ├── upgrade.md
+│   ├── rollback.md
+│   ├── uninstall.md
+│   ├── troubleshooting.md
+│   └── acceptance-checklist.md
 ├── modes/
 │   ├── vm/
 │   │   ├── runtime/
@@ -66,98 +66,98 @@ deploy-package/
 │       └── scripts/
 └── app/
     ├── application/
-    ├── bin/                    # 安装后 service_root/bin 的九个脚本
+    ├── bin/                    # The nine scripts installed into service_root/bin
     ├── config.schema.json
     ├── health/
     └── smoke/
 ```
 
-如果某个模式不在包的支持矩阵中，manifest MUST 明确列出不支持原因；不能留下看起来可用但未验证的半套目录。
+If a mode is not in the package's support matrix, the manifest MUST state why explicitly — never leave half-populated directories that look usable but are unverified.
 
-交付包根目录只有 install.sh，负责一次性校验、首次安装和升级引导。安装完成后，部署器必须在最终 `<service-root>/bin/` 物理化九个入口；后续日常运维不得回到包根目录，也不得直接调用 release 内部 shell。
+The package root holds only `install.sh`, responsible for one-time verification, initial install, and upgrade bootstrap. After installation, the deployer must materialize the nine entrypoints physically under `<service-root>/bin/`. Subsequent daily operations must neither return to the package root nor invoke release-internal shell scripts directly.
 
-## 3. 三种模式必须准备的内容
+## 3. Materials Required by Each of the Three Modes
 
-### 本机直接运行
+### Direct Host Execution
 
-- 应用完整文件和 SHA-256。
-- 已验证的运行时，或包内可离线使用的运行时。
-- systemd unit 或明确的 manual-foreground/manual-background 生命周期材料。
-- 外置配置模板、数据目录初始化、日志目录和备份说明。
-- status、readiness、liveness、启动日志和业务 smoke 检查。
-- 重启恢复、升级和回滚脚本。
+- Complete application files and SHA-256.
+- Verified runtime, or a runtime bundled in the package for offline use.
+- systemd unit or explicit `manual-foreground` / `manual-background` lifecycle materials.
+- External config templates, data directory initialization, log directory, and backup instructions.
+- Status, readiness, liveness, startup-log, and business smoke checks.
+- Restart recovery, upgrade, and rollback scripts.
 
 ### Docker
 
-- 已验证的 immutable release tag。
-- `registry` 模式的 manifest digest，或 `local-daemon`/`archive` 模式的 local image ID。
-- 离线 `docker save` 归档及 SHA-256，或已验证 Registry 信息。
-- 渲染后的 Compose/CLI 清单，使用物理绝对路径，不使用 `current` 或其他隐式 selector 解析挂载源。
-- 默认资源持久化确认表：前端、后端、`lib`、`conf`、数据库、MinIO/对象存储、索引和其他不可重建资源逐项确认。
-- 持久化挂载 manifest：客户确认的绝对宿主机路径、容器路径、用途、只读、备份和恢复方法；代码/配置覆盖目录可以为空但必须存在于清单。
-- release-bound override delta、override_chain、文件校验和和加载顺序。
-- 离线/受限出网启动、容器身份、健康和业务 smoke 证据。
+- Verified immutable release tag.
+- Registry mode manifest digest, or `local-daemon` / `archive` mode local image ID.
+- Offline `docker save` archive with SHA-256, or verified Registry info.
+- Rendered Compose/CLI manifests using physical absolute paths — never `current` or other implicit selectors as mount sources.
+- Default resource persistence confirmation table: frontend, backend, `lib`, `conf`, database, MinIO/object storage, indexes, and other non-rebuildable resources confirmed item by item.
+- Persistence mount manifest: customer-confirmed absolute host paths, container paths, purpose, read-only flag, backup, and restore method. Code/config override directories may be empty but must exist in the manifest.
+- Release-bound override delta, `override_chain`, file checksums, and load order.
+- Offline / egress-restricted startup, container identity, health, and business smoke evidence.
 
 ### Kubernetes
 
-- 已有集群的接入前置说明；本包不安装 Kubernetes。
-- Namespace、权限、镜像来源、ConfigMap/Secret 输入、持久化存储和服务暴露声明。
-- 默认资源持久化确认表：前端、后端、`lib`、`conf`、数据库、MinIO/对象存储、索引和其他不可重建资源逐项选择 PVC/PV 或 external-managed。
-- 现有 PVC/PV、StorageClass、容量、访问模式、绑定检查、备份和恢复证据；禁止以 `hostPath` 作为缺失存储的替代。
-- Deployment/Service/Ingress/探针/资源限制等 manifest 或 Helm values。
-- 离线镜像导入或私有仓库方案。
-- rollout、readiness、业务 smoke、升级和回滚检查。
-- `kubectl` context 和 namespace 防误操作检查。
+- Prerequisites for connecting to an existing cluster; the package never installs Kubernetes.
+- Namespace, permissions, image source, ConfigMap/Secret inputs, persistence storage, and service exposure declarations.
+- Default resource persistence confirmation table: frontend, backend, `lib`, `conf`, database, MinIO/object storage, indexes, and other non-rebuildable resources each mapped to existing PVC/PV or `external-managed`.
+- Existing PVC/PV, StorageClass, capacity, access modes, binding checks, backup, and restore evidence — never substitute `hostPath` for missing storage.
+- Deployment/Service/Ingress/probe/resource-limit manifests or Helm values.
+- Offline image import or private registry plan.
+- Rollout, readiness, business smoke, upgrade, and rollback checks.
+- Guardrails against wrong `kubectl` context and namespace.
 
-## 4. 构包和交付前验证
+## 4. Package Build and Pre-Delivery Verification
 
-1. 锁定源码提交、应用版本、包版本、系统和架构支持矩阵。
-2. 生成包目录、manifest、checksums 和文档。
-3. 运行 `scripts/package-contract-test.sh <package-root>`。
-4. 在干净的支持系统上执行 `doctor.sh`，验证端口冲突、磁盘空间/inode、权限和资源结果，再执行首次部署、重启、验收、升级和回滚。
-5. 在 Docker 模式验证离线镜像导入；在 Kubernetes 模式验证已有集群和 namespace 权限。
-6. 检查失败发布是否保留证据，检查数据目录和客户目录是否未被误写。
-7. 发布包文件、SHA-256、适用手册和交付验收单；禁止只发程序文件。
+1. Pin source commit, application version, package version, and OS/architecture support matrix.
+2. Generate package directories, manifest, checksums, and docs.
+3. Run `scripts/package-contract-test.sh <package-root>`.
+4. Run `doctor.sh` on a clean supported OS, verify port conflict, disk space/inodes, permission and resource results, then execute first deploy, restart, acceptance, upgrade, and rollback.
+5. In Docker mode verify offline image import; in Kubernetes mode verify an existing cluster and namespace permissions.
+6. Verify failed releases keep evidence and customer data/directory paths were not wrongly written.
+7. Release the package archive, SHA-256, matching handbook, and acceptance checklist together — never ship bare program files alone.
 
-## 4.1 资源持久化确认门禁
+## 4.1 Resource Persistence Confirmation Gate
 
-包内必须提供可打印的资源确认表。默认至少包含以下行：
+The package must include a printable resource confirmation table. By default it contains at least these rows:
 
-| 资源 | 镜像是否有默认值 | 客户必须确认的目标 | 默认覆盖方式 |
+| Resource | Image Default Exists? | Customer-Confirmed Target | Default Override Method |
 | --- | --- | --- | --- |
-| 前端 | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | 独立 frontend extension point，只读 |
-| 后端 | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | 独立 backend extension point，只读 |
-| `lib` | 是 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | 独立 lib extension point，只读 |
-| `conf` | 可以有 | Docker 宿主机绝对路径 / Kubernetes PVC/PV | 外部配置路径，只读 |
-| 数据库数据 | 通常没有 | 独立宿主机路径/PVC/PV 或外部数据库 | 独立可写数据挂载 |
-| MinIO/对象存储数据 | 通常没有 | 独立宿主机路径/PVC/PV 或外部对象存储 | 独立可写数据挂载 |
-| 索引/其他不可重建数据 | 按服务声明 | 独立宿主机路径/PVC/PV 或 external-managed | 按清单声明 |
+| Frontend | Yes | Docker absolute host path / Kubernetes PVC/PV | Dedicated frontend extension point, read-only |
+| Backend | Yes | Docker absolute host path / Kubernetes PVC/PV | Dedicated backend extension point, read-only |
+| `lib` | Yes | Docker absolute host path / Kubernetes PVC/PV | Dedicated lib extension point, read-only |
+| `conf` | May exist | Docker absolute host path / Kubernetes PVC/PV | External config path, read-only |
+| Database data | Usually no | Dedicated host path/PVC/PV or external DB | Dedicated writable data mount |
+| MinIO / object storage data | Usually no | Dedicated host path/PVC/PV or external object storage | Dedicated writable data mount |
+| Indexes / other non-rebuildable data | Per service declaration | Dedicated host path/PVC/PV or `external-managed` | Per manifest declaration |
 
-每一行都必须记录决定、确认人、确认时间、备份策略、恢复步骤和记录路径。未确认不得执行停止、写入、容器/Pod 创建或 `lib` 切换；只能输出 dry-run。
+Each row must record decision, confirmer, confirmation time, backup policy, restore steps, and record path. Without confirmation, stopping services, writing files, creating containers/Pods, or switching `lib` is forbidden — output dry-run only.
 
-## 5. 包内禁止内容
+## 5. Forbidden Contents Inside Packages
 
-- 生产密码、Token、私钥和真实连接串。
-- 研发机器绝对路径、实时 `conf/`、日志、release records 或客户数据。
-- 启动时联网下载或安装依赖的脚本。
-- 仅有 `latest` 的镜像身份。
-- 要求实施人员直接编辑复杂 YAML、JSON 或 shell 环境文件的隐式步骤。
-- 没有 owner、权限、备份和恢复策略的持久化目录。
+- Production passwords, tokens, private keys, or real connection strings.
+- Developer machine absolute paths, live `conf/`, logs, release records, or customer data.
+- Scripts that download or install dependencies over the network at startup.
+- Image identities with only a `latest` tag.
+- Implicit steps requiring implementers to hand-edit complex YAML, JSON, or shell env files.
+- Persistence directories lacking an owner, permissions, backup, or restore policy.
 
-## 6. 目录确认要求
+## 6. Directory Confirmation Requirement
 
-`deploy.sh` 必须在任何停止、创建目录、写入配置或导入镜像前显示并确认：
+Before any service stop, directory creation, config write, or image import, `deploy.sh` must display and ask the customer to confirm:
 
 ```text
-部署根目录：________________
-配置目录：__________________
-数据目录：__________________
-日志目录：__________________
-备份目录：__________________
-运行账号：__________________
-服务端口：__________________
-最小磁盘空间/inode：_________
-目录 owner/group/权限：_______
+Deployment root (service_root): ________________
+Config directory: _____________________________
+Data directory: _______________________________
+Log directory: ________________________________
+Backup directory: _____________________________
+Runtime account: ______________________________
+Service ports: ________________________________
+Minimum free disk bytes / inodes: ______________
+Directory owner/group/permissions: _____________
 ```
 
-部署根目录是最终物理 `service_root`，不得自动追加 `service_name`。`/opt` 只能是待客户确认的建议值。确认结果和物理路径 MUST 写入部署记录。
+Deployment root is the final physical `service_root` — `service_name` must never be auto-appended. `/opt` is only a suggested default pending customer confirmation. Confirmed results and physical paths MUST be written into the deployment record.

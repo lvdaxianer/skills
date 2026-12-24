@@ -1,31 +1,31 @@
-# 空值处理规范示例（Null Safety）
+# Null Safety Examples
 
-> **通用原则**：禁止直接返回 `null`，必须使用语言提供的空值安全机制。
+> **General rule**: Directly returning `null` is forbidden — use the language's null-safe mechanisms.
 
 ## Java
 
-### 使用 Optional 包装返回值
+### Wrap Return Values in Optional
 
 ```java
-// 错误：直接返回 null
+// Wrong: returning null directly
 public User findUserById(Long id) {
     User user = userRepository.findById(id);
-    return user;  // 可能返回 null
+    return user;  // May return null
 }
 
-// 正确：使用 Optional 包装
+// Correct: wrap in Optional
 public Optional<User> findUserById(Long id) {
     return userRepository.findById(id);
 }
 
-// 正确：调用方使用 Optional 处理
+// Correct: caller handles Optional
 public String getUserName(Long id) {
     return findUserById(id)
         .map(User::getName)
-        .orElse("匿名用户");  // 提供默认值
+        .orElse("Guest");  // Provide a default value
 }
 
-// 正确：使用 Optional 的链式调用
+// Correct: fluent Optional chaining
 public Optional<String> getUserEmail(Long id) {
     return findUserById(id)
         .filter(User::isActive)
@@ -33,169 +33,169 @@ public Optional<String> getUserEmail(Long id) {
 }
 ```
 
-### Optional 使用规范
+### Optional Usage Rules
 
 ```java
-// 错误：直接调用 get()，可能抛出 NoSuchElementException
+// Wrong: calling get() directly can throw NoSuchElementException
 Optional<User> user = findUserById(id);
-User result = user.get();  // 危险！
+User result = user.get();  // Dangerous!
 
-// 正确：使用 orElse() 提供默认值
+// Correct: provide a default with orElse()
 User result = user.orElse(new User());
 
-// 正确：使用 orElseThrow() 提供明确异常
+// Correct: throw a clear exception with orElseThrow()
 User result = user.orElseThrow(() -> new UserNotFoundException(id));
 
-// 正确：使用 ifPresent() 进行条件操作
-user.ifPresent(u -> log.info("找到用户: {}", u.getName()));
+// Correct: conditional action with ifPresent()
+user.ifPresent(u -> log.info("User found: {}", u.getName()));
 
-// 错误：Optional 作为参数传入
-public void processUser(Optional<User> user) { ... }  // 不推荐
+// Wrong: Optional as a method parameter
+public void processUser(Optional<User> user) { ... }  // Not recommended
 
-// 正确：参数直接传对象，方法内处理空值
+// Correct: pass the object directly and handle null inside the method
 public void processUser(User user) {
     if (user == null) {
-        // 处理空值情况
+        // Handle absent value
         return;
     }
-    // 正常处理
+    // Normal handling
 }
 ```
 
 ## TypeScript
 
-### 严格空值检查
+### Strict Null Checks
 
 ```typescript
-// 错误：未声明可能的空值
+// Wrong: undeclared possible undefined
 function findUserById(id: number): User {
-    return users.find(u => u.id === id);  // 返回 User | undefined
+    return users.find(u => u.id === id);  // Actually returns User | undefined
 }
 
-// 正确：显式声明返回类型
+// Correct: explicit return type
 function findUserById(id: number): User | undefined {
     return users.find(u => u.id === id);
 }
 
-// 正确：调用方处理 undefined
+// Correct: caller handles undefined
 function getUserName(id: number): string {
     const user = findUserById(id);
     if (user === undefined) {
-        return "匿名用户";  // 提供默认值
+        return "Guest";  // Default value
     }
     return user.name;
 }
 
-// 正确：使用可选链和空值合并
-const userName = findUserById(id)?.name ?? "匿名用户";
-const userEmail = user?.profile?.email ?? "";  // 多层可选链
+// Correct: optional chaining and nullish coalescing
+const userName = findUserById(id)?.name ?? "Guest";
+const userEmail = user?.profile?.email ?? "";  // Multi-level optional chaining
 ```
 
-### 类型声明规范
+### Type Declaration Rules
 
 ```typescript
-// 错误：隐式 any 或不确定类型
-let result;  // 类型为 any
+// Wrong: implicit any or uncertain type
+let result;  // Type is any
 
-// 正确：显式声明可能为空
+// Correct: explicitly nullable/undefined
 let result: User | null = null;
 let items: User[] | undefined;
 
-// 正确：使用可选属性
+// Correct: optional properties
 interface User {
     id: number;
     name: string;
-    email?: string;  // 可选属性，可能为 undefined
+    email?: string;  // Optional — may be undefined
 }
 
-// 正确：函数参数可选声明
+// Correct: optional function parameter
 function updateUser(id: number, name?: string): void {
-    const finalName = name ?? "默认名称";
+    const finalName = name ?? "Unnamed";
 }
 ```
 
 ## Python
 
-### 使用 Optional 类型注解
+### Optional Type Annotations
 
 ```python
 from typing import Optional
 
-# 错误：返回类型不明确
+# Wrong: ambiguous return type
 def find_user_by_id(user_id: int):
-    return user_repository.find(user_id)  # 可能返回 None
+    return user_repository.find(user_id)  # May return None
 
-# 正确：显式声明 Optional
+# Correct: explicit Optional
 def find_user_by_id(user_id: int) -> Optional[User]:
     return user_repository.find(user_id)
 
-# 正确：调用方处理 None
+# Correct: caller handles None
 def get_user_name(user_id: int) -> str:
     user = find_user_by_id(user_id)
     if user is None:
-        return "匿名用户"  # 提供默认值
+        return "Guest"  # Default value
     return user.name
 
-# 正确：使用 3.10+ 语法
+# Correct: Python 3.10+ union syntax
 def find_user_by_id(user_id: int) -> User | None:
     return user_repository.find(user_id)
 ```
 
-### None 检查规范
+### None Checking Rules
 
 ```python
-# 错误：隐式布尔检查（可能误判空列表/空字符串）
+# Wrong: truthiness check can misclassify empty list or empty string
 if not user:
-    pass  # None、[]、""、" 都会进入
+    pass  # None, [], "", etc. all enter here
 
-# 正确：显式 None 检查
+# Correct: explicit None check
 if user is None:
     pass
 
-# 错误：与 None 使用 == 比较
+# Wrong: == comparison with None
 if user == None:
     pass
 
-# 正确：使用 is 比较
+# Correct: identity comparison with is
 if user is None:
     pass
 
-# 正确：使用 Walrus Operator (Python 3.8+)
+# Correct: Walrus operator (Python 3.8+)
 if (user := find_user_by_id(id)) is not None:
-    print(f"找到用户: {user.name}")
+    print(f"User found: {user.name}")
 ```
 
 ## Go
 
-### 返回错误而非 nil 指针
+### Return Error Instead of nil Pointer
 
 ```go
-// 错误：返回 nil 指针
+// Wrong: returning a pointer that may be nil
 func FindUserByID(id int64) *User {
     user, _ := userRepository.Find(id)
-    return user  // 可能返回 nil
+    return user  // May return nil
 }
 
-// 正确：返回值 + 错误
+// Correct: value + error
 func FindUserByID(id int64) (User, error) {
     user, err := userRepository.Find(id)
     if err != nil {
-        return User{}, err  // 返回零值 + 错误
+        return User{}, err  // Return zero value + error
     }
     return user, nil
 }
 
-// 正确：调用方处理错误
+// Correct: caller handles error
 func GetUserName(id int64) string {
     user, err := FindUserByID(id)
     if err != nil {
-        return "匿名用户"  // 提供默认值
+        return "Guest"  // Default value
     }
     return user.Name
 }
 
-// 正确：定义明确错误类型
-var ErrUserNotFound = errors.New("用户不存在")
+// Correct: define an explicit error value
+var ErrUserNotFound = errors.New("user not found")
 
 func FindUserByID(id int64) (User, error) {
     user, err := userRepository.Find(id)
@@ -206,62 +206,62 @@ func FindUserByID(id int64) (User, error) {
 }
 ```
 
-### 指针使用规范
+### Pointer Usage Rules
 
 ```go
-// 正确：结构体零值有效时，返回值而非指针
+// Correct: return value (not pointer) when struct zero value is valid
 type Config struct {
     Timeout int
     Retry   int
 }
 
 func DefaultConfig() Config {
-    return Config{Timeout: 30, Retry: 3}  // 返回值
+    return Config{Timeout: 30, Retry: 3}  // Value return
 }
 
-// 正确：必须区分"未设置"和"零值"时，使用指针
+// Correct: use pointer only when "unset" must differ from "zero"
 type Options struct {
-    Timeout *int  // nil 表示未设置
+    Timeout *int  // nil means unset
     Retry   *int
 }
 
 func ParseOptions(input string) Options {
-    // 当用户未指定时，保持 nil
+    // Keep nil when the user did not specify
     return Options{}
 }
 
-// 正确：检查指针是否为 nil
+// Correct: check pointer for nil
 func ApplyTimeout(opts Options) int {
     if opts.Timeout == nil {
-        return 30  // 使用默认值
+        return 30  // Use default
     }
     return *opts.Timeout
 }
 ```
 
-## 空值处理原则
+## Null Safety Principles
 
-### 返回值规范
+### Return Value Rules
 
-| 场景 | Java | TypeScript | Python | Go |
+| Scenario | Java | TypeScript | Python | Go |
 |------|------|------------|--------|-----|
-| 可能不存在 | `Optional<T>` | `T | undefined` | `Optional[T]` | `(T, error)` |
-| 明确不存在 | `orElseThrow()` | 抛出异常 | 抛出异常 | 返回错误 |
-| 提供默认值 | `orElse(default)` | `?? default` | `if None: default` | 处理错误返回默认 |
+| May not exist | `Optional<T>` | `T \| undefined` | `Optional[T]` | `(T, error)` |
+| Explicitly absent | `orElseThrow()` | Throw exception | Raise exception | Return error |
+| Provide default | `orElse(default)` | `?? default` | `if x is None: ...` | Handle error with default |
 
-### 参数规范
+### Parameter Rules
 
-| 场景 | 规范 |
+| Scenario | Rule |
 |------|------|
-| 必须存在 | 类型声明不含空值，方法内校验 |
-| 可选参数 | 使用 Optional/可选语法，或提供默认值 |
-| 禁止 Optional 作为参数 | Java: 参数不用 Optional，直接传对象 |
+| Must exist | Type excludes null; validate inside method |
+| Optional parameter | Use optional syntax or provide default |
+| Never pass Optional as parameter | Java: pass the object directly, not `Optional<T>` |
 
-### 检查规范
+### Checking Rules
 
-| 语言 | 正确方式 | 错误方式 |
+| Language | Correct | Wrong |
 |------|----------|----------|
-| Java | `Optional.isPresent()` | `optional.get()` 直接调用 |
-| TypeScript | `=== undefined` / `=== null` | `== null`（宽松相等） |
+| Java | `Optional.isPresent()` | Calling `optional.get()` bare |
+| TypeScript | `=== undefined` / `=== null` | `== null` (loose equality) |
 | Python | `is None` | `== None` / `if not x` |
-| Go | `== nil`（指针） | 隐式忽略错误返回值 |
+| Go | `== nil` (pointers) | Silently ignoring returned errors |

@@ -1,42 +1,42 @@
 ---
 name: console-ui-style
-description: 管理后台/控制台类 Web 应用的 UI 风格规范：固定结构（窄侧栏、浮出子菜单、紧凑列表、右侧抽屉、NProgress、左宣讲右表单登录页）+ 按参考图或基准现场推导色板的方法，非 AI 模板脸。当实现此类应用的布局、导航、列表、详情、登录页或页面切换动画时使用。触发词：布局、后台、控制台、导航、侧栏、列表页、详情抽屉、登录页、加载动画、主题、色板。
+description: UI style specification for admin/console web applications — fixed structure (narrow sidebar, flyout submenus, compact lists, right-side drawers, NProgress, split-screen login page with brand pitch on the left and form on the right) plus a method to derive a color palette from a reference image or baseline (avoiding generic AI-looking templates). Use when implementing layouts, navigation, lists, detail drawers, login pages, or route transition animations for such apps. Triggers include layout, admin console, dashboard shell, navigation, sidebar, list page, detail drawer, login page, loading animation, theme, and color palette.
 ---
 
-# 控制台类应用 UI 风格规范
+# Console Web Application UI Style Specification
 
-实现前端页面（尤其是后台/控制台类应用）时遵循本规范。细节分别见 references 目录，本文只列必须遵守的要点：
+Follow this specification when implementing frontend pages, especially admin/console applications. Details live in `references/`; this file lists only the must-follow essentials:
 
-- [references/structure.md](references/structure.md)：结构规范（布局、分辨率、子菜单、列表、抽屉、动画、登录页）
-- [references/themes.md](references/themes.md)：色板推导方法与基准色板
-- [references/tokens.md](references/tokens.md)：字体字阶与 CSS 变量命名
-- [references/charts.md](references/charts.md)：图表取色与形式规范
-- [references/gates.md](references/gates.md)：交付门禁（Floor/Reflex/Finish 分级 + 双视口截图与冷审查流程）
-- [references/feedback.md](references/feedback.md)：空态/加载/失败/无权限四态与消息反馈
+- [references/structure.md](references/structure.md): Structure spec (layout, resolution, submenus, lists, drawers, animations, login page)
+- [references/themes.md](references/themes.md): Palette derivation method and baseline palettes
+- [references/tokens.md](references/tokens.md): Type scale and CSS variable naming
+- [references/charts.md](references/charts.md): Chart colors and form rules
+- [references/gates.md](references/gates.md): Delivery gates (Floor/Reflex/Finish tiers + dual-viewport screenshots and cold review)
+- [references/feedback.md](references/feedback.md): Empty/loading/failure/no-permission states and toast feedback
 
-## 结构要点（详见 references/structure.md）
+## Structure Essentials (Details in references/structure.md)
 
-1. **布局**：窄左侧栏（64–88px，图标+小标签，深色底浅字），主内容区顶部细面包屑栏，页面头部"英文小标签 + 大标题 + 灰色描述"三层结构。
-2. **多语言**：必须实现，至少中/英；文案全部走 i18n 键值不硬编码，切换入口在用户菜单。
-2. **分辨率**：PC 端 1440 × 900 设计基准，1280 兜底无横向滚动；不写死像素宽度；抽屉用 `min(560px, 90vw)`；验收时先后验 1440 × 900 再验 1920。
-3. **子菜单**：侧栏内不展开，选中/悬停时向右浮出 popover 小菜单，颜色跟随主题。
-4. **列表**：紧凑行高 36–40px，细分隔线 + hover 底色，药丸 Tab + 搜索 + 总数，状态用彩色圆点；固定页码分页（不用无限滚动），行内操作超过 2 个收纳进"⋯"。
-4b. **实体卡片网格**（项目/应用类）：圆点+类型标签 + 标题/描述 + 统计行 + 底部操作行；`auto-fill, minmax(320px,1fr)` 自适应列数，1440 约 3 列、1920 约 4 列。
-5. **弹框**：一切弹框（详情/表单/确认）都是右侧滑出抽屉，不用居中 modal。
-6. **路由切换**：顶部 NProgress 细进度条（主题强调色），内容淡入轻上移。
-7. **登录页**：左侧深色品牌宣讲区（标语 + 2×3 特性卡片），右侧表单；登录后全屏深色加载页（logo + 进度条 + 文案）约 1–1.5s 再进首页。
+1. **Layout**: Narrow left sidebar (64–88px, icon + small label, light text on dark background), thin breadcrumb bar at the top of the main content area, and a three-tier page header ("uppercase English eyebrow label + large title + gray description").
+2. **i18n**: Mandatory — at least Chinese and English. All copy goes through i18n keys (never hardcoded), with the language switcher inside the user menu.
+3. **Resolution**: Design baseline for PC is 1440 × 900, with 1280 fallback without horizontal scrolling. Never hardcode pixel widths that overflow. Drawers use `min(560px, 90vw)`. Verify at 1440 × 900 first, then 1920.
+4. **Submenus**: Never expand inline inside the sidebar. On select/hover, float a popover menu to the right of the sidebar, themed to match.
+5. **Lists**: Compact row height 36–40px, hairline dividers + hover background, pill tabs + search + total count, status shown as colored dots. Fixed page-number pagination (no infinite scroll); inline row actions beyond 2 collapse into a "⋯" menu.
+6. **Entity card grids** (projects/apps): Dot + type tag + title/description + stats row + bottom action row; `auto-fill, minmax(320px,1fr)` responsive columns (~3 columns at 1440, ~4 at 1920).
+7. **Dialogs**: Every dialog (detail/form/confirmation) is a right-side slide-out drawer — never a centered modal.
+8. **Route transitions**: Thin NProgress bar at the top (theme accent color), plus a subtle content fade-in with slight upward shift.
+9. **Login page**: Left dark brand pitch area (slogan + 2×3 feature card grid), right form. After login, show a full-screen dark loading page (logo + progress bar + text) for ~1–1.5s before entering the home page.
 
-## 色板要点（详见 references/themes.md）
+## Palette Essentials (Details in references/themes.md)
 
-- 主题不是模板：有参考图就从图中提取色板；没有就从主色按固定比例关系生成，4 套基准色板只作起点或兜底。
-- 反 AI 脸：纯色低饱和，不要紫蓝渐变、玻璃拟态、发光描边、装饰性 3D。
-- 定下色板后必须做对比度回测，再开始铺页面；同项目全站一套 CSS 变量。
+- A theme is not a fixed template: with a reference image, extract the palette from it; without one, derive it from a primary color using fixed proportional relationships. The 4 baseline palettes are starting points or fallbacks only.
+- Anti-AI-look: pure, low-saturation colors. No purple-blue gradients, glassmorphism, glowing borders, or decorative 3D.
+- After choosing the palette, run a contrast re-check before building out pages. Use one shared set of CSS variables across the whole project.
 
-## 执行约定
+## Execution Conventions
 
-- **组件库优先**：项目已有组件库（Ant Design / Element Plus / Naive UI 等）时，一切能用组件库实现的（表格、抽屉、弹层、分页、Toast、骨架屏、下拉菜单等）必须用组件库组件，只覆盖样式变量对齐本规范；组件库确实没有的组件才自己封装，且风格与规范一致。组件库的选择跟随项目现状，不主动引入新库。
-- 交付前走门禁：Floor 项全过、双视口截图、新上下文 agent 冷审查（见 gates.md）。
-- 加载用骨架屏，空态带引导按钮，失败给重试；toast 固定右上角（见 feedback.md）。
-- 字体字阶与 CSS 变量按 tokens.md 执行，组件内禁止写死色值和字号。
-- 色板微调方向由执行者按产品气质自行决定，不把"选哪套、什么颜色"反问用户；用户给了品牌/参考时严格照参考。
-- 同项目只此一套色板；结构规范不随主题改变。
+- **Component-library first**: When the project already uses a component library (Ant Design / Element Plus / Naive UI, etc.), everything the library can provide (tables, drawers, popovers, pagination, toasts, skeletons, dropdowns) must use library components with style variables overridden to match this spec. Only build custom wrappers for components the library genuinely lacks, keeping them consistent with this spec. Follow the project's existing library choice; do not introduce a new library on your own.
+- **Delivery gates**: Pass all Floor items, capture dual-viewport screenshots, and run a cold review by an agent in a fresh context (see [gates.md](references/gates.md)).
+- **Feedback**: Skeleton screens for loading, guided CTA buttons for empty states, retry buttons for failures, and toasts pinned to the top-right corner (see [feedback.md](references/feedback.md)).
+- **Tokens**: Follow type scale and CSS variable rules in [tokens.md](references/tokens.md); never hardcode color values or font sizes inside components.
+- **Palette tuning autonomy**: The implementer decides fine-tuning direction (light/dark, warm/cool) based on product character rather than asking the user "which theme/color to pick". Only when the user supplies a brand/reference must you follow it strictly.
+- One palette per project; structural rules never change with the theme.

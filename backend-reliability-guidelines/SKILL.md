@@ -68,13 +68,13 @@ Use Review mode when auditing existing backend behavior.
 3. Prioritize findings by production impact, data integrity risk, security risk,
    and recovery difficulty.
 4. Report findings with this severity grouping:
-   - `必须修复`: Causes unauthorized access, data loss, duplicate payment or
+   - `Must Fix`: Causes unauthorized access, data loss, duplicate payment or
      duplicate core data, production configuration risk, sensitive data leak,
      unrecoverable failure, or broken core flow.
-   - `应该修复`: Clearly harms idempotency, transaction safety, concurrency
+   - `Should Fix`: Clearly harms idempotency, transaction safety, concurrency
      safety, validation, stable errors, observability, retry behavior, migration
      safety, or test confidence.
-   - `可优化`: Improves performance, maintainability, naming, diagnostics,
+   - `Nice to Have`: Improves performance, maintainability, naming, diagnostics,
      developer experience, or operational polish.
 
 ## Stable Public Error Contract and Request Trace Context

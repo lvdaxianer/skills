@@ -1,25 +1,28 @@
-# 数据库规范示例
+# Database and Git Commit Examples
 
-## SQL 查询示例
+## SQL Query Examples
 
 ```sql
--- 正确
-SELECT * FROM `users` WHERE `id` = ? LIMIT 10;
+-- Correct: parameterized with LIMIT and uppercase keywords
+SELECT id, name FROM `users` WHERE `id` = ? LIMIT 10;
 
--- 错误
-SELECT * FROM users WHERE id = " + userId;
+-- Wrong: string concatenation into SQL (injection risk)
+SELECT * FROM users WHERE id = " + userId
 ```
 
-## Git 提交规范示例
+## Git Commit Convention Example
+
+Commit messages follow the `commit` skill: Chinese Conventional Commits with an emoji prefix and non-empty body/footer.
 
 ```bash
 git commit -m "$(cat <<'EOF'
-feat: 添加用户登录功能
+✨ feat(auth): 添加用户登录功能
 
-实现基于 JWT 的用户认证流程
+实现基于 JWT 的用户认证流程，包含登录校验与 token 签发。
 关联 issue: #123
 
 Co-Authored-By: Claude <noreply@anthropic.com>
+Refs: auth login feature
 EOF
 )"
 ```

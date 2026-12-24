@@ -1,68 +1,68 @@
-# 代码重复检测规范
+# Code Duplication Detection Standard
 
-> **强制要求**：相同或相似代码出现多次时，必须提取为公共方法/函数。
+> **Mandatory**: When identical or similar code appears multiple times, extract it into a shared method/function.
 
-## 重复代码检测标准
+## Duplication Thresholds
 
-| 重复程度 | 处理要求 |
+| Duplication Level | Requirement |
 |----------|----------|
-| 相同代码块 ≥ 3 处 | **必须**提取为公共方法 |
-| 相似代码块 ≥ 2 处 | **应该**提取，使用参数区分差异 |
-| 结构相似但逻辑不同 | 考虑抽象模板方法模式 |
+| Identical code block ≥ 3 places | **Must** extract into a shared method |
+| Similar code block ≥ 2 places | **Should** extract, distinguishing differences via parameters |
+| Similar structure, different logic | Consider template method pattern |
 
-## 正确示例
+## Correct Examples
 
-### Java - 提取公共方法
+### Java — Extract Shared Template
 
 ```java
-// 错误：重复代码分散在多处
+// Wrong: duplicated flow scattered across methods
 public class OrderService {
     public void processOrder(Order order) {
-        log.info("[订单处理] 开始处理订单: {}", order.getId());
+        log.info("[OrderProcess] start order: {}", order.getId());
         try {
             validateOrder(order);
             calculatePrice(order);
             saveOrder(order);
-            log.info("[订单处理] 订单处理成功: {}", order.getId());
+            log.info("[OrderProcess] order succeeded: {}", order.getId());
         } catch (Exception e) {
-            log.error("[订单处理] 订单处理失败: {}", order.getId(), e);
+            log.error("[OrderProcess] order failed: {}", order.getId(), e);
         }
     }
 
     public void processRefund(Refund refund) {
-        log.info("[退款处理] 开始处理退款: {}", refund.getId());
+        log.info("[RefundProcess] start refund: {}", refund.getId());
         try {
             validateRefund(refund);
             calculateRefundAmount(refund);
             saveRefund(refund);
-            log.info("[退款处理] 退款处理成功: {}", refund.getId());
+            log.info("[RefundProcess] refund succeeded: {}", refund.getId());
         } catch (Exception e) {
-            log.error("[退款处理] 退款处理失败: {}", refund.getId(), e);
+            log.error("[RefundProcess] refund failed: {}", refund.getId(), e);
         }
     }
 }
 
-// 正确：提取公共处理模板
+// Correct: extract a shared processing template
 public abstract class ProcessTemplate<T> {
-    
+
     protected abstract void validate(T entity);
     protected abstract void process(T entity);
     protected abstract void save(T entity);
     protected abstract String getProcessName();
     protected abstract String getEntityId(T entity);
-    
+
     public void execute(T entity) {
         String processName = getProcessName();
         String entityId = getEntityId(entity);
-        
-        log.info("[{}] 开始处理: {}", processName, entityId);
+
+        log.info("[{}] start: {}", processName, entityId);
         try {
             validate(entity);
             process(entity);
             save(entity);
-            log.info("[{}] 处理成功: {}", processName, entityId);
+            log.info("[{}] succeeded: {}", processName, entityId);
         } catch (Exception e) {
-            log.error("[{}] 处理失败: {}", processName, entityId, e);
+            log.error("[{}] failed: {}", processName, entityId, e);
             throw e;
         }
     }
@@ -70,26 +70,26 @@ public abstract class ProcessTemplate<T> {
 
 public class OrderProcessor extends ProcessTemplate<Order> {
     @Override
-    protected String getProcessName() { return "订单处理"; }
+    protected String getProcessName() { return "OrderProcess"; }
     @Override
     protected String getEntityId(Order order) { return order.getId(); }
-    // 其他实现...
+    // Other implementations...
 }
 ```
 
-### TypeScript - 提取公共函数
+### TypeScript — Extract Shared Function
 
 ```typescript
-// 错误：多处重复的 API 调用代码
+// Wrong: repeated API call logic in multiple places
 async function fetchUser(id: number): Promise<User> {
     try {
         const response = await fetch(`/api/users/${id}`);
         if (!response.ok) {
-            throw new Error(`请求失败: ${response.status}`);
+            throw new Error(`Request failed: ${response.status}`);
         }
         return response.json();
     } catch (error) {
-        console.error(`获取用户失败:`, error);
+        console.error(`Failed to fetch user:`, error);
         throw error;
     }
 }
@@ -98,42 +98,42 @@ async function fetchOrder(id: number): Promise<Order> {
     try {
         const response = await fetch(`/api/orders/${id}`);
         if (!response.ok) {
-            throw new Error(`请求失败: ${response.status}`);
+            throw new Error(`Request failed: ${response.status}`);
         }
         return response.json();
     } catch (error) {
-        console.error(`获取订单失败:`, error);
+        console.error(`Failed to fetch order:`, error);
         throw error;
     }
 }
 
-// 正确：提取公共请求函数
+// Correct: extract a shared request helper
 async function fetchApi<T>(endpoint: string, resourceName: string): Promise<T> {
     try {
         const response = await fetch(endpoint);
         if (!response.ok) {
-            throw new Error(`请求失败: ${response.status}`);
+            throw new Error(`Request failed: ${response.status}`);
         }
         return response.json();
     } catch (error) {
-        console.error(`获取${resourceName}失败:`, error);
+        console.error(`Failed to fetch ${resourceName}:`, error);
         throw error;
     }
 }
 
 async function fetchUser(id: number): Promise<User> {
-    return fetchApi<User>(`/api/users/${id}`, "用户");
+    return fetchApi<User>(`/api/users/${id}`, "user");
 }
 
 async function fetchOrder(id: number): Promise<Order> {
-    return fetchApi<Order>(`/api/orders/${id}`, "订单");
+    return fetchApi<Order>(`/api/orders/${id}`, "order");
 }
 ```
 
-### Python - 提取公共逻辑
+### Python — Extract Shared Logic
 
 ```python
-# 错误：重复的数据转换代码
+# Wrong: repeated data transformation loops
 def process_users(users: list[dict]) -> list[User]:
     results = []
     for user_dict in users:
@@ -158,13 +158,13 @@ def process_orders(orders: list[dict]) -> list[Order]:
         results.append(order)
     return results
 
-# 正确：提取通用转换逻辑
+# Correct: extract generic transformation helpers
 def parse_datetime(date_str: str) -> datetime:
-    """通用日期解析函数"""
+    """Shared date parsing helper."""
     return datetime.strptime(date_str, "%Y-%m-%d")
 
 def transform_list(data_list: list[dict], transformer: Callable[[dict], T]) -> list[T]:
-    """通用列表转换函数"""
+    """Shared list mapping helper."""
     return [transformer(item) for item in data_list]
 
 def transform_user(user_dict: dict) -> User:
@@ -179,38 +179,38 @@ def process_users(users: list[dict]) -> list[User]:
     return transform_list(users, transform_user)
 ```
 
-### Go - 提取公共处理
+### Go — Extract Shared Handler
 
 ```go
-// 错误：重复的错误处理和日志
+// Wrong: duplicated error handling and logging
 func ProcessOrder(order Order) error {
-    log.Printf("[订单处理] 开始处理: %d", order.ID)
+    log.Printf("[OrderProcess] start: %d", order.ID)
     err := validateOrder(order)
     if err != nil {
-        log.Printf("[订单处理] 验证失败: %d, %v", order.ID, err)
+        log.Printf("[OrderProcess] validation failed: %d, %v", order.ID, err)
         return err
     }
     err = saveOrder(order)
     if err != nil {
-        log.Printf("[订单处理] 保存失败: %d, %v", order.ID, err)
+        log.Printf("[OrderProcess] save failed: %d, %v", order.ID, err)
         return err
     }
-    log.Printf("[订单处理] 处理成功: %d", order.ID)
+    log.Printf("[OrderProcess] succeeded: %d", order.ID)
     return nil
 }
 
 func ProcessRefund(refund Refund) error {
-    log.Printf("[退款处理] 开始处理: %d", refund.ID)
+    log.Printf("[RefundProcess] start: %d", refund.ID)
     err := validateRefund(refund)
     if err != nil {
-        log.Printf("[退款处理] 验证失败: %d, %v", refund.ID, err)
+        log.Printf("[RefundProcess] validation failed: %d, %v", refund.ID, err)
         return err
     }
-    // ... 重复结构
+    // ... repeated structure
     return nil
 }
 
-// 正确：提取公共处理模板
+// Correct: extract a shared processor template
 type Processor interface {
     Validate() error
     Process() error
@@ -222,38 +222,38 @@ type Processor interface {
 func ExecuteProcess(p Processor) error {
     name := p.GetProcessName()
     id := p.GetEntityID()
-    
-    log.Printf("[%s] 开始处理: %s", name, id)
-    
+
+    log.Printf("[%s] start: %s", name, id)
+
     if err := p.Validate(); err != nil {
-        log.Printf("[%s] 验证失败: %s, %v", name, id, err)
+        log.Printf("[%s] validation failed: %s, %v", name, id, err)
         return err
     }
-    
+
     if err := p.Process(); err != nil {
-        log.Printf("[%s] 处理失败: %s, %v", name, id, err)
+        log.Printf("[%s] processing failed: %s, %v", name, id, err)
         return err
     }
-    
+
     if err := p.Save(); err != nil {
-        log.Printf("[%s] 保存失败: %s, %v", name, id, err)
+        log.Printf("[%s] save failed: %s, %v", name, id, err)
         return err
     }
-    
-    log.Printf("[%s] 处理成功: %s", name, id)
+
+    log.Printf("[%s] succeeded: %s", name, id)
     return nil
 }
 ```
 
-## 模板方法模式示例
+## Template Method Pattern Example
 
 ### Java
 
 ```java
-// 正确：使用模板方法模式处理相似流程
+// Correct: template method handles a fixed sequence of steps
 public abstract class DataImporter {
-    
-    // 模板方法：定义固定流程
+
+    // Template method: defines the fixed pipeline
     public final void importData(String filePath) {
         List<String> lines = readFile(filePath);
         List<Object> data = parseLines(lines);
@@ -261,63 +261,63 @@ public abstract class DataImporter {
         saveData(data);
         logImportResult(data.size());
     }
-    
-    // 子类实现的具体步骤
+
+    // Steps implemented by subclasses
     protected abstract List<Object> parseLines(List<String> lines);
     protected abstract void validateData(List<Object> data);
     protected abstract void saveData(List<Object> data);
-    
-    // 公共方法
+
+    // Shared private helpers
     private List<String> readFile(String filePath) {
-        // 通用的文件读取逻辑
+        // Generic file reading logic
     }
-    
+
     private void logImportResult(int count) {
-        log.info("导入完成，共 {} 条数据", count);
+        log.info("Import finished, {} rows", count);
     }
 }
 
 public class UserImporter extends DataImporter {
     @Override
     protected List<Object> parseLines(List<String> lines) {
-        // 用户特定的解析逻辑
+        // User-specific parsing logic
     }
-    
+
     @Override
     protected void validateData(List<Object> data) {
-        // 用户特定的验证逻辑
+        // User-specific validation logic
     }
-    
+
     @Override
     protected void saveData(List<Object> data) {
-        // 用户特定的保存逻辑
+        // User-specific persistence logic
     }
 }
 ```
 
-## 重复代码检测方法
+## How to Detect Duplication
 
-### 手动检测
+### Manual Detection
 
-1. **代码审查时关注**：相似的代码块结构
-2. **重构前检查**：搜索相同或相似的代码片段
-3. **IDE 支持**：使用 IDE 的重复代码检测功能
+1. **Look during code review**: similar block structures
+2. **Check before refactoring**: search for identical or similar snippets
+3. **IDE support**: use built-in duplicate-code inspection
 
-### 工具检测
+### Tooling
 
-| 语言 | 推荐工具 |
+| Language | Recommended Tools |
 |------|----------|
-| Java | PMD、SonarQube、IntelliJ IDEA |
-| TypeScript | ESLint (no-duplicate-code)、SonarQube |
-| Python | pylint (duplicate-code)、SonarQube |
-| Go | go vet、golangci-lint |
+| Java | PMD, SonarQube, IntelliJ IDEA |
+| TypeScript | ESLint (duplicate detection rules), SonarQube |
+| Python | pylint (`duplicate-code`), SonarQube |
+| Go | go vet, golangci-lint (dupl) |
 
-## 重构原则
+## Refactoring Principles
 
-| 原则 | 说明 |
+| Principle | Explanation |
 |------|------|
-| 单一职责 | 提取的方法只做一件事 |
-| 命名清晰 | 方法名准确描述功能 |
-| 参数合理 | 使用参数对象处理复杂输入 |
-| 保持简洁 | 提取后方法行数 ≤ 20 行 |
-| 测试覆盖 | 提取的方法必须有单元测试 |
+| Single responsibility | Extracted method does one thing only |
+| Clear naming | Method name accurately describes behavior |
+| Sensible parameters | Use a parameter object for complex inputs |
+| Keep concise | Extracted method stays ≤ 20 lines |
+| Test coverage | Extracted method must have unit tests |

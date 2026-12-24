@@ -1,23 +1,23 @@
-# 跨场景：异步 / 线程池 MDC 透传
+# Cross-Scenario: Async / Thread Pool MDC Propagation
 
-> 本文是**共用横切**主题：任何在 HTTP、定时任务、MQ 消费场景中使用 `@Async`、线程池、`CompletableFuture` 的地方都必须验证 MDC 透传。**这是铁律 #5**。
-
----
-
-## 问题：为什么原生 MDC 会丢失 traceId
-
-Java 常用的 SLF4J / Logback `MDC` 基于 `ThreadLocal`，默认不会可靠传播到新线程；即使某个实现使用 `InheritableThreadLocal`，线程池复用也不会按每次任务重新继承。
-
-- ❌ **新建线程**：不能依赖实现细节自动继承，必须显式复制上下文
-- ❌ **线程池复用**：复用的线程可能带着**上一次任务**的 MDC，或者是空的
-
-结果：`@Async` 方法、`ThreadPoolExecutor.submit()`、`CompletableFuture.supplyAsync()` 里的日志**要么无 traceId，要么带着别的请求的 traceId**（数据串号，比无 traceId 还危险）。
+> This is a **shared cross-cutting** topic: anywhere `@Async`, thread pools, or `CompletableFuture` are used under HTTP, scheduled job, or MQ consumption scenarios, MDC propagation must be verified. **This is Iron Rule #5.**
 
 ---
 
-## Java 修复方案
+## Problem: Why Native MDC Loses traceId
 
-### 方案 A：Spring `TaskDecorator`（推荐，最简单）
+Java's common SLF4J / Logback `MDC` is backed by `ThreadLocal` and does not reliably propagate to new threads by default. Even `InheritableThreadLocal` implementations do not re-inherit per task when threads are pooled and reused.
+
+- ❌ **New threads**: Never rely on inheritance implementation details — copy context explicitly
+- ❌ **Thread pool reuse**: A reused thread may carry **the previous task's** MDC — or be empty
+
+Result: logs inside `@Async` methods, `ThreadPoolExecutor.submit()`, or `CompletableFuture.supplyAsync()` **either have no traceId or carry a different request's traceId** (cross-request correlation corruption — more dangerous than missing traceId).
+
+---
+
+## Java Solutions
+
+### Option A: Spring `TaskDecorator` (Recommended, Simplest)
 
 ```java
 @Configuration
@@ -33,7 +33,7 @@ public class AsyncConfig implements AsyncConfigurer {
         exec.setQueueCapacity(200);
         exec.setThreadNamePrefix("async-");
 
-        // 关键：TaskDecorator 在提交任务时快照 MDC，在执行时还原
+        // Key: TaskDecorator snapshots MDC on submission and restores on execution
         exec.setTaskDecorator(new MdcTaskDecorator());
         exec.initialize();
         return exec;
@@ -43,34 +43,39 @@ public class AsyncConfig implements AsyncConfigurer {
 public class MdcTaskDecorator implements TaskDecorator {
     @Override
     public Runnable decorate(Runnable runnable) {
-        // 在提交线程快照 MDC
+        // Snapshot MDC on the submitting thread
         Map<String, String> ctx = MDC.getCopyOfContextMap();
         return () -> {
-            // 在执行线程还原 MDC
+            // Restore MDC on the worker thread (save prior values if nesting applies)
+            Map<String, String> previous = MDC.getCopyOfContextMap();
             if (ctx != null) MDC.setContextMap(ctx);
             try {
                 runnable.run();
             } finally {
-                // 必须清理，防止线程复用串号
-                MDC.clear();
+                // Restore or clear to prevent cross-task leakage on pool reuse
+                if (previous != null) {
+                    MDC.setContextMap(previous);
+                } else {
+                    MDC.clear();
+                }
             }
         };
     }
 }
 ```
 
-使用：
+Usage:
 
 ```java
 @Async("mdcAwareExecutor")
 public void sendNotify(Long orderId) {
-    log.info("[异步通知] send notify, orderId={}", orderId);   // ✅ traceId 正确带出
+    log.info("[AsyncNotify] send notify, orderId={}", orderId);   // ✅ traceId carried correctly
 }
 ```
 
-### 方案 B：`TransmittableThreadLocal`（阿里 TTL，跨线程池首选）
+### Option B: `TransmittableThreadLocal` (Alibaba TTL — Best for Nested Pools)
 
-适合更复杂的场景（多级线程池嵌套、`ForkJoinPool`）。
+Suitable for complex cases (multi-level nested thread pools, `ForkJoinPool`).
 
 ```xml
 <dependency>
@@ -81,146 +86,146 @@ public void sendNotify(Long orderId) {
 ```
 
 ```java
-// 用 TTL 包装 Executor，MDC 自动透传
+// Wrap Executor with TTL — MDC propagates automatically
 Executor pool = TtlExecutors.getTtlExecutor(originalPool);
 
-// 或用 TtlRunnable 包装单个任务
+// Or wrap an individual task with TtlRunnable
 executor.submit(TtlRunnable.get(() -> {
-    log.info("[异步任务] in async task");   // ✅ MDC 保留
+    log.info("[AsyncTask] in async task");   // ✅ MDC preserved
 }));
 ```
 
-**注意**：TTL 需要配合 slf4j-mdc 的 TTL 桥接（`ttl-mdc-adapter`）或自己实现 MDC 快照钩子。
+**Note**: TTL requires a bridge for SLF4J MDC (such as `ttl-mdc-adapter` / TTL MDC bridge) or your own MDC snapshot hook.
 
-### `CompletableFuture` 的坑
+### `CompletableFuture` Pitfall
 
 ```java
-// ❌ 反例：默认用 ForkJoinPool.commonPool()，MDC 丢失
+// ❌ Wrong: uses ForkJoinPool.commonPool() by default — MDC is lost
 CompletableFuture.supplyAsync(() -> queryStock());
 
-// ✅ 正例：传入配好 TaskDecorator 的 executor
+// ✅ Right: pass the MDC-aware executor explicitly
 CompletableFuture.supplyAsync(() -> queryStock(), mdcAwareExecutor);
 ```
 
 ---
 
-## Go 方案：`context.Context` 就是天然透传
+## Go Solution: `context.Context` Is Native Propagation
 
-Go 用 context 传递上下文，不需要 MDC。**只要方法签名带 `ctx context.Context` 并逐层传下去，日志器就能带上**。
+Go passes context explicitly and needs no MDC. **As long as method signatures take `ctx context.Context` and pass it down every layer, loggers carry fields from it.**
 
 ```go
-// 顶层设置
+// At the top of the flow
 ctx := log.With().Str("traceId", traceID).Logger().WithContext(baseCtx)
 
-// 传给 goroutine
+// Pass to goroutine
 go func(ctx context.Context) {
-    log.Ctx(ctx).Info().Msg("[异步任务] in goroutine")   // ✅ 自动带 traceId
+    log.Ctx(ctx).Info().Msg("[AsyncTask] in goroutine")   // ✅ traceId attached automatically
 }(ctx)
 ```
 
-**Go 的反面**：任何地方用 `context.Background()` 或漏掉 `ctx` 参数 = 丢失上下文。Review 检查 `go func()` 是否吃到了外层 ctx。
+**Go anti-pattern**: Calling `context.Background()` inside business code or dropping `ctx` parameters = context lost. Review `go func()` closures to ensure they receive outer `ctx` rather than a fresh background context.
 
 ---
 
-## Python 方案：`contextvars`
+## Python Solution: `contextvars`
 
-Python 3.7+ 的 `contextvars` 会自动传播到 `asyncio` 任务，但普通 `ThreadPoolExecutor` 必须显式复制当前 context。
+Python 3.7+ `contextvars` propagate automatically to `asyncio` tasks, but plain `ThreadPoolExecutor` requires explicit context copying.
 
 ```python
-import contextvars, structlog
+import contextvars
+import structlog
+from concurrent.futures import ThreadPoolExecutor
 
-trace_id_var = contextvars.ContextVar("trace_id")
-
-# 设置
-trace_id_var.set("abc123")
+# Bind once at the entry boundary
 structlog.contextvars.bind_contextvars(trace_id="abc123")
 
-# asyncio 任务自动继承
+# asyncio tasks inherit contextvars automatically
 async def handler():
     log = structlog.get_logger()
-    log.info("[异步任务] in async")   # ✅ 自动带 trace_id
+    log.info("[AsyncTask] in async")   # ✅ trace_id attached automatically
 
-# ThreadPoolExecutor 使用 copy_context 显式传播
-ctx = contextvars.copy_context()
+# For ThreadPoolExecutor, copy context explicitly per submission
 with ThreadPoolExecutor() as pool:
-    pool.submit(ctx.run, worker)   # ✅ 在复制的 context 中执行
+    future = pool.submit(contextvars.copy_context().run, worker)  # ✅ runs in copied context
 ```
 
-并发提交多个任务时，每个任务分别调用一次 `copy_context()`；同一个 `Context` 不能同时进入多个线程。
+When submitting many tasks concurrently, call `copy_context()` separately for each task — a single `Context` object cannot be entered concurrently by multiple threads.
 
-**Python 的反面**：老代码用 `threading.local()` 手动管理 —— 会遇到和 Java MDC 一样的问题，改用 `contextvars`。
+**Python anti-pattern**: Legacy code managing `threading.local()` by hand — same pitfalls as Java MDC; switch to `contextvars`.
 
 ---
 
-## Node.js 方案：`AsyncLocalStorage`
+## Node.js Solution: `AsyncLocalStorage`
 
-Node.js 12.17+ 的 `AsyncLocalStorage` 自动在 async / promise 链中传播，无需手动透传。
+`AsyncLocalStorage` (Node.js 12.17+) propagates automatically across async/Promise chains without manual passing.
 
 ```javascript
 const { AsyncLocalStorage } = require('async_hooks');
 const store = new AsyncLocalStorage();
 
-// 顶层设置
+// Top-level middleware setup
 app.use((req, res, next) => {
     store.run({ traceId: req.headers['x-trace-id'] }, () => next());
 });
 
-// 任何异步链路都能拿到
+// Readable anywhere inside the async chain
 async function handler() {
-    const ctx = store.getStore();
-    log.info({ traceId: ctx.traceId }, "[异步任务] in handler");   // ✅ 自动带出
+    const ctx = store.getStore() || {};
+    log.info({ traceId: ctx.traceId }, '[AsyncTask] in handler');   // ✅ traceId attached automatically
 }
 ```
 
-**Node.js 的反面**：用 `setImmediate` + 老回调风格可能断链，async/await + Promise 是安全的。
+**Node.js anti-pattern**: Deep legacy callback chains can break async context propagation — prefer `async/await` + Promises and verify `AsyncLocalStorage` coverage on event emitters if used.
 
 ---
 
-## Review 时的自动检查清单
+## Automatic Review Checklist
 
-Review 时看到以下代码，必须**当场验证 MDC 透传**：
+When review sees any of these patterns, **verify MDC/context propagation on the spot**:
 
-| 语言 | 危险模式 | 修复 |
+| Language | Dangerous Pattern | Fix |
 |------|---------|------|
-| Java | `@Async` 无 executor | 配 `TaskDecorator` |
-| Java | `Executors.newFixedThreadPool` 裸创建 | 用 TTL 包装 |
-| Java | `CompletableFuture.xxxAsync(supplier)` 无 executor | 传入 mdc-aware executor |
-| Java | `new Thread(runnable).start()` | 手动 `MDC.getCopyOfContextMap` + 传入 |
-| Go | goroutine 没接收 ctx | 传入 ctx |
-| Go | `context.Background()` 出现在业务代码 | 检查是否应从上游继承 |
-| Python | `ThreadPoolExecutor.submit(worker)` | 用 `copy_context().run` 包装每个任务 |
-| Python | 使用 `threading.local()` | 改用 `contextvars` |
-| Node.js | 老回调风格深层嵌套 | 用 AsyncLocalStorage + async/await |
+| Java | `@Async` without specified executor | Configure `TaskDecorator` on executor |
+| Java | Bare `Executors.newFixedThreadPool` | Wrap with TTL / decorator |
+| Java | `CompletableFuture.xxxAsync(supplier)` with no executor | Pass MDC-aware executor explicitly |
+| Java | `new Thread(runnable).start()` | Copy `MDC.getCopyOfContextMap` explicitly into worker |
+| Go | goroutine does not accept ctx | Pass `ctx` into goroutine |
+| Go | `context.Background()` inside business flow | Inherit from upstream `ctx` instead |
+| Python | `ThreadPoolExecutor.submit(worker)` | Wrap each task with `copy_context().run` |
+| Python | Using `threading.local()` | Switch to `contextvars` |
+| Node.js | Deep legacy nested callbacks losing store | Use AsyncLocalStorage + async/await |
 
 ---
 
-## 验证方法：一个测试用例
+## Verification: One Test Case
 
-不管什么语言，加一个测试都能验证 MDC 透传是否生效：
+In any language, one focused test proves propagation works:
 
 ```java
 @Test
 void mdcMustBePropagatedToAsync() throws Exception {
     MDC.put("traceId", "test-trace-123");
-
-    CompletableFuture<String> future = CompletableFuture.supplyAsync(
-        () -> MDC.get("traceId"),   // 在异步线程读 MDC
-        mdcAwareExecutor
-    );
-
-    assertEquals("test-trace-123", future.get());
+    try {
+        CompletableFuture<String> future = CompletableFuture.supplyAsync(
+            () -> MDC.get("traceId"),   // Read MDC on worker thread
+            mdcAwareExecutor
+        );
+        assertEquals("test-trace-123", future.get(5, TimeUnit.SECONDS));
+    } finally {
+        MDC.clear();
+    }
 }
 ```
 
-**这个测试挂了 → 生产必然丢 traceId**。建议每个用了自定义 executor 的项目都加。
+**If this test fails, production will lose traceId.** Add it to every project using a custom executor.
 
 ---
 
 ## Checklist
 
-- [ ] `@Async` 使用的 executor 都配置了 `TaskDecorator`（或用 TTL 包装）
-- [ ] `CompletableFuture.xxxAsync` 显式传入 mdc-aware executor
-- [ ] 项目里没有裸的 `new Thread` 或 `Executors.newXxx`
-- [ ] Go 项目所有 goroutine 都接收上游 ctx
-- [ ] Python 项目使用 `contextvars`，进入普通线程池时显式 `copy_context`
-- [ ] 有单元测试验证 MDC/context 透传
+- [ ] Executors used by `@Async` all configure a `TaskDecorator` (or are TTL-wrapped)
+- [ ] `CompletableFuture.xxxAsync` explicitly passes an MDC-aware executor
+- [ ] No bare `new Thread` or raw `Executors.newXxx` in business code
+- [ ] Every goroutine in Go projects receives upstream `ctx`
+- [ ] Python projects use `contextvars` with explicit `copy_context` into thread pools
+- [ ] Unit test exists proving MDC/context propagation

@@ -6,12 +6,12 @@ This is a layout reference derived from a read-only inspection of test host `10.
 
 ```text
 /opt/knowledge-app/
-├── bin/                              # 外层部署管理脚本
+├── bin/                              # Outer deployment management scripts
 ├── releases/
 │   └── kbsearch-20261028100814-c0de704-001/
-│       ├── bin/                      # 当前版本运行脚本
-│       ├── conf/                     # 版本静态配置
-│       └── lib/                      # 程序和依赖
+│       ├── bin/                      # Current release runtime scripts
+│       ├── conf/                     # Release static config
+│       └── lib/                      # Application binaries and libraries
 ├── lib -> releases/kbsearch-20261028100814-c0de704/lib
 ├── conf/
 │   └── knowledge-runtime.env

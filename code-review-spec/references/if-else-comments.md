@@ -1,48 +1,48 @@
-# 条件分支注释规范示例
+# Conditional Branch Comment Examples
 
-> 所有语言通用
+> Common to all languages. In real projects, write code comments in Chinese per spec; examples below illustrate placement and structure.
 
 ## Java
 
 ```java
-// 条件注释：什么情况下触发此分支
+// Condition comment: when this branch is triggered
 if (condition) {
-    // 处理逻辑
+    // Handling logic
 } else {
-    // 替代处理逻辑
+    // Alternative handling logic
 }
 ```
 
 ## Go
 
 ```go
-// 条件注释：什么情况下触发此分支
+// Condition comment: when this branch is triggered
 if condition {
-    // 处理逻辑
+    // Handling logic
 } else {
-    // 替代处理逻辑
+    // Alternative handling logic
 }
 ```
 
 ## TypeScript
 
 ```typescript
-// 条件注释：什么情况下触发此分支
+// Condition comment: when this branch is triggered
 if (condition) {
-    // 处理逻辑
+    // Handling logic
 } else {
-    // 替代处理逻辑
+    // Alternative handling logic
 }
 ```
 
 ## Python
 
 ```python
-# 条件注释：什么情况下触发此分支
+# Condition comment: when this branch is triggered
 if condition:
-    # 处理逻辑
+    # Handling logic
     pass
 else:
-    # 替代处理逻辑
+    # Alternative handling logic
     pass
 ```

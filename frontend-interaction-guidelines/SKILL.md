@@ -53,11 +53,11 @@ Use Review mode when auditing existing frontend interaction experience.
 3. Prioritize findings by user impact and reliability risk.
 4. Report findings with this severity grouping (labels stay in Chinese for
    consistency with product-facing reports):
-   - `必须修复` (must-fix): Causes misoperation, data loss, duplicate submission,
+   - `Must Fix`: Causes misoperation, data loss, duplicate submission,
      inaccessible interaction, broken recovery, or blocked core flow.
-   - `应该修复` (should-fix): Clearly harms speed, clarity, consistency,
+   - `Should Fix`: Clearly harms speed, clarity, consistency,
      feedback, or stability.
-   - `可优化` (nice-to-have): Improves polish, delight, expert efficiency, or
+   - `Nice to Have`: Improves polish, delight, expert efficiency, or
      perceived responsiveness.
 
 ### Async Operation Lifecycle

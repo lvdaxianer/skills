@@ -1,56 +1,56 @@
 ---
 name: prodflow
-description: "中文产品到交付总控流程：按任务复杂度分流，必要时生成并双 Worker 复检 PRD，调度开发、验证、知识回流和可选部署。"
+description: "Product-to-delivery orchestration controller: routes tasks by complexity, generates and double-reviews PRDs with two independent Workers when needed, and coordinates development, verification, knowledge feedback, and optional deployment."
 ---
 
 # prodflow
 
-这是产品需求到工程交付的总控 Skill。它负责判断任务应走多重流程、维护可恢复的运行状态、调度其他 Skill 和 Worker，并要求每个成功结论都有可回放证据。
+The master orchestration skill for taking a product requirement to engineering delivery. It decides how heavy a workflow a task needs, maintains recoverable run state, coordinates other skills and Workers, and requires replayable evidence behind every success claim.
 
-它不复制领域规范：工程实现、TDD、代码审查、前后端可靠性、日志、REST API 文档、项目卫生和部署规则，分别以被调用的权威 Skill 为准。
+It does not duplicate domain standards: engineering implementation, TDD, code review, frontend/backend reliability, logging, REST API documentation, project hygiene, and deployment rules are each governed by the invoked authoritative skill.
 
-## 总原则
+## General Principles
 
-- 所有新增文档、协议、状态说明和操作提示使用中文。
-- 简单内容修改和明确 Bug 不强制生成完整 PRD；新功能和高风险变更必须经过 PRD 门禁。
-- 低风险不确定性可以自动采用默认值，但必须写入假设；高风险歧义必须暂停。
-- 主 Worker 可以生成和修订 PRD，两个复检 Worker 必须使用独立上下文。
-- Worker 只能读取目标消息和冻结输入快照，不能读取隐藏思维链或其他复检 Worker 的临时结论。
-- 所有 Worker 输入引用、输出、状态、决策和证据追加写入交互账本。
-- 原始错误先落到项目知识库，公共知识必须脱敏、抽象、复检后才能晋升。
-- 没有可观察证据时不得标记 `VERIFIED` 或 `DEPLOYED`。
-- 部署不是默认步骤；只有用户在全部开发、测试和审计完成后明确授权，才能调用 `service-deployment`。
+- All newly generated documents, protocols, status descriptions, and operator-facing prompts produced by prodflow use Chinese (operator-facing convention).
+- Simple content edits and clear-cut bugs do not require a full PRD; new features and high-risk changes must pass the PRD gate.
+- Low-risk uncertainty may use sensible defaults, recorded in assumptions; high-risk ambiguity must pause.
+- The Main Worker may generate and revise PRDs; the two review Workers must run in independent contexts.
+- Workers read only target messages and frozen input snapshots — never hidden chain-of-thought or another review Worker's interim conclusions.
+- Every Worker input reference, output, status, decision, and piece of evidence is appended to the interaction ledger.
+- Raw errors land in the project knowledge base first; promotion to common knowledge requires redaction, abstraction, and review.
+- Never mark `VERIFIED` or `DEPLOYED` without observable evidence.
+- Deployment is not a default step: `service-deployment` may be invoked only when the user explicitly authorizes it after development, testing, and final audit are all complete.
 
-## 每次运行的控制平面预检
+## Control Plane Preflight on Every Run
 
-总控流程开始时必须先读取 `references/control-plane-startup.md`，并执行以下顺序：
+At the start of the orchestration flow, read `references/control-plane-startup.md` and execute in this order:
 
-1. 确定当前项目根目录和公共知识根目录。
-2. 检查配置的本地 `127.0.0.1:<port>/healthz`。
-3. 检查服务实例的项目根目录、服务版本和运行元数据是否匹配。
-4. 若未监听，启动 `references/control-plane/` 中的 Node 服务。
-5. 验证 `/healthz` 和 `/readyz`；端口被未知进程占用时不得杀进程。
-6. 服务通过就绪检查后，创建本次 `run` 和追加式 `interaction.jsonl`。
+1. Determine the project root and shared knowledge root.
+2. Check the configured local `127.0.0.1:<port>/healthz`.
+3. Check that the service instance's project root, service version, and runtime metadata match.
+4. If not listening, start the Node service in `references/control-plane/`.
+5. Verify `/healthz` and `/readyz`; never kill a process when the port is occupied by an unknown process.
+6. After readiness passes, create this `run` and append-only `interaction.jsonl`.
 
-控制平面不可用时必须保存可诊断错误并停止总控流程，不能静默回退到不可恢复的内存状态。
+When the control plane is unavailable, save a diagnosable error and stop the orchestration run — never silently fall back to unrecoverable in-memory state.
 
-## Intake Router：入口分流
+## Intake Router
 
-先读取 `references/intake-routing.md`，将输入分配到一个档位：
+First read `references/intake-routing.md` and route the input into one profile:
 
-| 档位 | 典型输入 | 产物 |
+| Profile | Typical Input | Artifacts |
 |---|---|---|
-| `quick-action` | 简单格式、局部说明、不改变行为的修改 | 最小任务记录和验证证据 |
-| `content` | 文章、README、接口文档 | 内容 brief、范围和审阅证据 |
-| `bugfix` | 复现明确、预期明确、边界可控的 Bug | Bug Record、回归测试和证据 |
-| `feature` | 新流程、API、数据模型或业务规则 | 完整 PRD、任务和开发交接 |
-| `high-risk` | 权限、敏感数据、支付、迁移、生产发布 | 完整 PRD、高风险门禁和人工决策 |
+| `quick-action` | Simple formatting, local wording, behavior-preserving tweaks | Minimal task record and verification evidence |
+| `content` | Articles, READMEs, API docs | Content brief, scope, and review evidence |
+| `bugfix` | Reproducible, clear-expected, bounded-impact bug | Bug Record, regression test, and evidence |
+| `feature` | New flow, API, data model, or business rule | Full PRD, tasks, and development handoff |
+| `high-risk` | Permissions, sensitive data, payments, migrations, production release | Full PRD, high-risk gates, and human decision |
 
-人工可以在控制台覆盖档位，但必须记录原始判断、覆盖值、操作者、原因和时间。
+A human may override the profile in the console, but the original judgment, override value, operator, reason, and timestamp must be recorded.
 
-## 完整功能流程
+## Full Feature Flow
 
-`feature` 和 `high-risk` 按以下状态推进：
+`feature` and `high-risk` progress through these states:
 
 ```text
 INTAKE
@@ -65,36 +65,35 @@ INTAKE
   → VERIFIED_NOT_DEPLOYED | DEPLOYED | ROLLED_BACK | FAILED
 ```
 
-每个状态变化都必须写入交互账本，并引用对应的 PRD、任务、测试或部署证据。
+Every state transition is written to the interaction ledger with references to corresponding PRD, task, test, or deployment evidence.
 
-## PRD 三 Worker 门禁
+## Three-Worker PRD Gate
 
-主 Worker 必须按固定结构生成 PRD：背景、目标、角色、用户故事、主/异常流程、业务规则、数据和状态、权限、范围/非目标、验收标准、测试意图、假设、风险和依赖。
+The Main Worker generates a PRD with a fixed structure: background, goals, roles, user stories, happy/exception flows, business rules, data and states, permissions, scope/non-goals, acceptance criteria, test intent, assumptions, risks, and dependencies.
 
-每条需求、用户故事、规则、验收标准和测试意图都必须有稳定 ID，并标记来源：`explicit`、`inferred`、`default` 或 `project-context`。
+Every requirement, user story, rule, acceptance criterion, and test intent has a stable ID and source tag: `explicit`, `inferred`, `default`, or `project-context`.
 
-主 Worker 生成一个 PRD 版本后，调度两个独立上下文：
+After the Main Worker produces a PRD version, schedule two independent contexts:
+- Product review Worker (`product-review`): checks goals, value, scope, flows, business rules, omissions, and conflicts.
+- Engineering review Worker (`engineering-review`): checks testability, task breakdown, dependencies, permissions, data, failure paths, and engineering feasibility.
 
-- 产品复检 Worker：检查目标、价值、范围、流程、业务规则、遗漏和冲突。
-- 研发复检 Worker：检查可测试性、任务拆分、依赖、权限、数据、异常路径和工程可执行性。
+The two child Workers may read only: the original requirement, project facts, the current PRD version, and review rules. They must not read the Main Worker's hidden reasoning, the other child's result, or unfrozen historical drafts.
 
-两个子 Worker 只能读取：原始需求、项目事实、PRD 当前版本和评审规则。不得读取主 Worker 隐藏推理、其他子 Worker 结果或未冻结的历史草稿。
-
-只有以下条件同时满足，才能写入 `PRD_VERIFIED`：
+`PRD_VERIFIED` may be written only when all of these hold simultaneously:
 
 ```text
-两个 Worker 的 status=succeeded
-+ 两个 Worker 的 verdict=pass
-+ 没有高风险 block
-+ 验收标准、任务依赖和验证计划完整
-+ 没有未处理 blocked 假设
+Both Workers status=succeeded
++ Both Workers verdict=pass
++ No high-risk block
++ Acceptance criteria, task dependencies, and verification plan complete
++ No unresolved blocked assumptions
 ```
 
-任一 Worker 返回 `revise` 或 `block` 时，主 Worker 必须生成新 PRD 版本并重新创建两个独立上下文。评审结果不得互相可见。
+If either Worker returns `revise` or `block`, the Main Worker must produce a new PRD version and create two fresh independent contexts. Review results are never visible to each other.
 
-## Worker 交互账本
+## Worker Interaction Ledger
 
-每条消息必须至少包含：
+Each message includes at least:
 
 ```yaml
 message_id: MSG-...
@@ -111,38 +110,38 @@ input_refs: []
 output_refs: []
 ```
 
-只有 `action=execute` 且 `to` 指向当前 Worker 的消息才进入执行队列。`inform` 只记录，不触发执行。账本只追加，不覆盖历史轮次。
+Only messages with `action=execute` and `to` pointing to the current Worker enter its execution queue. `inform` only records facts and never triggers execution. The ledger is append-only and never overwrites historical rounds.
 
-## 知识与错误回流
+## Knowledge and Error Feedback Loop
 
-所有 Worker 失败、测试失败、验收失败、部署失败、人工修订、重试和近失误都要立即追加为错误事件。后台分类 Worker 再提出 `common`、`project` 或 `hybrid` 建议；人工覆盖优先于自动建议。
+All Worker failures, test failures, acceptance failures, deployment failures, human revisions, retries, and near misses are immediately appended as error events. A background classification Worker proposes `common`, `project`, or `hybrid` scope; human overrides outrank automatic suggestions.
 
-公共知识和项目知识的读取边界、晋升条件和目录约定，以 `references/knowledge-model.md` 为准。Worker 每次只读取有限大小的已发布 `lesson-snapshot`，不把全部历史日志塞进上下文。会话、任务、Worker、开发、测试、重试和结束时机，以 `references/control-plane-startup.md` 与 `references/rsi-provider-adapters.md` 为准。
+Read boundaries, promotion criteria, and directory conventions for common and project knowledge follow `references/knowledge-model.md`. Each Worker reads only a size-bounded published `lesson-snapshot` — never all historical logs stuffed into context. Timing for session, task, Worker, development, test, retry, and closeout follows `references/control-plane-startup.md` and `references/rsi-provider-adapters.md`.
 
-RSI 上下文注入的事实源、文件/Prompt/MCP 三种 Adapter、注入时机和不覆盖用户规则文件的边界，以 `references/rsi-provider-adapters.md` 为准。
+Fact sources, File/Prompt/MCP Adapters, injection timing, and the rule of never overwriting user rule files for RSI context injection follow `references/rsi-provider-adapters.md`.
 
-## RSI 使用回传协议
+## RSI Usage Reporting Protocol
 
-拿到 RSI snapshot 的每个 Worker 都必须保留 `runId`、`snapshotId`、`workerId` 和 itemId，不得凭自然语言重新命名 item。若 MCP 可用，Worker 必须按顺序读取 `rsi_get_context`、按实际情况调用 `rsi_report_usage`，完成后调用 `rsi_finalize_run`。`loaded` 只表示 MCP 返回成功；只有 Worker 显式回传 `consulted` 或 `applied` 才计入使用统计。
+Every Worker given an RSI snapshot must retain `runId`, `snapshotId`, `workerId`, and itemIds — never rename items in natural language. When MCP is available, the Worker must call `rsi_get_context`, call `rsi_report_usage` as actually applicable, and finish with `rsi_finalize_run`. `loaded` only means MCP returned the item; only explicit Worker-reported `consulted` or `applied` counts toward usage stats.
 
-没有 MCP 时，Worker Runner 应调用 `/api/rsi/runs/:runId/worker-result`，或落盘 `.product/runs/<runId>/worker-result.json` 后由控制平面导入。普通 Claude、Codex、Kimi 等直接聊天如果没有 MCP、HTTP 或结构化文件回传，系统不能自动接收模型返回，也不能可靠判断 item 是否被使用；此时保持未完成，显式 finalize 后未解决 item 才标记为 `unknown`，绝不把缺少回传解释为“未使用”。
+Without MCP, the Worker Runner calls `/api/rsi/runs/:runId/worker-result` or writes `.product/runs/<runId>/worker-result.json` for import by the control plane. For direct chats in Claude, Codex, Kimi, etc. without MCP, HTTP, or structured file reporting, the system cannot automatically receive model returns or reliably infer whether an item was used; the run stays incomplete until explicit finalize, after which unresolved items become `unknown` — absence of reporting is never interpreted as "unused".
 
-## 验证与成功证据
+## Verification and Success Evidence
 
-每个验收标准必须绑定验证方式、预期结果、实际结果和证据引用。涉及页面时，验证必须优先使用浏览器自动化，保存操作、断言、URL、截图、trace、console/network 摘要和下载 checksum；后端还要保存 API、业务状态和健康/冒烟证据。
+Every acceptance criterion binds verification method, expected result, actual result, and evidence references. For pages, verification prefers browser automation and saves actions, assertions, URL, screenshots, trace, console/network summaries, and download checksums; backend also saves API, business state, and health/smoke evidence.
 
-缺少必要证据、证据与当前 commit/release 不匹配，或存在关键 console/network 错误时，只能标记 `FAILED` 或 `INCONCLUSIVE`。
+When required evidence is missing, evidence does not match the current commit/release, or critical console/network errors exist, mark only `FAILED` or `INCONCLUSIVE`.
 
-## 下游 Skill 交接
+## Handoffs to Downstream Skills
 
-- `DEVELOPMENT_READY` 后，将 `handoff.md` 和冻结的任务/验收引用交给 `development-workflow`。工程 Skill 继续负责分支、OpenSpec、TDD、领域 review、提交和合并。
-- 全部任务、验证和最终审计完成后，进入 `DEPLOYMENT_DECISION_REQUIRED`。
-- 用户明确选择不部署时，标记 `VERIFIED_NOT_DEPLOYED`。
-- 用户明确选择部署并提供必需参数时，读取并调用 `service-deployment`；缺少参数时只生成 dry-run 报告，不猜测路径、健康命令、迁移安全性或秘密。
+- After `DEVELOPMENT_READY`, hand `handoff.md` and frozen task/acceptance references to `development-workflow`. The engineering skill continues to own branches, OpenSpec, TDD, domain reviews, commits, and merges.
+- After all tasks, verification, and final audit complete, enter `DEPLOYMENT_DECISION_REQUIRED`.
+- When the user explicitly chooses not to deploy, mark `VERIFIED_NOT_DEPLOYED`.
+- When the user explicitly chooses to deploy and provides required parameters, read and invoke `service-deployment`; when parameters are missing, generate only a dry-run report — never guess paths, health commands, migration safety, or secrets.
 
-## 必须读取的参考文件
+## Required Reference Files
 
-按当前阶段读取，不把参考文件内容复制成另一套规则：
+Read by current stage — never copy reference content into a competing rule set:
 
 - `references/intake-routing.md`
 - `references/worker-protocol.md`
@@ -153,13 +152,13 @@ RSI 上下文注入的事实源、文件/Prompt/MCP 三种 Adapter、注入时�
 - `references/development-workflow-adapter.md`
 - `references/service-deployment-adapter.md`
 
-## 进度报告
+## Progress Report
 
-总控运行中使用以下格式：
+Use this format during orchestration runs:
 
 ```markdown
-Current task: <当前任务>
-Gate: <当前门禁>
+Current task: <current task>
+Gate: <current gate>
 Opt-outs: <none | no OpenSpec | no branch | ...>
-Evidence: <命令、文件、run 或证据引用>
+Evidence: <commands, files, run, or evidence references>
 ```

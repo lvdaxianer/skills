@@ -1,13 +1,13 @@
-# 策略模式替代多重 if 判断示例
+# Strategy Pattern Instead of Multiple Equality Ifs — Examples
 
-> **强制要求**：当代码中存在多个 `if` 分支使用**相等判断**时，必须使用**策略模式**替代。
+> **Mandatory**: When code contains multiple `if` branches using **equality checks** (and reaching the threshold below), the **strategy pattern** must be used instead.
 
-## 正确示例
+## Correct Examples
 
 ### Java
 
 ```java
-// 正确：使用策略模式替代多重 if 判断
+// Correct: strategy pattern replaces multi-branch if-else
 public interface PaymentStrategy {
     void pay(BigDecimal amount);
 }
@@ -15,21 +15,21 @@ public interface PaymentStrategy {
 public class AlipayStrategy implements PaymentStrategy {
     @Override
     public void pay(BigDecimal amount) {
-        // 支付宝支付逻辑
+        // Alipay payment logic
     }
 }
 
 public class WechatPayStrategy implements PaymentStrategy {
     @Override
     public void pay(BigDecimal amount) {
-        // 微信支付逻辑
+        // WeChat Pay logic
     }
 }
 
 public class PaymentService {
     private final Map<String, PaymentStrategy> strategies;
 
-    // 通过 Map 注册策略，避免 if-else
+    // Register strategies in a Map to avoid if-else chains
     public PaymentService() {
         strategies = new HashMap<>();
         strategies.put("alipay", new AlipayStrategy());
@@ -39,7 +39,7 @@ public class PaymentService {
     public void pay(String type, BigDecimal amount) {
         PaymentStrategy strategy = strategies.get(type);
         if (strategy == null) {
-            throw new IllegalArgumentException("不支持的支付方式: " + type);
+            throw new IllegalArgumentException("Unsupported payment type: " + type);
         }
         strategy.pay(amount);
     }
@@ -49,24 +49,24 @@ public class PaymentService {
 ### TypeScript
 
 ```typescript
-// 正确：TypeScript 策略模式
+// Correct: TypeScript strategy pattern
 interface PaymentStrategy {
     pay(amount: number): void;
 }
 
 class AlipayStrategy implements PaymentStrategy {
     pay(amount: number): void {
-        // 支付宝支付逻辑
+        // Alipay payment logic
     }
 }
 
 class WechatPayStrategy implements PaymentStrategy {
     pay(amount: number): void {
-        // 微信支付逻辑
+        // WeChat Pay logic
     }
 }
 
-// 策略工厂
+// Strategy factory / registry
 class PaymentStrategyFactory {
     private static strategies: Record<string, PaymentStrategy> = {
         alipay: new AlipayStrategy(),
@@ -76,7 +76,7 @@ class PaymentStrategyFactory {
     static getStrategy(type: string): PaymentStrategy {
         const strategy = this.strategies[type];
         if (!strategy) {
-            throw new Error(`不支持的支付方式: ${type}`);
+            throw new Error(`Unsupported payment type: ${type}`);
         }
         return strategy;
     }
@@ -86,7 +86,7 @@ class PaymentStrategyFactory {
 ### Python
 
 ```python
-# 正确：Python 策略模式（使用字典映射）
+# Correct: Python strategy pattern via dict registry
 from abc import ABC, abstractmethod
 
 class PaymentStrategy(ABC):
@@ -96,15 +96,15 @@ class PaymentStrategy(ABC):
 
 class AlipayStrategy(PaymentStrategy):
     def pay(self, amount: float) -> None:
-        # 支付宝支付逻辑
+        # Alipay payment logic
         pass
 
 class WechatPayStrategy(PaymentStrategy):
     def pay(self, amount: float) -> None:
-        # 微信支付逻辑
+        # WeChat Pay logic
         pass
 
-# 策略注册
+# Strategy registry
 strategies: dict[str, PaymentStrategy] = {
     "alipay": AlipayStrategy(),
     "wechat": WechatPayStrategy(),
@@ -113,40 +113,40 @@ strategies: dict[str, PaymentStrategy] = {
 def pay(payment_type: str, amount: float) -> None:
     strategy = strategies.get(payment_type)
     if strategy is None:
-        raise ValueError(f"不支持的支付方式: {payment_type}")
+        raise ValueError(f"Unsupported payment type: {payment_type}")
     strategy.pay(amount)
 ```
 
-## 错误示例
+## Wrong Examples
 
 ### Java
 
 ```java
-// 错误：多重 if 相等判断，应使用策略模式
+// Wrong: multi-branch equality checks — use strategy pattern
 public void pay(String type, BigDecimal amount) {
     if ("alipay".equals(type)) {
-        // 支付宝支付逻辑
+        // Alipay payment logic
     } else if ("wechat".equals(type)) {
-        // 微信支付逻辑
+        // WeChat Pay logic
     } else if ("bank".equals(type)) {
-        // 银行卡支付逻辑
+        // Bank card payment logic
     } else {
-        throw new IllegalArgumentException("不支持的支付方式");
+        throw new IllegalArgumentException("Unsupported payment type");
     }
 }
 
-// 错误：多重 if 判断状态值
+// Wrong: multiple status equality branches
 public void handleOrder(OrderStatus status) {
     if (status == OrderStatus.CREATED) {
-        // 创建状态处理
+        // CREATED handling
     } else if (status == OrderStatus.PAID) {
-        // 已支付状态处理
+        // PAID handling
     } else if (status == OrderStatus.SHIPPED) {
-        // 已发货状态处理
+        // SHIPPED handling
     } else if (status == OrderStatus.COMPLETED) {
-        // 已完成状态处理
+        // COMPLETED handling
     } else {
-        // 其他状态处理
+        // Other status handling
     }
 }
 ```
@@ -154,16 +154,16 @@ public void handleOrder(OrderStatus status) {
 ### TypeScript
 
 ```typescript
-// 错误：多重 if 相等判断
+// Wrong: multi-branch equality checks
 function processPayment(type: string, amount: number): void {
     if (type === 'alipay') {
-        // 支付宝支付逻辑
+        // Alipay payment logic
     } else if (type === 'wechat') {
-        // 微信支付逻辑
+        // WeChat Pay logic
     } else if (type === 'bank') {
-        // 银行卡支付逻辑
+        // Bank card payment logic
     } else {
-        throw new Error('不支持的支付方式');
+        throw new Error('Unsupported payment type');
     }
 }
 ```
@@ -171,36 +171,36 @@ function processPayment(type: string, amount: number): void {
 ### Python
 
 ```python
-# 错误：多重 if 相等判断
+# Wrong: multi-branch equality checks
 def process_payment(payment_type: str, amount: float) -> None:
     if payment_type == "alipay":
-        # 支付宝支付逻辑
+        # Alipay payment logic
         pass
     elif payment_type == "wechat":
-        # 微信支付逻辑
+        # WeChat Pay logic
         pass
     elif payment_type == "bank":
-        # 银行卡支付逻辑
+        # Bank card payment logic
         pass
     else:
-        raise ValueError("不支持的支付方式")
+        raise ValueError("Unsupported payment type")
 ```
 
-## 适用场景判断
+## Applicability Guide
 
-| 场景 | 是否使用策略模式 |
+| Scenario | Use Strategy Pattern? |
 |------|------------------|
-| 2-3 个简单分支 | 可保持 if-else |
-| 4+ 个相等判断分支 | 必须使用策略模式 |
-| 分支逻辑复杂（>10行） | 必须使用策略模式 |
-| 未来可能新增分支 | 必须使用策略模式 |
-| 分支仅做简单值映射 | 可使用 Map/字典 |
+| 2–3 simple branches | if-else is acceptable |
+| 4+ equality branches | **Must** use strategy pattern |
+| Complex branch logic (> 10 lines) | **Must** use strategy pattern |
+| Branches likely to grow in the future | **Must** use strategy pattern |
+| Branches are simple value mappings | A Map/dict lookup is sufficient |
 
-## 策略模式实现方式
+## Implementation Styles by Language
 
-| 语言 | 推荐实现 |
+| Language | Recommended Implementation |
 |------|----------|
-| Java | 接口 + 实现类 + Map 注册 |
-| TypeScript | 接口 + 类 + Record/Object 映射 |
-| Python | 抽象类 + 实现类 + 字典映射 |
-| Go | 函数类型 + Map 注册 |
+| Java | Interface + implementation classes + Map registry |
+| TypeScript | Interface + classes + Record/Object map |
+| Python | ABC + subclasses + dict mapping |
+| Go | Function type or interface + Map registry |

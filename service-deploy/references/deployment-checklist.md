@@ -17,11 +17,9 @@ Mark every gate with a command output, record path or explicit operator confirma
 - [ ] Resolve `lib` with physical paths; record lib target and previous release, and reject current/active-release, outside, dangling or regular-directory selectors.
 - [ ] Acquire `run/deploy.lock`; install traps for lock and named temporary state cleanup.
 - [ ] Check disk warning/critical thresholds, owner/group, service user, runtime version and permissions.
-- [ ] Check every required port for conflict and listener boundary; accept an existing listener only with exact current service identity evidence, otherwise stop.
-- [ ] 检查每个必需端口的端口冲突和监听边界；只有精确 current service identity 证据才可继续，否则停止。
+- [ ] Check every required port for port conflict and listener boundary; accept an existing listener only with exact current service identity evidence, otherwise stop.
 - [ ] Check free bytes and inode thresholds on package, release, data, logs, backup, Docker and rollback filesystems; record the non-sensitive result.
-- [ ] Check owner/group, mode and runtime-user read/write/execute access for every resolved directory; do not auto-fix permissions.
-- [ ] 检查每个解析目录的权限、owner/group、模式和运行用户读写执行能力；不自动修复权限。
+- [ ] Check owner/group, mode and runtime-user read/write/execute permission for every resolved directory; do not auto-fix permissions.
 - [ ] Check memory, CPU, open-file/process limits, dependency/configuration reachability, existing process/container identity, log capacity and rollback/retention reserve.
 - [ ] Bind the redacted doctor report to package SHA, deployment mode, resolved physical paths and validity window; stale/mismatched reports remain dry-run.
 - [ ] Verify artifact SHA-256; if policy requires, verify signature/provenance/SBOM.

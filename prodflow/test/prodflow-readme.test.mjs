@@ -6,39 +6,49 @@ import test from 'node:test';
 
 const skillRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-test('prodflow README 覆盖完整流程、环境职责和 RSI 实现', () => {
+test('prodflow README covers full flow, environment responsibilities and RSI implementation', () => {
   const readme = readFileSync(join(skillRoot, 'prodflow', 'README.md'), 'utf8');
   const requiredTexts = [
-    '需求分流',
+    'Intake routing',
     'PRD',
-    '主 Worker',
-    '产品复检 Worker',
-    '研发复检 Worker',
-    '开发环境',
-    '测试与验收环境',
-    '部署环境',
+    'Main Worker',
+    'Product review Worker',
+    'Engineering review Worker',
+    'Development environment',
+    'Testing and acceptance environment',
+    'Deployment environment',
     'DEVELOPMENT_READY',
     'FINAL_AUDIT_PASSED',
     'service-deployment',
-    'global/project/current',
-    '文件注入',
-    'Prompt 注入',
-    'MCP 注入',
+    'global',
+    'project',
+    'current',
+    'File injection',
+    'Prompt injection',
+    'MCP injection',
     '.product/rsi/audit.jsonl',
     'CLAUDE.md',
     'AGENTS.md',
     'SQLite',
-    '证据'
+    'evidence'
   ];
   for (const requiredText of requiredTexts) {
-    assert.equal(readme.includes(requiredText), true, `README 缺少：${requiredText}`);
+    assert.equal(readme.includes(requiredText), true, `README missing: ${requiredText}`);
   }
 });
 
-test('prodflow README 的链接和关键命令指向当前目录', () => {
+test('prodflow README links and key commands point to current directories', () => {
   const readme = readFileSync(join(skillRoot, 'prodflow', 'README.md'), 'utf8');
   assert.equal(readme.includes('product-delivery-workflow/'), false);
   assert.equal(readme.includes('prodflow/references/control-plane'), true);
   assert.equal(readme.includes('npm test --prefix prodflow/references/control-plane'), true);
   assert.equal(readme.includes('npm run mcp --prefix prodflow/references/control-plane'), true);
+});
+
+test('prodflow bilingual READMEs cross-reference each other and Chinese version exists', () => {
+  const en = readFileSync(join(skillRoot, 'prodflow', 'README.md'), 'utf8');
+  const zh = readFileSync(join(skillRoot, 'prodflow', 'README.zh-CN.md'), 'utf8');
+  assert.equal(en.includes('./README.zh-CN.md'), true);
+  assert.equal(zh.includes('./README.md'), true);
+  assert.equal(zh.includes('需求分流'), true);
 });

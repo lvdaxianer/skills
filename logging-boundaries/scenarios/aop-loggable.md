@@ -1,47 +1,47 @@
-# 场景：AOP 切面日志（`@Loggable`）
+# Scenario: AOP Aspect Logging (`@Loggable`)
 
-> 通用横切：方法进入/退出/异常/耗时全自动记录，业务代码零污染。适合团队"一次配置全局生效"。
-
----
-
-## 独有规则
-
-1. **`logArgs / logResult` 默认 false**：明确开启才打，防止手滑泄露敏感字段或打大对象
-2. **切面日志不代替 Service 里程碑**：切面打「方法进出+耗时」，Service 打「业务决策」，二者并存不重复
-3. **DAO / Repository 层禁用**：即使加了 `@Loggable` 也应在切面配置里排除
-4. **超阈值自动升级 WARN**：慢方法自动打 WARN，不用业务代码显式判断
-5. **必须支持粒度控制**：包级 / 类级 / 方法级注解都能生效，优先级由细到粗
+> Generic cross-cutting: automatic method entry/exit/exception/duration logging with zero business code intrusion. Ideal for teams wanting "configure once, apply everywhere".
 
 ---
 
-## `@Loggable` 注解定义
+## Scenario-Specific Rules
+
+1. **`logArgs / logResult` default to false**: Explicit opt-in required — prevents accidental sensitive-field leaks or dumping large objects
+2. **Aspect logs never replace Service milestones**: Aspect logs "method entry/exit + duration"; Service logs "business decisions". Both coexist without duplicating the same line.
+3. **Forbidden on DAO / Repository layers**: Even if annotated with `@Loggable`, exclude them in the aspect pointcut configuration.
+4. **Auto-escalate to WARN over threshold**: Slow methods automatically log WARN — business code does not need explicit timing checks.
+5. **Granularity control required**: Package-level, class-level, and method-level declarations all work, with finer scope taking precedence.
+
+---
+
+## `@Loggable` Annotation Definition
 
 ```java
 /**
- * 通用日志切面注解
- * 可加在类或方法上；类上表示所有方法都启用
+ * Generic logging aspect annotation.
+ * Applicable to classes or methods; on a class it enables all methods.
  */
 @Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Loggable {
-    /** 正常日志级别 */
-    LogLevel level() default LogLevel.INFO;
+    /** Normal log level */
+    LogLevel level() default LogLevel.DEBUG;
 
-    /** 异常日志级别 */
+    /** Exception log level */
     LogLevel errorLevel() default LogLevel.WARN;
 
-    /** 是否打印参数（默认关，防敏感泄露） */
+    /** Whether to log arguments (default off to prevent sensitive leaks) */
     boolean logArgs() default false;
 
-    /** 是否打印返回值（默认关，防大对象） */
+    /** Whether to log return value (default off to avoid large payloads) */
     boolean logResult() default false;
 
-    /** 慢方法阈值（毫秒），超过自动 WARN */
+    /** Slow-method threshold (ms) — exceeding it logs WARN automatically */
     long slowThresholdMs() default 500;
 }
 ```
 
-## 切面实现
+## Aspect Implementation
 
 ```java
 @Slf4j
@@ -54,16 +54,16 @@ public class LoggableAspect {
         String method = pjp.getSignature().toShortString();
         long start = System.currentTimeMillis();
 
-        // 入口日志：默认只有方法名，不带参数
+        // Entry log: method name only by default, no args
         logEntry(method, loggable, pjp.getArgs());
 
         try {
             Object result = pjp.proceed();
             long cost = System.currentTimeMillis() - start;
 
-            // 出口：慢方法自动 WARN
+            // Exit: slow method escalates to WARN
             if (cost > loggable.slowThresholdMs()) {
-                log.warn("[方法调用] {} slow, cost={}ms", method, cost);
+                log.warn("[MethodCall] {} slow, cost={}ms", method, cost);
             } else {
                 logExit(method, loggable, result, cost);
             }
@@ -71,7 +71,7 @@ public class LoggableAspect {
 
         } catch (Throwable e) {
             long cost = System.currentTimeMillis() - start;
-            // 异常：按注解 errorLevel（默认 WARN），带方法名 + 摘要参数
+            // Exception: logged per errorLevel (default WARN) by configured handler — no silent swallow
             logException(method, loggable, pjp.getArgs(), cost, e);
             throw e;
         }
@@ -79,39 +79,39 @@ public class LoggableAspect {
 
     private void logEntry(String method, Loggable ann, Object[] args) {
         if (ann.logArgs()) {
-            log.info("[方法调用] {} enter, args={}", method, truncate(mask(Arrays.toString(args)), 512));
+            log.info("[MethodCall] {} enter, args={}", method, truncate(mask(Arrays.toString(args)), 512));
         } else {
-            log.debug("[方法调用] {} enter", method);   // 默认 DEBUG，不侵扰生产
+            log.debug("[MethodCall] {} enter", method);   // DEBUG by default so it stays off in production
         }
     }
 
     private void logExit(String method, Loggable ann, Object result, long cost) {
         if (ann.logResult()) {
-            log.info("[方法调用] {} exit, cost={}ms, result={}", method, cost,
+            log.info("[MethodCall] {} exit, cost={}ms, result={}", method, cost,
                      truncate(mask(String.valueOf(result)), 512));
         } else {
-            log.debug("[方法调用] {} exit, cost={}ms", method, cost);
+            log.debug("[MethodCall] {} exit, cost={}ms", method, cost);
         }
     }
 
     private void logException(String method, Loggable ann, Object[] args, long cost, Throwable e) {
-        log.warn("[方法调用] {} throw {} after {}ms, argsSummary={}",
+        log.warn("[MethodCall] {} threw {} after {}ms, argsSummary={}",
                  method, e.getClass().getSimpleName(), cost,
                  truncate(mask(Arrays.toString(args)), 256));
     }
 }
 ```
 
-## 使用示例
+## Usage Examples
 
 ```java
-// 方式 1：加在方法上
+// Form 1: on a method
 @Loggable(slowThresholdMs = 300)
 public OrderVO create(CreateOrderReq req) {
     // ...
 }
 
-// 方式 2：加在类上，所有方法默认启用
+// Form 2: on a class — enabled for all methods by default
 @Loggable
 @Service
 public class OrderService {
@@ -119,32 +119,32 @@ public class OrderService {
     public void cancel(...) { }
 }
 
-// 方式 3：需要看参数时显式开启（谨慎，注意脱敏）
+// Form 3: explicitly enable args/results when needed (use caution — verify masking)
 @Loggable(logArgs = true, logResult = true)
 public InternalReport buildReport(ReportQuery q) { }
 ```
 
 ---
 
-## 切面 vs Service 日志：如何不重复
+## Aspect vs Service Logs: How to Avoid Duplication
 
-**切面负责的**：
-- 方法进入/退出（DEBUG，热开）
-- 耗时（DEBUG，慢方法自动 WARN）
-- 异常传播（WARN + 方法名）
+**Aspect owns**:
+- Method entry/exit (DEBUG, hot-enabled)
+- Duration (DEBUG normally, automatic WARN when slow)
+- Exception propagation (WARN + method name)
 
-**Service 负责的**（切面代替不了）：
-- 业务里程碑（`createOrder start/done`）
-- 业务决策原因（`stock not enough, need=5, remain=1`）
-- 业务实体 ID（`orderId=O001`）
+**Service owns** (what an aspect cannot replace):
+- Business milestones (`createOrder start/done`)
+- Business decision reasons (`stock not enough, need=5, remain=1`)
+- Business entity IDs (`orderId=O001`)
 
-**判断标准**：如果这条日志**只在这个业务方法有意义**，写在 Service；如果**任何方法都可能用**，交给切面。
+**Judgment rule**: If a log only makes sense for **this specific business method**, write it in Service; if it applies to **any method**, leave it to the aspect.
 
 ---
 
-## 多语言实现
+## Multi-Language Implementations
 
-### Python（decorator）
+### Python (decorator)
 
 ```python
 def loggable(slow_ms=500, log_args=False):
@@ -154,15 +154,15 @@ def loggable(slow_ms=500, log_args=False):
             log = structlog.get_logger()
             start = time.time()
             if log_args:
-                log.debug("[方法调用] enter", func=func.__name__, args=mask(str(args)))
+                log.debug("[MethodCall] enter", func=func.__name__, args=mask(str(args))[:512])
             try:
                 result = func(*args, **kwargs)
                 cost = (time.time() - start) * 1000
                 if cost > slow_ms:
-                    log.warning("[方法调用] slow", func=func.__name__, cost_ms=cost)
+                    log.warning("[MethodCall] slow", func=func.__name__, cost_ms=cost)
                 return result
             except Exception as e:
-                log.warning("[方法调用] throw", func=func.__name__, exc=type(e).__name__)
+                log.warning("[MethodCall] throw", func=func.__name__, exc=type(e).__name__)
                 raise
         return wrapper
     return decorator
@@ -171,18 +171,18 @@ def loggable(slow_ms=500, log_args=False):
 def create_order(req): ...
 ```
 
-### Go（middleware/handler wrapper）
+### Go (middleware / handler wrapper)
 
-Go 没有装饰器语法，通常通过 middleware 或函数包装实现类似效果，粒度到 HTTP handler 层。
+Go has no decorator syntax; similar behavior is implemented via middleware or function wrappers, typically at the HTTP handler layer.
 
 ---
 
 ## Checklist
 
-- [ ] `@Loggable` 默认 `logArgs=false / logResult=false`
-- [ ] DAO / Repository 层被切面 pointcut 排除
-- [ ] 慢阈值有合理默认值（建议 500ms）
-- [ ] 异常分支不吞异常（记录后 throw）
-- [ ] 打印的参数/结果经过 mask + truncate
-- [ ] 切面日志和 Service 里程碑不重复
-- [ ] 项目里明确文档：**Service 里程碑仍需手动打**，切面不代替
+- [ ] `@Loggable` defaults to `logArgs=false` and `logResult=false`
+- [ ] DAO / Repository layers excluded from the aspect pointcut
+- [ ] Slow threshold has a sensible default (recommended 500ms)
+- [ ] Exception branches never swallow errors (log then `throw`)
+- [ ] Logged args/results pass through `mask` + `truncate` (redact before truncate)
+- [ ] Aspect logs and Service milestones do not duplicate each other
+- [ ] Project docs explicitly state: **Service milestones are still written manually — aspects do not replace them**

@@ -1,34 +1,34 @@
 # Deployment Handbook Standard
 
-这是一份交给现场实施人员的操作手册标准。手册必须和部署包版本绑定，目标读者是没有 Linux、Docker 或 Kubernetes 经验的人员。
+This is the standard for operator handbooks delivered to on-site implementers. The handbook must bind to the deployment package version and target readers who have no Linux, Docker, or Kubernetes experience.
 
-## 1. 手册首页必须写什么
+## 1. What the First Page Must State
 
 ```text
-产品：<产品名>
-部署包版本：<package_version>
-应用版本：<application_version>
-构建日期：<build_time>
-支持系统/架构：<supported_os>/<architectures>
-支持方式：本机直接运行 / Docker / 已有 Kubernetes 集群
-预计耗时：<minutes>
-权限要求：<root|sudo|namespace-admin>
-技术联系人：<name/channel>
+Product: <product name>
+Package version: <package_version>
+Application version: <application_version>
+Build time: <build_time>
+Supported OS / architecture: <supported_os>/<architectures>
+Supported modes: direct host execution / Docker / existing Kubernetes cluster
+Estimated duration: <minutes>
+Privilege requirement: <root|sudo|namespace-admin>
+Technical contact: <name/channel>
 ```
 
-必须明确：Kubernetes 章节只部署已有集群，不负责创建集群；不在支持矩阵内的系统不得继续安装。
+Must state explicitly: the Kubernetes section deploys only onto an existing cluster and never creates a cluster; systems outside the support matrix must not proceed with installation.
 
-## 2. 一页快速开始
+## 2. One-Page Quick Start
 
-手册最前面必须区分一次性 bootstrap 与安装后入口：
+The front of the handbook must clearly separate one-time bootstrap from post-install entrypoints:
 
 ```bash
-./install.sh      # 包根唯一一次性入口
+./install.sh      # The single one-time entrypoint at package root
 ```
 
-快速路径必须明确三层 preflight：先校验部署包，再由安装器运行 service root 的 doctor 做只读现场检查，最后由 service root 的 deploy 校验绑定报告后才允许变更。端口冲突、磁盘空间/inode 不足、权限不足或报告为 dry-run 时不得继续。
+The quick path must spell out the three-layer preflight: validate the deployment package first, then the installer runs the service root's `doctor.sh` for read-only host checks, and finally the service root's `deploy.sh` verifies the bound report before allowing changes. Proceeding is forbidden on any port conflict, insufficient disk space/inodes, insufficient permission, or a dry-run report.
 
-install.sh 只属于交付包根目录，是首次安装、升级和交付边界。安装成功后，日常运维必须切换到已安装服务根目录的唯一入口：
+`install.sh` belongs only to the delivery package root and covers first install, upgrade bootstrap, and handoff boundaries. After installation succeeds, daily operations must switch to the single set of entrypoints in the installed service root:
 
 ```text
 <service-root>/bin/
@@ -43,161 +43,161 @@ install.sh 只属于交付包根目录，是首次安装、升级和交付边界
 └── healthcheck.sh
 ```
 
-服务根目录的 `bin/` 统一放九个入口；`releases/<release-id>/` 不得再放 `bin/`，不得把版本内部脚本作为第二层入口。
+The service root's `bin/` holds the nine canonical entrypoints. `releases/<release-id>/` must never contain `bin/`, and scripts inside a release must never be used as a second layer of operator entrypoints.
 
-`service.sh` 至少提供以下选项：
+`service.sh` must offer at least these menu options:
 
 ```text
-1. 查看服务状态
-2. 启动服务
-3. 停止服务
-4. 重启服务
-5. 查看最近日志
-6. 查看访问地址
-0. 返回
+1. View service status
+2. Start service
+3. Stop service
+4. Restart service
+5. View recent logs
+6. View access URL
+0. Back
 ```
 
-每个入口都必须显示包版本、当前 release 或目标身份，并在操作后执行适用的健康检查。手册不得要求实施人员记忆 `systemctl`、`docker compose` 或 `kubectl` 命令。
+Every entrypoint must display package version, current release or target identity, and run applicable health checks after the operation. The handbook must never ask implementers to memorize `systemctl`, `docker compose`, or `kubectl` commands.
 
-## 3. 部署前准备清单
+## 3. Pre-Deployment Preparation Checklist
 
 ```text
-[ ] 已拿到完整且有版本的部署包
-[ ] 已核对包名、包版本和 SHA-256
-[ ] 已确认服务器或集群地址
-[ ] 已确认管理员/namespace 权限
-[ ] 已确认数据库、缓存、对象存储等依赖
-[ ] 已确认访问端口和域名/证书
-[ ] 已通过端口冲突检查，且已记录监听边界和非敏感占用者摘要
-[ ] 已通过磁盘空间和 inode 检查，并预留运行、日志、回滚和 retention 空间
-[ ] 已通过运行用户 owner/group 及读写执行权限检查
-[ ] 已确认数据备份位置
-[ ] 已与客户确认部署根目录、配置、数据、日志和备份目录
-[ ] 已逐项确认前端、后端、lib、conf、数据库、MinIO/对象存储和其他不可重建资源的持久化目标
-[ ] Docker 已确认绝对宿主机路径；Kubernetes 已确认现有 PVC/PV、Namespace、StorageClass 和绑定状态
-[ ] 已指定现场联系人和故障升级联系人
+[ ] Complete versioned deployment package obtained
+[ ] Package name, package version, and SHA-256 verified
+[ ] Server or cluster address confirmed
+[ ] Admin / namespace permissions confirmed
+[ ] Dependencies (database, cache, object storage, etc.) confirmed
+[ ] Access ports and domain/certificates confirmed
+[ ] Port conflict checks passed, listener boundary and non-sensitive owner summary recorded
+[ ] Disk space and inode checks passed, with space reserved for runtime, logs, rollback, and retention
+[ ] Runtime user owner/group and read/write/execute permission checks passed
+[ ] Data backup location confirmed
+[ ] Deployment root, config, data, log, and backup directories confirmed with customer
+[ ] Persistence target confirmed item by item for frontend, backend, lib, conf, database, MinIO/object storage, and other non-rebuildable resources
+[ ] Docker absolute host paths confirmed; Kubernetes existing PVC/PV, Namespace, StorageClass, and binding status confirmed
+[ ] On-site contact and escalation contact designated
 ```
 
-## 4. 每一步的固定写法
+## 4. Fixed Structure for Every Step
 
-每个操作步骤 MUST 使用以下结构：
+Every operational step MUST use this structure:
 
 ```text
-目的：现在要做什么。
-操作：只给复制即可执行的命令或一个明确选项。
-正常现象：终端应该显示什么。
-如果不正常：立即停止、不要猜测，并说明执行哪个诊断入口。
-完成标志：如何确认这一步真的完成。
+Purpose: What this step does now.
+Action: Give only copy-paste-ready commands or one explicit choice.
+Expected output: What the terminal should display.
+If abnormal: Stop immediately, do not guess, and state which diagnostic entrypoint to run.
+Done when: How to confirm this step is genuinely complete.
 ```
 
-示例：
+Example:
 
 ```text
-目的：检查当前机器是否满足部署条件。
+Purpose: Check whether this machine meets deployment prerequisites.
 
-操作：在命令窗口复制下面一行并按回车：
+Action: Copy this line into the terminal and press Enter:
 ./doctor.sh
 
-正常现象：所有“必须项”显示“通过”，最后显示“可以安装”。
+Expected output: Every "required" item shows "PASS", ending with "Ready to install".
 
-如果不正常：不要执行 ./deploy.sh，把诊断包路径发给项目联系人。
+If abnormal: Do NOT run ./deploy.sh. Send the diagnostics package path to the project contact.
 
-完成标志：没有必需项显示“不通过”，并且已完成客户目录确认。
+Done when: No required item shows "FAIL" and customer directory confirmation is complete.
 ```
 
-### 4.1 一键 preflight 的失败边界
+### 4.1 Failure Boundary for One-Click Preflight
 
-`./doctor.sh` 必须检查包契约、系统/架构、运行时、端口冲突、磁盘空间/inode、目录权限、内存/CPU/文件描述符/进程数、依赖、配置、已有进程/容器身份、持久化、日志和回滚空间。报告必须绑定包 SHA、部署方式、物理目录和有效期，并且只输出脱敏摘要。
+`./doctor.sh` must check package contract, OS/architecture, runtime, port conflict, disk space/inodes, directory permissions, memory/CPU/file descriptors/process limits, dependencies, config, existing process/container identity, persistence, logs, and rollback space. The report must bind to package SHA, deployment mode, physical directories, and validity window, and output redacted summaries only.
 
-任一必需项不通过或客户确认未完成时，结果只能是 `dry-run`。一键入口不得自动杀进程、改端口、清理磁盘、修复 owner/group、修改防火墙或安装 Docker/Kubernetes；实施人员应把诊断包交给管理员或项目联系人后重跑 `./doctor.sh`。
+When any required check fails or customer confirmation is incomplete, the result can only be `dry-run`. One-click entrypoints never automatically kill processes, change ports, clean disks, repair owner/group, change firewall rules, or install Docker/Kubernetes. Implementers should hand the diagnostics package to an administrator or project contact and re-run `./doctor.sh` afterward.
 
-## 5. 选择部署方式
+## 5. Choosing Deployment Mode
 
 ```text
-只有一台物理机/虚拟机，应用直接跑在服务器上：选择“本机直接运行”。
-现场已经有正在运行的 Docker：选择“Docker”。
-现场已经有人提供可连接的 Kubernetes 集群和命名空间：选择“Kubernetes”。
-没有 Kubernetes 集群：不能选择 Kubernetes，安装器会停止。
+One physical/VM machine and app runs directly on the server: choose "Direct host execution".
+Docker is already running on site: choose "Docker".
+A reachable Kubernetes cluster and namespace are already provided on site: choose "Kubernetes".
+No Kubernetes cluster: cannot choose Kubernetes — the installer will stop.
 ```
 
-### 本机直接运行章节
+### Direct Host Execution Chapter
 
-必须说明系统、架构、权限、运行时、端口、目录、服务自启动、访问地址、日志、重启、升级和回滚。优先使用包内入口；systemd 细节只作为故障排查信息。
+Must explain OS, architecture, privileges, runtime, ports, directories, auto-start, access URL, logs, restart, upgrade, and rollback. Prefer package entrypoints; systemd details belong in troubleshooting notes only.
 
-### Docker 章节
+### Docker Chapter
 
-必须说明 Docker daemon、Compose/CLI、离线镜像导入或 Registry、端口、持久化挂载、日志、容器恢复、重启、升级和回滚。必须先展示默认资源确认表；前端、后端、lib、conf 使用客户确认的绝对宿主机路径作为可覆盖边界，数据库和 MinIO/对象存储使用独立数据路径。离线部署要明确写“不要执行 docker pull”。
+Must explain Docker daemon, Compose/CLI, offline image import or Registry, ports, persistence mounts, logs, container recovery, restart, upgrade, and rollback. Must show the default resource confirmation table first; frontend, backend, lib, and conf overrides use customer-confirmed absolute host paths, while databases and MinIO/object storage use dedicated data paths. Offline deployments must explicitly say "Do NOT run docker pull".
 
-### Kubernetes 章节
+### Kubernetes Chapter
 
-必须说明只支持已有集群，如何验证 context、Namespace、权限、镜像、ConfigMap/Secret、PVC/PV、StorageClass、绑定状态、服务暴露和 rollout。前端、后端、lib、conf 的覆盖目录可以为空，空目录使用镜像默认资源；数据库和 MinIO/对象存储必须有独立 PVC/PV 或外部托管证据。检测不到集群、PVC/PV 或绑定状态时必须停止，不使用 hostPath，并给出平台管理员需要提供的清单。
+Must state that only existing clusters are supported and explain how to verify context, Namespace, permissions, images, ConfigMap/Secret, PVC/PV, StorageClass, binding status, service exposure, and rollout. Override directories for frontend, backend, lib, and conf may be empty (empty means image defaults are used); databases and MinIO/object storage must have dedicated PVC/PV or external-managed evidence. When cluster, PVC/PV, or binding status cannot be detected, stop — never use `hostPath`, and provide the list of items the platform admin must supply.
 
-## 6. 配置和客户目录确认
+## 6. Config and Customer Directory Confirmation
 
-手册必须用表格解释配置：用途、是否必填、示例、默认值、校验规则和安全说明。密码不写入手册、不回显、不进入日志；实施人员不应直接编辑 `.env`、YAML 或 JSON。
+The handbook must explain configuration in a table: purpose, required or not, example, default, validation rule, and security note. Passwords are never written into the handbook, echoed, or logged; implementers must not edit `.env`, YAML, or JSON files by hand.
 
-安装器必须展示：
+The installer must display:
 
 ```text
-程序/release 根目录：<physical path>
-配置目录：<physical path>
-数据目录：<physical path>
-日志目录：<physical path>
-备份目录：<physical path>
+Program/release root: <physical path>
+Config directory: <physical path>
+Data directory: <physical path>
+Log directory: <physical path>
+Backup directory: <physical path>
 ```
 
-路径必须和客户确认表一致。输入 `CONFIRM-DIRECTORY` 前不得写入或停止现有服务。普通升级不得静默改变部署根目录。
+Paths must match the customer confirmation sheet. Never write files or stop existing services before `CONFIRM-DIRECTORY` is typed. Ordinary upgrades must not silently change the deployment root.
 
-## 6.1 资源持久化确认
+## 6.1 Resource Persistence Confirmation
 
-在执行任何部署动作前，实施人员必须把以下表格逐项交给客户确认：
+Before any deployment action, the implementer must walk the customer through confirming each row of this table:
 
-| 资源 | 默认状态 | Docker 目标 | Kubernetes 目标 | 是否允许覆盖 |
+| Resource | Default State | Docker Target | Kubernetes Target | Override Allowed |
 | --- | --- | --- | --- | --- |
-| 前端 | 镜像内有默认值 | 宿主机绝对路径 | 现有 PVC/PV | 是，独立 extension point |
-| 后端 | 镜像内有默认值 | 宿主机绝对路径 | 现有 PVC/PV | 是，独立 extension point |
-| lib | 镜像内有默认值 | 宿主机绝对路径 | 现有 PVC/PV | 是，不能覆盖镜像 lib 根目录 |
-| conf | 镜像可有默认值 | 宿主机绝对路径 | 现有 PVC/PV | 是，外部配置路径 |
-| 数据库数据 | 不依赖镜像默认值 | 独立宿主机数据路径 | 独立 PVC/PV | 不适用，必须可恢复 |
-| MinIO/对象存储数据 | 不依赖镜像默认值 | 独立宿主机数据路径 | 独立 PVC/PV | 不适用，必须可恢复 |
+| Frontend | Default bundled in image | Absolute host path | Existing PVC/PV | Yes, separate extension point |
+| Backend | Default bundled in image | Absolute host path | Existing PVC/PV | Yes, separate extension point |
+| lib | Default bundled in image | Absolute host path | Existing PVC/PV | Yes, never overwrite image lib root |
+| conf | Default may be in image | Absolute host path | Existing PVC/PV | Yes, external config path |
+| Database data | No image default relied on | Dedicated host data path | Dedicated PVC/PV | N/A — must be recoverable |
+| MinIO / object storage data | No image default relied on | Dedicated host data path | Dedicated PVC/PV | N/A — must be recoverable |
 
-客户未确认某一行时，只执行 ./doctor.sh 并输出“未完成持久化确认”，不得执行 ./deploy.sh、停止服务、创建容器或创建 Pod。实施人员不手改 YAML/JSON；由入口脚本收集确认并写入部署记录。
+If a customer has not confirmed a row, run only `./doctor.sh` and report that persistence confirmation is incomplete. Never run `./deploy.sh`, stop services, create containers, or create Pods. Implementers do not hand-edit YAML/JSON — entrypoint scripts collect confirmation and write it into the deployment record.
 
-## 7. 安装成功验收
-
-```text
-[ ] 安装器显示“安装成功”
-[ ] 包版本和应用版本正确
-[ ] 服务状态正常
-[ ] 浏览器/客户端可以访问
-[ ] 登录或核心业务操作成功
-[ ] 数据可以保存并重新读取
-[ ] 服务重启后自动恢复
-[ ] 日志目录可以找到
-[ ] 数据和备份位置已交接
-[ ] 已记录当前 release_id
-[ ] 已确认回滚入口可用
-```
-
-进程存在、容器为 running、Actuator `UP` 或 Pod 为 Ready 都不能单独作为最终验收。
-
-## 8. 升级、重启、回滚和卸载
-
-- 升级：核对交付包版本和 SHA-256 → 执行包根目录 `./doctor.sh` → 客户目录确认 → 执行包根目录 `./deploy.sh` → 按验收单验收。
-- 重启：执行 `<service-root>/bin/service.sh restart` → 等待状态和健康检查 → 记录输出。
-- 回滚：停止继续操作 → 执行 `<service-root>/bin/rollback.sh` → 等待上一成功版本健康 → 重新执行验收；禁止自行猜 release。
-- 卸载：执行 `<service-root>/bin/uninstall.sh` → 二次确认是否保留数据 → 核对程序、配置、数据、日志和备份处理结果。
-
-如果新版本和记录的 previous release 都无法通过健康检查，必须停止、保留证据并联系负责人，不得选择第三个版本尝试。
-
-## 9. 故障排查和交接
-
-故障章节按现象组织：权限不足、端口冲突、磁盘空间/inode 不足、Docker 未启动、镜像导入失败、Kubernetes 不可达、数据库连接失败、健康检查失败、升级失败、回滚失败。每种现象都要写停止条件、`./doctor.sh` 操作、预期输出和联系路径。不得自动杀进程或要求实施人员用宽泛命令修复。
-
-交接时提供以下非敏感信息：
+## 7. Installation Acceptance
 
 ```text
-部署包版本、应用版本、部署方式、release_id、部署根目录、访问地址、端口、日志目录、备份位置、诊断包路径、部署时间和实施人员。
+[ ] Installer displays "Installation successful"
+[ ] Package version and application version match expectations
+[ ] Service status is healthy
+[ ] Reachable from browser/client
+[ ] Login or core business action succeeds
+[ ] Data can be saved and read back
+[ ] Service recovers automatically after restart
+[ ] Log directory is locatable
+[ ] Data and backup locations handed over
+[ ] Current release_id recorded
+[ ] Rollback entrypoint confirmed usable
 ```
 
-不要提供密码、Token、私钥或完整敏感连接串。
+A process existing, a container being `running`, Actuator `UP`, or a Pod being `Ready` are never sufficient alone for final acceptance.
+
+## 8. Upgrade, Restart, Rollback, and Uninstall
+
+- **Upgrade**: Verify package version and SHA-256 → run package-root `./doctor.sh` → customer directory confirmation → run package-root `./deploy.sh` → accept per checklist. (If `doctor.sh`/`deploy.sh` live in `<service-root>/bin/`, use those canonical paths.)
+- **Restart**: Run `<service-root>/bin/service.sh restart` → wait for status and health checks → record output.
+- **Rollback**: Stop further operations → run `<service-root>/bin/rollback.sh` → wait for previous healthy release → re-run acceptance. Never guess a release on your own.
+- **Uninstall**: Run `<service-root>/bin/uninstall.sh` → double-confirm whether to retain data → verify handling of program, config, data, logs, and backups.
+
+If the new release and the recorded previous release both fail health checks, stop, preserve evidence, and contact the owner — never try a third release at random.
+
+## 9. Troubleshooting and Handoff
+
+Organize the troubleshooting chapter by symptom: insufficient permission, port conflict, insufficient disk space/inodes, Docker daemon not running, image import failure, Kubernetes unreachable, database connection failure, health check failure, upgrade failure, rollback failure. For each symptom write the stop condition, `./doctor.sh` step, expected output, and contact path. Never automatically kill processes or ask implementers to run broad destructive fix commands.
+
+At handoff, provide non-sensitive info only:
+
+```text
+Package version, application version, deployment mode, release_id, deployment root, access URL, ports, log directory, backup location, diagnostics package path, deployment time, and implementer.
+```
+
+Never provide passwords, tokens, private keys, or complete sensitive connection strings.

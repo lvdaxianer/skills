@@ -1,17 +1,17 @@
-# 异常处理规范示例
+# Exception Handling Examples
 
 ## Java
 
 ```java
 try {
-    // 业务逻辑
+    // Business logic
 } catch (SpecificException e) {
-    // 处理特定异常
-    throw new BusinessException("错误描述", e);
+    // Handle specific exception and preserve cause
+    throw new BusinessException("Human-readable error message", e);
 }
 
-// 异常链
-throw new BusinessException("原始错误", causeException);
+// Exception chaining
+throw new BusinessException("Original error context", causeException);
 ```
 
 ## Go
@@ -19,8 +19,8 @@ throw new BusinessException("原始错误", causeException);
 ```go
 result, err := doSomething()
 if err != nil {
-    // 处理特定错误
-    return fmt.Errorf("操作失败: %w", err)
+    // Wrap specific error with %w to preserve the chain
+    return fmt.Errorf("operation failed: %w", err)
 }
 ```
 
@@ -28,25 +28,25 @@ if err != nil {
 
 ```typescript
 try {
-    // 业务逻辑
+    // Business logic
 } catch (error) {
-    // 处理特定错误
+    // Handle specific error types; rethrow others
     if (error instanceof SpecificException) {
-        throw new BusinessException("错误描述", error);
+        throw new BusinessException("Human-readable error message", error);
     }
     throw error;
 }
 ```
 
 ```typescript
-// Vue 组合式函数中的错误处理
+// Error handling in a Vue composable
 const fetchUser = async (userId: number): Promise<User> => {
     try {
         const response = await api.getUser(userId);
         return response.data;
     } catch (error) {
         if (error instanceof NotFoundError) {
-            throw new UserNotFoundException(`用户 ${userId} 不存在`, error);
+            throw new UserNotFoundException(`User ${userId} not found`, error);
         }
         throw error;
     }
@@ -57,12 +57,12 @@ const fetchUser = async (userId: number): Promise<User> => {
 
 ```python
 try:
-    # 业务逻辑
+    # Business logic
     pass
 except SpecificException as e:
-    # 处理特定异常
-    raise BusinessException("错误描述") from e
+    # Handle specific exception with explicit cause chaining
+    raise BusinessException("Human-readable error message") from e
 
-# 异常链
-raise BusinessException("原始错误") from cause_exception
+# Exception chaining
+raise BusinessException("Original error context") from cause_exception
 ```

@@ -5,86 +5,75 @@ description: "Use when creating, completing, standardizing, or reviewing REST AP
 
 # REST API Documentation
 
-用于编写、补全、统一或审查 REST API 接口文档。目标是让调用方只依靠文档就能理解接口用途、构造请求、处理响应和定位常见错误。
+Use for writing, completing, standardizing, or reviewing REST API documentation. The goal is that a caller can understand an endpoint's purpose, construct requests, handle responses, and diagnose common errors relying on the documentation alone.
 
 ## When to Use
 
-触发于以下请求：
+Trigger on requests such as:
+- Writing docs for a new endpoint, filling in docs for existing endpoints, or reverse-engineering an API contract from code.
+- Organizing endpoint specs into Markdown, an API handbook, or integration docs.
+- Reviewing API docs for missing params, headers, cookies, response fields, or examples.
+- Standardizing field descriptions, error envelopes, and example formats across a set of REST APIs.
 
-- 编写新接口、补充已有接口文档或根据代码反推接口契约
-- 将接口说明整理成 Markdown、API 手册或联调文档
-- 审查接口文档是否缺少参数、请求头、Cookie、响应值或实例
-- 统一一组 REST API 的字段说明、错误结构和示例格式
-
-不负责生成 OpenAPI 文件；如果用户明确要求 OpenAPI/Swagger，应遵循对应格式，同时保留本 skill 要求的契约完整性。
+Does not generate OpenAPI files by default. If the user explicitly asks for OpenAPI/Swagger, follow that format while preserving the contract completeness required by this skill.
 
 ## Module Documentation Rules
 
-对外 Controller/API 路由的文档按业务模块维护，不按 Controller 或单个接口拆分：
+Documentation for public-facing Controller/API routes is maintained per **business module**, not split per Controller or per single endpoint:
 
-- 文档根目录必须是目标项目仓库根目录下的 `apis/`。
-- 每个业务模块使用一个 Markdown 文件：`apis/<module>.md`。例如订单相关的
-  Controller 和路由统一写入 `apis/orders.md`。
-- 模块文档顶部必须说明模块职责、覆盖的 Controller/路由和文档范围；每个接口在该
-  文件内使用独立端点章节。
-- 新增或修改同一模块的多个对外接口时，更新同一个模块文档。不得创建
-  `apis/create-order.md`、`apis/get-order.md` 一类的一接口一文档，也不得让同一模块
-  分散在多个文档中。
-- 每个对外 Controller 必须在所属模块文档中有对应的端点章节。路由归属无法从项目
-  结构、领域命名或用户资料确认时，写明“待确认”并在交付前解决，不能随意归类。
-- 模块和端点命名应遵循项目既有约定；没有约定时使用稳定、可读的小写连字符文件名。
+- The doc root directory must be `apis/` at the target project repository root.
+- Each business module gets one Markdown file: `apis/<module>.md`. For example, all order-related Controllers and routes go into `apis/orders.md`.
+- The top of a module doc states the module's responsibility, covered Controllers/routes, and scope; each endpoint has its own endpoint section inside that file.
+- When adding or modifying multiple public endpoints in the same module, update the same module document. Never create one-file-per-endpoint docs like `apis/create-order.md` or `apis/get-order.md`, and never scatter one module across multiple docs.
+- Every public Controller must have corresponding endpoint sections in its module document. When route ownership cannot be confirmed from project structure, domain naming, or user materials, write "to confirm" and resolve it before delivery — never assign arbitrarily.
+- Module and endpoint naming follows project conventions; when none exist, use stable, readable lowercase kebab-case filenames.
+- Write the document in the project's documentation language (English by default when unspecified).
 
 ## Required Workflow
 
-### 1. Establish evidence
+### 1. Establish Evidence
 
-先读取并交叉核对路由/controller、DTO/Schema、校验规则、认证中间件、测试、配置和用户提供的接口资料。记录接口的调用方、业务场景、前置条件、权限边界、数据影响和环境要求。
+First read and cross-check routes/controllers, DTOs/Schemas, validation rules, auth middleware, tests, config, and user-provided API materials. Record caller, business scenario, prerequisites, permission boundaries, data impact, and environment requirements.
 
-对于对外 Controller/API 路由，还要先列出“Controller/route → 业务模块 →
-`apis/<module>.md`”映射，确认模块文件覆盖每个对外 Controller。使用
-[api-document-template.md](references/api-document-template.md) 的模块文档布局；不要为每个端点复制一份完整文件。
+For public Controller/API routes, also build a "Controller/route → business module → `apis/<module>.md`" mapping and confirm the module file covers every public Controller. Use the module doc layout from [api-document-template.md](references/api-document-template.md); do not duplicate a full document per endpoint.
 
-不要按 REST 惯例猜测字段、状态码、Cookie 或认证方式。无法确认的内容写成“待确认：<需要确认的问题>”，不得用看似合理的默认值替代。
+Never guess fields, status codes, cookies, or auth methods from REST conventions. Write unconfirmed items as `To confirm: <question to resolve>` rather than plausible-looking defaults.
 
-### 2. Describe the request
+### 2. Describe the Request
 
-使用 [api-document-template.md](references/api-document-template.md) 的模板，逐项说明：
+Using the template in [api-document-template.md](references/api-document-template.md), specify item by item:
+- HTTP method and full URL (including base URL, version, and path placeholders).
+- `param`: path params, query params, form params, and other URL params, with explicit parameter location.
+- `requestBody`: media type, encoding, JSON/XML/form structure, field types, requiredness, constraints, defaults, enums, and examples.
+- Request Header: name, required or not, type/format, purpose, example, and behavior when missing.
+- Request Cookie: name, required or not, purpose, scope/expiry (when known), and example.
+- Auth, idempotency key, Content-Type, Accept, pagination, sorting, filtering, and time format.
 
-- HTTP 方法和完整 URL（包括 base URL、版本和路径占位符）
-- `param`：路径参数、查询参数、表单参数和其他 URL 参数，明确参数位置
-- `requestBody`：媒体类型、编码、JSON/XML/表单结构、字段类型、必填性、约束、默认值、枚举和示例
-- Request Header：名称、是否必填、类型/格式、用途、示例和缺失时行为
-- Request Cookie：名称、是否必填、用途、作用域/有效期（已知时）和示例
-- 认证、幂等键、Content-Type、Accept、分页、排序、筛选和时间格式
+Even when a parameter category is not applicable, write "Not applicable" so readers do not assume it was omitted.
 
-即使某类参数不适用，也要写“不适用”，避免读者误以为遗漏。
+### 3. Describe the Response
 
-### 3. Describe the response
+Describe success and failure outcomes separately by status code. Each response must include at least status code and meaning, response headers, response cookies, response body media type, complete example, field table, and caller handling advice. Distinguish HTTP status codes, business error codes, and error messages — never write just "returns success/failure".
 
-按状态码分别说明成功和失败结果。每个响应至少包含状态码及含义、响应 header、响应 cookie、响应体媒体类型、完整示例、字段表和调用方处理建议。区分 HTTP 状态码、业务错误码和错误消息，不能只写“返回成功/失败”。
+Cover typical failure branches according to the actual implementation: parameter validation, unauthenticated, forbidden, not found, conflict, rate limit, business-rule rejection, and server error. Mark non-existent branches "Not applicable" and unknown branches "To confirm".
 
-典型失败分支按实际实现覆盖参数校验、未认证、无权限、资源不存在、冲突、限流、业务规则拒绝和服务端错误；不存在的分支标记“不适用”，未知分支标记“待确认”。
+### 4. Add Runnable Examples
 
-### 4. Add runnable examples
+Provide at least one `curl` example matching the field tables exactly and a corresponding JSON response example. With auth or cookies, show where headers/cookies sit in the example, but use placeholder values only. When path params, query params, and request body all apply, show all of them in the example simultaneously.
 
-至少提供一个与字段表完全一致的 `curl` 示例和对应 JSON 响应示例；有鉴权或 Cookie 时，在示例中展示 header/cookie 的位置，但值必须是占位符。涉及路径参数、查询参数和请求体时，示例必须同时体现它们。
+### 5. Self-Check Before Delivery
 
-### 5. Self-check before delivery
-
-交付前逐项检查：
-
-- 是否说明接口干什么、谁调用、前置条件和权限
-- Method、完整 URL、所有 `param`、`requestBody`、Request/Response Header 和 Cookie 是否分开说明
-- 是否说明字段类型、必填性、格式/范围、默认值、枚举、示例和业务含义
-- 是否列出成功和实际失败响应，包括状态码、错误码、响应体、header 和 cookie
-- `curl`、HTTP 和 JSON 示例是否与表格和实现一致
-- 是否明确分页、排序、时间、幂等、缓存、限流和安全规则的适用性
-- 是否对所有未知信息写“待确认”，并脱敏 token、Cookie、个人数据和内部信息
-- 对外 Controller 是否全部映射到一个业务模块，且每个模块只维护一个
-  `apis/<module>.md`
-- 模块文档的 Controller/route 覆盖表是否包含本次涉及的每个对外 Controller，且每个
-  端点章节是否包含完整请求、响应、错误和实例契约
+Verify each item before delivering:
+- Purpose, caller, prerequisites, and permissions are stated.
+- Method, full URL, all `param` categories, `requestBody`, Request/Response Headers and Cookies are explained separately.
+- Field types, requiredness, format/range, defaults, enums, examples, and business meaning are stated.
+- Success and actual failure responses are listed with status codes, error codes, bodies, headers, and cookies.
+- `curl`, raw HTTP, and JSON examples match the tables and implementation.
+- Applicability of pagination, sorting, time format, idempotency, caching, rate limiting, and security rules is explicit.
+- All unknowns are marked "To confirm", and tokens, cookies, personal data, and internal details are redacted.
+- Every public Controller maps to one business module, with exactly one `apis/<module>.md` per module.
+- The module doc's Controller/route coverage table includes every public Controller involved, and each endpoint section contains complete request, response, error, and example contracts.
 
 ## Reference
 
-具体输出时读取 [references/api-document-template.md](references/api-document-template.md)。它包含可复制的 Markdown 模板、字段表要求、错误响应结构和完整示例。
+Read [references/api-document-template.md](references/api-document-template.md) when producing output. It contains a copyable Markdown template, field-table requirements, error response structure, and complete examples.

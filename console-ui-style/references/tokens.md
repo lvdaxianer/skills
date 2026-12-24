@@ -1,47 +1,47 @@
-# 字体字阶与 CSS 变量命名
+# Type Scale and CSS Variable Naming
 
-## 字体
+## Fonts
 
-- 正文：系统无衬线栈 `-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`。
-- 等宽（ID、UUID、JSON、时间戳、代码）：`ui-monospace, SFMono-Regular, Menlo, monospace`。
+- Body text: system sans-serif stack `-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`.
+- Monospace (ID, UUID, JSON, timestamps, code): `ui-monospace, SFMono-Regular, Menlo, monospace`.
 
-## 字阶（固定，不现场发挥）
+## Type Scale (Fixed — Do Not Improvise)
 
-| 用途 | 字号 | 字重 | 备注 |
+| Usage | Font Size | Font Weight | Notes |
 |---|---|---|---|
-| 英文小标签/面包屑 | 11px | 600 | 大写 + 字距 2px，主题强调色 |
-| 辅助文字（时间/IP/次要说明） | 12px | 400 | 次要文字色 |
-| 表格正文、卡片内容 | 13px | 400/600 | 正文主字号 |
-| 表单字段、按钮 | 14px | 400/600 | |
-| 页面标题 | 22px | 700 | |
+| Uppercase English label / breadcrumb | 11px | 600 | Uppercase + 2px letter-spacing, theme accent color |
+| Auxiliary text (time/IP/secondary notes) | 12px | 400 | Secondary text color |
+| Table body, card content | 13px | 400/600 | Primary body size |
+| Form fields, buttons | 14px | 400/600 | |
+| Page title | 22px | 700 | |
 
-行高：正文 1.5，表格行内 1.3。
+Line height: 1.5 for body text, 1.3 inside table rows.
 
-## CSS 变量命名约定
+## CSS Variable Naming Convention
 
-色板推导完成后落成以下变量，全站只引用变量名：
+After deriving the palette, materialize it into these variables; the entire site references only variable names:
 
 ```css
---sidebar-bg        /* 侧栏底色 */
---sidebar-text      /* 侧栏图标/文字 */
---sidebar-active    /* 侧栏选中项底色 */
---content-bg        /* 内容区底色 */
---card-bg           /* 卡片底色 */
---border            /* 细分隔线/边框 */
---accent            /* 强调色：按钮、选中、进度条、小标签 */
---accent-hi         /* accent 提亮：按钮 hover */
---accent-deep       /* accent 加深：按钮 active/按下，accent 底上的文字备选 */
---accent-soft       /* accent 极浅底：徽标、选中底色 */
---accent-ink        /* accent 底上的文字色（白或 accent-deep，按对比度选） */
---text-primary      /* 主文字 */
---text-secondary    /* 次要文字 */
---success           /* 成功 */
---warning           /* 警告 */
---danger            /* 失败 */
+--sidebar-bg        /* Sidebar background */
+--sidebar-text      /* Sidebar icon/text */
+--sidebar-active    /* Sidebar selected item background */
+--content-bg        /* Content area background */
+--card-bg           /* Card background */
+--border            /* Hairline divider/border */
+--accent            /* Accent: buttons, selection, progress bar, eyebrow labels */
+--accent-hi         /* Accent lighter: button hover */
+--accent-deep       /* Accent darker: button active/pressed, candidate text on accent bg */
+--accent-soft       /* Very light accent tint: badges, selected backgrounds */
+--accent-ink        /* Text color on accent background (white or accent-deep, chosen by contrast) */
+--text-primary      /* Primary text */
+--text-secondary    /* Secondary text */
+--success           /* Success */
+--warning           /* Warning */
+--danger            /* Failure */
 ```
 
-规则：
+Rules:
 
-- 新增颜色先找现有变量，确实没有才添加，并在此登记表。
-- 禁止在组件里写死色值；发现写死色值改为引用变量。
-- 深色模式/第二套色板时只覆盖变量值，不改组件代码。
+- For a new color, look for an existing variable first; add one only if none fits and register it in this table.
+- Never hardcode color values inside components; replace any hardcoded hex with a variable reference.
+- For dark mode or a second palette, override only variable values — never touch component code.

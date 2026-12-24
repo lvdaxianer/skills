@@ -1,50 +1,46 @@
-# <业务模块> REST API 接口文档模板
+# <Business Module> REST API Documentation Template
 
-本模板对应目标项目根目录下的单个模块文档：`apis/<module>.md`。一个文件覆盖一个
-业务模块，模块内的多个对外 Controller/路由以独立端点章节连续编写；不得复制为
-一个接口一个文件。
+This template corresponds to a single module document at `<project-root>/apis/<module>.md`. One file covers one business module; multiple public Controllers/routes inside the module are written as consecutive endpoint sections. Never duplicate this into one file per endpoint.
 
-删除不适用的说明并明确写“不适用”。所有内容必须以路由、实现、Schema/DTO、测试、配置或用户资料为依据。无法确认的内容写“待确认”，不要猜测。
+Remove instructions that do not apply, and write "Not applicable" explicitly where relevant. All content must be backed by routes, implementation, Schema/DTO, tests, config, or user materials. Write "To confirm" for anything unconfirmed — never guess.
 
-## 1. 模块概览与覆盖范围
+## 1. Module Overview and Coverage
 
-| 项目 | 内容 |
+| Item | Value |
 | --- | --- |
-| 业务模块 | 例如：订单（`orders`） |
-| 文档路径 | `apis/orders.md` |
-| 模块职责 | 模块解决的业务问题与调用方 |
-| 基础 URL / 版本 | 例如：`https://api.example.com/v1` |
-| 通用认证与约定 | 认证方式、时间格式、响应包裹、分页等；端点差异在对应章节说明 |
+| Business module | e.g. Orders (`orders`) |
+| Document path | `apis/orders.md` |
+| Module responsibility | Business problem solved by this module and its callers |
+| Base URL / version | e.g. `https://api.example.com/v1` |
+| Common auth & conventions | Auth method, time format, response envelope, pagination, etc.; endpoint-specific differences noted in their sections |
 
-### 1.1 对外 Controller/route 覆盖表
+### 1.1 Public Controller/Route Coverage Table
 
-| Controller / 路由归属 | 对外端点 | 文档章节 | 覆盖状态 |
+| Controller / route owner | Public endpoint | Document section | Coverage status |
 | --- | --- | --- | --- |
-| `OrderController` | `POST /v1/orders` | [创建订单](#21-创建订单) | 已覆盖 |
-| `OrderQueryController` | `GET /v1/orders/{orderId}` | [查询订单](#31-查询订单) | 已覆盖 |
+| `OrderController` | `POST /v1/orders` | [Create Order](#2-create-order) | Covered |
+| `OrderQueryController` | `GET /v1/orders/{orderId}` | [Get Order](#3-get-order) | Covered |
 
-每个对外 Controller 必须至少有一行。一个 Controller 包含多个路由时逐一列出，或在
-同一单元格中列出完整路由集合并指向所有对应章节。未覆盖 Controller/route 不得交付。
+Every public Controller must appear in at least one row. When a Controller has multiple routes, list them individually, or list the full route set in one cell with links to all corresponding sections. Do not deliver with uncovered public Controllers/routes.
 
-## 2. 创建订单
+## 2. Create Order
 
-以下“接口章节”是模块内一个端点的完整模板。为同一业务模块下的每个端点复制从
-“接口概览”到“通用约定检查”之间的内容，并连续编号，例如“3. 查询订单”。
+Sections 2.1 through 2.5 below are the complete template for one endpoint inside the module. Copy from "Endpoint Overview" through "Common Conventions Checklist" for every endpoint in the same module and number them consecutively (e.g. "3. Get Order").
 
-### 2.1 接口概览
+### 2.1 Endpoint Overview
 
-| 项目 | 内容 |
+| Item | Value |
 | --- | --- |
-| 接口名称 | 用户可读的接口名称 |
-| 接口用途 | 这个接口解决什么业务问题，何时调用 |
-| 业务场景 | 调用方、触发时机、前置条件和数据影响 |
-| 权限要求 | 认证方式、所需角色/权限、租户或资源归属限制 |
-| 幂等性 | 是否幂等；重复请求如何处理；幂等键名称和有效期 |
-| 版本 | API 版本或兼容性要求 |
+| Endpoint name | Human-readable endpoint name |
+| Purpose | Business problem solved by this endpoint and when to call it |
+| Business scenario | Caller, trigger timing, prerequisites, and data impact |
+| Authorization | Auth method, required roles/permissions, tenant or resource ownership restrictions |
+| Idempotency | Whether idempotent; how repeated requests are handled; idempotency key name and TTL |
+| Version | API version or compatibility requirements |
 
-本示例接口用途：已认证客户提交商品明细创建订单，服务校验商品和数量后返回订单 ID 与初始状态。调用方应在用户确认购买后调用，并使用 `Idempotency-Key` 防止网络重试造成重复订单。
+Example purpose for this sample endpoint: an authenticated customer submits line items to create an order; the service validates products and quantities and returns the order ID and initial status. Call it after the user confirms purchase, and pass `Idempotency-Key` to prevent duplicate orders from network retries.
 
-### 2.2 请求定义
+### 2.2 Request Specification
 
 #### 2.2.1 Method and URL
 
@@ -52,56 +48,56 @@
 POST https://api.example.com/v1/orders
 ```
 
-| 项目 | 内容 |
+| Item | Value |
 | --- | --- |
 | Method | `GET` / `POST` / `PUT` / `PATCH` / `DELETE` |
-| URL | 完整 URL；说明 base URL、版本和路径占位符 |
-| Content-Type | 请求媒体类型；无请求体时写“不适用” |
-| Accept | 客户端期望的响应媒体类型 |
+| URL | Full URL; explain base URL, version, and path placeholders |
+| Content-Type | Request media type; write "Not applicable" when there is no request body |
+| Accept | Response media type expected by the client |
 
 #### 2.2.2 param
 
-分别列出参数位置，不要把路径参数、查询参数和请求体字段混在一张表里。
+List parameter locations separately — never mix path params, query params, and request-body fields in one table.
 
 ##### Path parameters
 
-| 参数名 | 类型 | 必填 | 格式/范围 | 示例 | 说明 |
+| Name | Type | Required | Format/Range | Example | Description |
 | --- | --- | --- | --- | --- | --- |
-| `{resourceId}` | string | 是 | UUID | `ord_01HXYZ` | 资源唯一标识 |
+| `{resourceId}` | string | Yes | UUID | `ord_01HXYZ` | Unique resource identifier |
 
 ##### Query parameters
 
-| 参数名 | 类型 | 必填 | 默认值 | 格式/范围/枚举 | 示例 | 说明 |
+| Name | Type | Required | Default | Format/Range/Enum | Example | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `includeItems` | boolean | 否 | `false` | `true` / `false` | `true` | 是否返回明细 |
+| `includeItems` | boolean | No | `false` | `true` / `false` | `true` | Whether to include line items |
 
 ##### Form or other parameters
 
-记录 `application/x-www-form-urlencoded`、`multipart/form-data` 或其他不属于 JSON `requestBody` 的参数；无则写“不适用”。上传文件时说明字段名、媒体类型、大小限制和文件名规则。
+Document `application/x-www-form-urlencoded`, `multipart/form-data`, or other non-JSON `requestBody` parameters; write "Not applicable" if none. For file uploads, state field name, media type, size limit, and filename rules.
 
-| 参数名 | 位置 | 类型 | 必填 | 约束 | 示例 | 说明 |
+| Name | Location | Type | Required | Constraints | Example | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `file` | form-data | binary | 是 | PDF，最大 10 MB | `invoice.pdf` | 上传文件 |
+| `file` | form-data | binary | Yes | PDF, max 10 MB | `invoice.pdf` | Uploaded file |
 
 #### 2.2.3 Request headers
 
-| Header | 必填 | 类型/格式 | 示例 | 用途 | 缺失或非法时 |
+| Header | Required | Type/Format | Example | Purpose | When missing or invalid |
 | --- | --- | --- | --- | --- | --- |
-| `Authorization` | 是 | `Bearer <token>` | `Bearer <ACCESS_TOKEN>` | 身份认证 | 返回 `401` |
-| `Content-Type` | 是 | MIME type | `application/json` | 请求体编码 | 返回 `415` 或按实现处理 |
-| `Idempotency-Key` | 按实现 | string | `idem_01HXYZ` | 防止重试造成重复写入 | 说明是否拒绝或降级 |
+| `Authorization` | Yes | `Bearer <token>` | `Bearer <ACCESS_TOKEN>` | Authentication | Returns `401` |
+| `Content-Type` | Yes | MIME type | `application/json` | Request body encoding | Returns `415` or per implementation |
+| `Idempotency-Key` | Per implementation | string | `idem_01HXYZ` | Prevents duplicate writes on retry | State whether rejected or degraded |
 
 #### 2.2.4 Request cookies
 
-| Cookie | 必填 | 示例 | 用途 | 作用域/有效期 | 缺失或非法时 |
+| Cookie | Required | Example | Purpose | Scope/TTL | When missing or invalid |
 | --- | --- | --- | --- | --- | --- |
-| `session_id` | 否 | `SESSION_PLACEHOLDER` | 浏览器会话识别 | 按实现填写 | 未登录时返回 `401` 或“不适用” |
+| `session_id` | No | `SESSION_PLACEHOLDER` | Browser session identification | Per implementation | Returns `401` when unauthenticated, or "Not applicable" |
 
-没有 Cookie 时明确写“请求 Cookie：不适用”。不要把 Cookie 当作普通 header 或 query 参数描述。
+When there are no cookies, write explicitly "Request cookies: Not applicable". Never describe a cookie as a regular header or query param.
 
 #### 2.2.5 requestBody
 
-说明请求体媒体类型、编码、是否必填、顶层类型和完整结构。
+State body media type, encoding, requiredness, top-level type, and full structure.
 
 ```json
 {
@@ -116,45 +112,45 @@ POST https://api.example.com/v1/orders
 }
 ```
 
-| 字段路径 | 类型 | 必填 | 默认值 | 格式/范围/枚举 | 示例 | 业务说明 |
+| Field path | Type | Required | Default | Format/Range/Enum | Example | Business meaning |
 | --- | --- | --- | --- | --- | --- | --- |
-| `customerId` | string | 是 | 无 | `cus_` 前缀 | `cus_01HXYZ` | 下单客户 |
-| `items` | array<object> | 是 | 无 | 至少 1 项 | `[...]` | 订单商品 |
-| `items[].sku` | string | 是 | 无 | 已上架 SKU | `SKU-1001` | 商品编号 |
-| `items[].quantity` | integer | 是 | 无 | `1`-`99` | `2` | 购买数量 |
-| `remark` | string/null | 否 | `null` | 最长 200 字符 | `Deliver after 18:00` | 备注 |
+| `customerId` | string | Yes | None | `cus_` prefix | `cus_01HXYZ` | Ordering customer |
+| `items` | array<object> | Yes | None | At least 1 item | `[...]` | Order line items |
+| `items[].sku` | string | Yes | None | Listed SKU | `SKU-1001` | Product SKU |
+| `items[].quantity` | integer | Yes | None | `1`-`99` | `2` | Quantity |
+| `remark` | string/null | No | `null` | Max 200 chars | `Deliver after 18:00` | Remark |
 
-补充嵌套对象、数组元素、可空性、字段间条件约束、未知字段处理和校验失败行为。`requestBody` 不适用时写“请求体：不适用”。
+Also cover nested objects, array elements, nullability, conditional constraints between fields, handling of unknown fields, and validation-failure behavior. When `requestBody` is absent, write "Request body: Not applicable".
 
-### 2.3 响应定义
+### 2.3 Response Specification
 
 #### 2.3.1 Response overview
 
-| HTTP 状态码 | 业务含义 | 触发条件 | 调用方处理 |
+| HTTP status | Business meaning | Trigger condition | Caller handling |
 | --- | --- | --- | --- |
-| `201 Created` | 创建成功 | 请求通过校验并创建资源 | 保存返回的资源 ID |
-| `400 Bad Request` | 参数错误 | 字段缺失或格式非法 | 修正请求后重试 |
-| `401 Unauthorized` | 未认证 | token/session 缺失或失效 | 重新认证 |
-| `403 Forbidden` | 无权限 | 身份有效但无资源权限 | 不要重试相同请求 |
-| `409 Conflict` | 资源冲突 | 幂等键或业务状态冲突 | 按错误码处理 |
-| `500 Internal Server Error` | 服务端错误 | 服务内部异常 | 按重试策略处理并带 trace ID 报障 |
+| `201 Created` | Created | Request passes validation and resource is created | Save the returned resource ID |
+| `400 Bad Request` | Invalid parameters | Missing field or invalid format | Fix request before retrying |
+| `401 Unauthorized` | Unauthenticated | Missing or expired token/session | Re-authenticate |
+| `403 Forbidden` | Forbidden | Valid identity lacks resource permission | Do not retry the same request |
+| `409 Conflict` | Resource conflict | Idempotency key or business-state conflict | Handle by error code |
+| `500 Internal Server Error` | Server error | Internal exception | Follow retry policy and report with trace ID |
 
-只列出实际支持或已确认的状态码；未确认的状态码标记“待确认”。
+List only statuses actually supported or confirmed; mark unconfirmed statuses "To confirm".
 
 #### 2.3.2 Response headers
 
-| Header | 出现条件 | 示例 | 用途 |
+| Header | When present | Example | Purpose |
 | --- | --- | --- | --- |
-| `Content-Type` | 所有有响应体的响应 | `application/json` | 响应媒体类型 |
-| `Location` | `201 Created` | `/v1/orders/ord_01HXYZ` | 新资源地址 |
+| `Content-Type` | All responses with a body | `application/json` | Response media type |
+| `Location` | `201 Created` | `/v1/orders/ord_01HXYZ` | New resource URI |
 
 #### 2.3.3 Response cookies
 
-| Cookie | 出现条件 | 示例 | 属性 | 用途 |
+| Cookie | When present | Example | Attributes | Purpose |
 | --- | --- | --- | --- | --- |
-| `session_id` | 登录或会话更新时 | `SESSION_PLACEHOLDER` | `HttpOnly; Secure` | 更新会话 |
+| `session_id` | Login or session refresh | `SESSION_PLACEHOLDER` | `HttpOnly; Secure` | Updates session |
 
-没有响应 Cookie 时写“响应 Cookie：不适用”。
+When there are no response cookies, write "Response cookies: Not applicable".
 
 #### 2.3.4 Success response
 
@@ -171,16 +167,16 @@ POST https://api.example.com/v1/orders
 }
 ```
 
-| 字段路径 | 类型 | 必有/可选 | nullable | 示例 | 说明 |
+| Field path | Type | Required | Nullable | Example | Description |
 | --- | --- | --- | --- | --- | --- |
-| `code` | string | 必有 | 否 | `OK` | 业务结果码 |
-| `message` | string | 必有 | 否 | `created` | 面向调用方的消息 |
-| `data.orderId` | string | 必有 | 否 | `ord_01HXYZ` | 新订单 ID |
-| `data.status` | string | 必有 | 否 | `PENDING` | 订单状态 |
-| `data.createdAt` | string | 必有 | 否 | ISO 8601 | 创建时间 |
-| `traceId` | string | 按实现 | 否 | `trace_example_001` | 排障关联 ID |
+| `code` | string | Yes | No | `OK` | Business result code |
+| `message` | string | Yes | No | `created` | Caller-facing message |
+| `data.orderId` | string | Yes | No | `ord_01HXYZ` | New order ID |
+| `data.status` | string | Yes | No | `PENDING` | Order status |
+| `data.createdAt` | string | Yes | No | ISO 8601 | Creation timestamp |
+| `traceId` | string | Per implementation | No | `trace_example_001` | Troubleshooting correlation ID |
 
-说明响应体为空、列表、分页对象或文件流时的具体形态。分页接口还要说明 `page`/`size` 或 cursor 的含义、边界、排序稳定性和总数是否准确。
+Explain concrete shapes for empty bodies, lists, paginated objects, or file streams. For pagination endpoints, also explain `page`/`size` or cursor semantics, boundaries, sort stability, and whether the total count is exact.
 
 #### 2.3.5 Error response
 
@@ -198,15 +194,15 @@ POST https://api.example.com/v1/orders
 }
 ```
 
-| 字段路径 | 类型 | 必有/可选 | 示例 | 说明 |
+| Field path | Type | Required | Example | Description |
 | --- | --- | --- | --- | --- |
-| `code` | string | 必有 | `ORDER_ITEM_INVALID` | 稳定业务错误码 |
-| `message` | string | 必有 | `quantity must be greater than zero` | 安全且可读的错误消息 |
-| `details[].field` | string | 按实现 | `items[0].quantity` | 出错字段路径 |
-| `details[].reason` | string | 按实现 | `must be at least 1` | 校验或业务原因 |
-| `traceId` | string | 按实现 | `trace_example_002` | 排障关联 ID |
+| `code` | string | Yes | `ORDER_ITEM_INVALID` | Stable business error code |
+| `message` | string | Yes | `quantity must be greater than zero` | Safe, human-readable error message |
+| `details[].field` | string | Per implementation | `items[0].quantity` | Failing field path |
+| `details[].reason` | string | Per implementation | `must be at least 1` | Validation or business reason |
+| `traceId` | string | Per implementation | `trace_example_002` | Troubleshooting correlation ID |
 
-### 2.4 Complete example
+### 2.4 Complete Examples
 
 #### 2.4.1 curl request
 
@@ -248,7 +244,7 @@ Location: /v1/orders/ord_01HXYZ
 {"code":"OK","message":"created","data":{"orderId":"ord_01HXYZ","status":"PENDING","createdAt":"2026-09-08T10:00:00Z"},"traceId":"trace_example_001"}
 ```
 
-响应 Cookie：不适用（该创建订单接口不会更新浏览器会话）。
+Response cookies: Not applicable (this create-order endpoint does not update the browser session).
 
 #### 2.4.4 Typical failure response
 
@@ -259,11 +255,11 @@ Content-Type: application/json
 {"code":"ORDER_ITEM_INVALID","message":"quantity must be greater than zero","details":[{"field":"items[0].quantity","reason":"must be at least 1"}],"traceId":"trace_example_002"}
 ```
 
-### 2.5 Common conventions checklist
+### 2.5 Common Conventions Checklist
 
-- 认证：说明 token/session 的来源、传递位置、过期、刷新和 `401`/`403` 区别。
-- 幂等：说明哪些写操作必须携带幂等键、重复请求返回什么、键的作用域和有效期。
-- 分页/排序/过滤：说明参数、默认值、上限、排序稳定性、cursor 失效和空结果。
-- 时间：说明时区、格式、精度和输入/输出是否统一使用 UTC。
-- 错误：错误码要稳定；不要把堆栈、SQL、内部路径、token 或敏感数据返回给调用方。
-- 安全：示例只使用占位凭据；文档不要复制真实 Cookie、手机号、邮箱、身份证号或生产 URL。
+- **Auth**: Explain token/session origin, where it is sent, expiry, refresh, and `401` vs `403` distinction.
+- **Idempotency**: Which write operations require an idempotency key, what repeated requests return, and key scope/TTL.
+- **Pagination / sorting / filtering**: Parameters, defaults, limits, sort stability, cursor expiry, and empty results.
+- **Time**: Timezone, format, precision, and whether both input and output consistently use UTC.
+- **Errors**: Error codes are stable; never return stack traces, SQL, internal paths, tokens, or sensitive data to callers.
+- **Security**: Examples use placeholder credentials only; never paste real cookies, phone numbers, emails, government IDs, or production URLs into docs.

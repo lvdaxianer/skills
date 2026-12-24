@@ -1,15 +1,15 @@
-# 类注释规范示例
+# Class Comment Examples
 
-> **说明**：示例中的 `{author}` 为占位符，实际值按 [../spec.md](../spec.md) 第 2 节"作者标识"的解析顺序确定（用户指定 → 项目既有约定 → git 配置 → 提问确认），禁止写死固定值。
+> **Note**: `{author}` in the examples is a placeholder — resolve its actual value per §2 "Author Tag" in [../spec.md](../spec.md) (user-specified → default `lvdaxianer@yeah.net` → project convention → git config → ask user). Never hardcode a fixed author. Write actual new/modified code comments in Chinese per spec.
 
 ## Java
 
 ```java
 /**
- * 类描述，说明核心功能和职责
+ * Class description: core functionality and responsibility
  *
  * @author {author}
- * @date 创建日期（格式：yyyy-MM-dd）
+ * @date Creation date (format: yyyy-MM-dd)
  */
 public class ClassName {
 
@@ -19,7 +19,7 @@ public class ClassName {
 ## Go
 
 ```go
-// PackageName 类/模块描述，说明核心功能和职责
+// PackageName Module/class description: core functionality and responsibility
 //
 // Author: {author}
 // Date: 2024-01-15
@@ -30,7 +30,7 @@ package service
 
 ```typescript
 /**
- * 类/模块描述，说明核心功能和职责
+ * Class/module description: core functionality and responsibility
  *
  * @author {author}
  * @date 2024-01-15
@@ -40,7 +40,7 @@ export class UserService {
 }
 
 /**
- * Vue 组件描述，说明核心功能和职责
+ * Vue component description: core functionality and responsibility
  *
  * @author {author}
  * @date 2024-01-15
@@ -54,7 +54,7 @@ export default defineComponent({
 
 ```python
 """
-类/模块描述，说明核心功能和职责
+Class/module description: core functionality and responsibility
 
 Author: {author}
 Date: 2024-01-15
@@ -66,7 +66,7 @@ class UserService:
 
 ```python
 """
-Vue 组件模块描述，说明核心功能和职责
+Component module description: core functionality and responsibility
 
 Author: {author}
 Date: 2024-01-15

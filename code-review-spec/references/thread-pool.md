@@ -1,20 +1,20 @@
-# Java 线程池规范示例
+# Java Thread Pool Standard Examples
 
-> **说明**：示例中的 `{author}` 为占位符，实际值按 [../spec.md](../spec.md) 第 2 节"作者标识"的解析顺序确定，禁止写死固定值。
+> **Note**: `{author}` in the examples is a placeholder — resolve its value per §2 "Author Tag" in [../spec.md](../spec.md); hardcoding is forbidden.
 
-> **仅适用于 Java**：禁止使用已定义的线程池，必须使用自定义线程池。
-> **隔离要求**：不同业务必须使用不同线程池，避免订单、用户、消息等核心链路互相争抢资源。
-> **线程持有要求**：线程池任务不得无控制地长时间持有线程，避免线程池打满。
-> **同步远程调用要求**：线程中同步调用 HTTP、RPC、SDK 或其他阻塞远程服务时，必须使用与核心请求线程池及其他业务线程池隔离的专用线程池。
+> **Java only**: Predefined/default thread pools are forbidden — custom thread pools must be used.
+> **Isolation requirement**: Different business domains must use different thread pools so order, user, messaging, and other core paths do not contend with each other.
+> **Thread holding requirement**: Pool tasks must never hold threads uncontrolled for long periods — avoid saturating the pool.
+> **Sync remote call requirement**: Synchronous HTTP, RPC, SDK, or other blocking remote calls on threads must use a dedicated pool isolated from the core request pool and other business pools.
 
-## 正确示例
+## Correct Examples
 
 ```java
-// 定义用户业务线程池
+// Define the user-business thread pool
 private static final ThreadFactory USER_THREAD_FACTORY = new ThreadFactoryBuilder()
     .setNameFormat("user-handler-%d")
     .setUncaughtExceptionHandler((t, e) -> {
-        log.error("[用户处理] 线程 {} 异常", t.getName(), e);
+        log.error("[UserHandler] thread {} uncaught exception", t.getName(), e);
     })
     .build();
 
@@ -25,11 +25,11 @@ private final ExecutorService userExecutor = new ThreadPoolExecutor(
     new ThreadPoolExecutor.CallerRunsPolicy()
 );
 
-// 定义订单业务线程池，避免与用户业务共用
+// Define the order-business thread pool, kept separate from user business
 private static final ThreadFactory ORDER_THREAD_FACTORY = new ThreadFactoryBuilder()
     .setNameFormat("order-handler-%d")
     .setUncaughtExceptionHandler((t, e) -> {
-        log.error("[订单处理] 线程 {} 异常", t.getName(), e);
+        log.error("[OrderHandler] thread {} uncaught exception", t.getName(), e);
     })
     .build();
 
@@ -40,7 +40,7 @@ private final ExecutorService orderExecutor = new ThreadPoolExecutor(
     new ThreadPoolExecutor.CallerRunsPolicy()
 );
 
-// 定义报表轮询业务线程池，长时间等待场景必须独立隔离
+// Define a dedicated pool for report polling — long-wait tasks must be isolated
 private final ExecutorService reportPollingExecutor = new ThreadPoolExecutor(
     2, 4, 30L, TimeUnit.SECONDS,
     new LinkedBlockingQueue<>(100),
@@ -48,7 +48,7 @@ private final ExecutorService reportPollingExecutor = new ThreadPoolExecutor(
     new ThreadPoolExecutor.CallerRunsPolicy()
 );
 
-// 同步 HTTP 调用必须使用独立线程池，不能占用核心请求线程
+// Synchronous HTTP calls must use a dedicated pool, never core request threads
 private static final int USER_HTTP_CORE_THREADS = 8;
 private static final int USER_HTTP_MAX_THREADS = 16;
 private static final long USER_HTTP_KEEP_ALIVE_SECONDS = 60L;
@@ -61,51 +61,51 @@ private final ExecutorService userHttpExecutor = new ThreadPoolExecutor(
     new ThreadPoolExecutor.AbortPolicy()
 );
 
-// HTTP 客户端必须同时设置连接、读取和整体调用超时，具体 API 依客户端实现提供。
+// HTTP clients must also set connect, read, and overall call timeouts (API depends on the client).
 
-// 线程池执行时必须打印日志
+// Pool execution must emit business logs
 public void processUserTask(User user) {
     userExecutor.execute(() -> {
-        log.info("[用户处理] 开始处理用户: {}", user.getId());
+        log.info("[UserHandler] start processing user: {}", user.getId());
         try {
-            // 业务逻辑
-            log.info("[用户处理] 用户处理成功: {}", user.getId());
+            // Business logic
+            log.info("[UserHandler] user processed successfully: {}", user.getId());
         } catch (Exception e) {
-            log.error("[用户处理] 用户处理失败: {}", user.getId(), e);
+            log.error("[UserHandler] user processing failed: {}", user.getId(), e);
         }
     });
 }
 
-// 长时间持有线程的任务必须有超时控制、独立线程池和日志
+// Long thread-holding tasks must have timeout bounds, a dedicated pool, and logs
 public void pollReportUntilReady(String reportId) {
     reportPollingExecutor.execute(() -> {
         long deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(30);
-        log.info("[报表轮询] 开始轮询报表: {}", reportId);
+        log.info("[ReportPolling] start polling report: {}", reportId);
         while (System.currentTimeMillis() < deadline) {
             if (isReportReady(reportId)) {
-                log.info("[报表轮询] 报表已生成: {}", reportId);
+                log.info("[ReportPolling] report ready: {}", reportId);
                 return;
             }
             sleepBriefly();
         }
-        log.warn("[报表轮询] 报表轮询超时: {}", reportId);
+        log.warn("[ReportPolling] report polling timed out: {}", reportId);
     });
 }
 ```
 
-## 错误示例
+## Wrong Examples
 
 ```java
-// 错误：使用匿名线程池，无有意义名称
+// Wrong: unnamed default pool with no meaningful name
 ExecutorService executor = Executors.newFixedThreadPool(10);
 
-// 错误：使用 @Async 默认线程池
+// Wrong: using @Async default thread pool
 @Async
 public void process() {
-    // 无法追踪线程
+    // Threads cannot be traced to a business pool
 }
 
-// 错误：多个核心业务长期共用同一个线程池
+// Wrong: multiple core business domains sharing one pool long-term
 private final ExecutorService sharedExecutor = new ThreadPoolExecutor(
     10, 20, 60L, TimeUnit.SECONDS,
     new LinkedBlockingQueue<>(1000),
@@ -115,12 +115,12 @@ private final ExecutorService sharedExecutor = new ThreadPoolExecutor(
 
 public void processOrderTask(Order order) {
     sharedExecutor.execute(() -> {
-        // 订单和用户等不同核心业务共用线程池，容易相互影响
+        // Order and user share a pool and can starve each other
         doOrderWork(order);
     });
 }
 
-// 错误：长时间持有线程，无超时控制，容易导致线程池打满
+// Wrong: unbounded thread holding with no timeout — easily saturates the pool
 public void waitPartnerResult(String taskId) {
     sharedExecutor.execute(() -> {
         while (!isPartnerDone(taskId)) {
@@ -130,7 +130,7 @@ public void waitPartnerResult(String taskId) {
     });
 }
 
-// 错误：阻塞等待异步结果，占用工作线程且无拒绝策略兜底
+// Wrong: blocking on Future.get() without timeout and without rejection safety
 public void blockOnFuture(Future<Result> future) {
     sharedExecutor.execute(() -> {
         Result result = future.get();
@@ -139,9 +139,9 @@ public void blockOnFuture(Future<Result> future) {
 }
 
 /**
- * 错误示例：在线程池任务中同步 HTTP 调用，共用核心请求线程池且没有超时边界。
+ * Wrong example: sync HTTP call on a shared core pool without timeout bounds.
  *
- * @param order 订单
+ * @param order order to process
  * @author {author}
  * @date 2026-08-16
  */
@@ -151,28 +151,28 @@ public void callUserService(Order order) {
     });
 }
 
-// 错误：缺少日志
+// Wrong: missing business logs
 executor.execute(() -> {
     doSomething();
 });
 ```
 
-## 常见业务线程池命名
+## Common Business Thread Pool Names
 
-| 业务场景 | 线程池名称示例 |
+| Business Scenario | Example Pool Names |
 |----------|---------------|
-| 用户处理 | `user-handler-%d`、`user-processor-%d` |
-| 订单处理 | `order-handler-%d`、`order-processor-%d` |
-| 消息发送 | `msg-sender-%d`、`notification-sender-%d` |
-| 数据同步 | `data-sync-%d`、`sync-worker-%d` |
-| 文件处理 | `file-processor-%d`、`file-handler-%d` |
-| 支付处理 | `payment-handler-%d`、`payment-processor-%d` |
+| User processing | `user-handler-%d`, `user-processor-%d` |
+| Order processing | `order-handler-%d`, `order-processor-%d` |
+| Message sending | `msg-sender-%d`, `notification-sender-%d` |
+| Data sync | `data-sync-%d`, `sync-worker-%d` |
+| File processing | `file-processor-%d`, `file-handler-%d` |
+| Payment processing | `payment-handler-%d`, `payment-processor-%d` |
 
-## 长时间持有线程审查点
+## Long Thread-Holding Review Checkpoints
 
-- 不同业务必须使用不同线程池，不能让多个核心业务共用一个工作队列
-- 存在 `Thread.sleep`、轮询、阻塞等待、阻塞 IO、慢第三方接口调用时，必须评估长时间持有线程风险
-- 在线程中同步调用 HTTP、RPC、SDK 或其他阻塞远程服务时，必须使用隔离的专用线程池，不能占用核心请求线程池
-- 同步远程调用必须同时设置连接超时、读取超时和整体调用超时，并配置有界队列和拒绝策略
-- 长时间持有线程的任务必须配置独立线程池、明确超时控制、合理队列容量和拒绝策略
-- 如果任务会持续等待外部状态，应优先使用定时调度、事件回调、任务拆分或异步化，避免线程池打满
+- Different businesses must use different pools — never share one work queue across multiple core businesses.
+- When `Thread.sleep`, polling, blocking waits, blocking IO, or slow third-party calls exist, assess long thread-holding risk.
+- Synchronous HTTP/RPC/SDK or other blocking remote calls on threads must use an isolated dedicated pool, never the core request pool.
+- Sync remote calls must set connect timeout, read timeout, and overall call timeout, plus a bounded queue and rejection policy.
+- Long thread-holding tasks must use a dedicated pool with explicit timeouts, sensible queue capacity, and a rejection policy.
+- If tasks keep waiting on external state, prefer scheduled polling, event callbacks, task splitting, or async APIs to avoid pool exhaustion.

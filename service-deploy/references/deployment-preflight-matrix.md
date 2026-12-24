@@ -1,83 +1,83 @@
 # Deployment Preflight Matrix
 
-环境检测必须只读、先于任何停止或写入。检测结果分为 `通过`、`提示` 和 `不通过`；任何“不通过”的必需项都停止流程。
+Environment checks must be read-only and run before any service stop or file write. Check results are classified as `PASS`, `NOTE`, and `FAIL`; any required `FAIL` stops the flow immediately.
 
-## 三层检查与统一门禁
+## Three-Layer Checks and Unified Gate
 
-一键部署必须按以下顺序执行：包根 `install.sh` 静态引导 → service-root `bin/doctor.sh` 只读现场 preflight → service-root `bin/deploy.sh` 变更前门禁。端口冲突、磁盘空间或 inode 不足、权限不足、运行身份不明、依赖/配置失败或回滚空间不足时只能输出 `dry-run`，不得停止服务、写入目录、创建容器/Pod 或切换 `lib`。deploy.sh 必须校验报告绑定的 package SHA、部署方式、物理目录和有效期。
+One-click deployment must execute in this order: package-root `install.sh` static bootstrap → service-root `bin/doctor.sh` read-only host/cluster preflight → service-root `bin/deploy.sh` pre-mutation gate. On port conflict, insufficient disk space or inodes, insufficient permission, unknown runtime identity, dependency/config failure, or insufficient rollback space, only `dry-run` may be output — never stop services, write directories, create containers/Pods, or switch `lib`. `deploy.sh` must verify the report binding: package SHA, deployment mode, physical directories, and validity window.
 
-检查入口不得自动杀进程、改端口、清理磁盘、修复 owner/group、改防火墙或安装 Docker/Kubernetes；只输出不含秘密的身份摘要、实际值摘要、要求、修复建议和证据路径。
+Check entrypoints never automatically kill processes, change ports, clean disks, repair owner/group, modify firewalls, or install Docker/Kubernetes. They output only secret-free identity summaries, actual-value summaries, requirements, remediation suggestions, and evidence paths.
 
-## 通用检测
+## Common Checks
 
-| 检测项 | 通过条件 | 不通过处理 |
+| Check Item | Pass Criteria | On Failure |
 | --- | --- | --- |
-| 包身份 | manifest、包版本、应用版本、源码提交号和 SHA-256 完整 | 停止，提示重新获取正式包 |
-| 支持范围 | OS、架构和工具版本在 manifest 内 | 停止，不猜测兼容性 |
-| 权限 | root/sudo 或声明的操作权限可用 | 停止，提示联系客户管理员 |
-| 客户目录 | 根、配置、数据、日志、备份目录均已确认且为绝对路径 | 停止，不创建默认目录 |
-| 磁盘空间/inode | 满足包大小、运行时、日志、数据、回滚和 retention 预留的字节与 inode | 停止，提示扩容或更换目录 |
-| 端口冲突 | 必需端口空闲，或有 lib release/精确容器/workload 身份证据 | 停止，列出非敏感占用者和端口 |
-| 目录权限 | owner/group、模式和运行用户读写执行能力符合 manifest | 停止，提示管理员处理，不自动修复 |
-| 运行身份 | 现有进程/容器/workload 可唯一绑定到记录的服务身份 | 停止，不使用宽泛 kill |
-| 资源预留 | 内存、CPU、文件描述符、进程数和回滚空间满足 manifest | 停止，提示调整客户资源 |
-| 包内容 | 必需入口、模式材料、权限和校验和通过 | 停止，保留包不解压到最终目录 |
-| 资源确认表 | 前端、后端、`lib`、`conf`、数据库、MinIO/对象存储及其他不可重建资源逐项确认了持久化目标、备份和恢复责任 | 停止，只输出缺失项 dry-run |
+| Package identity | Manifest, package version, app version, source commit, and SHA-256 complete | Stop; instruct to re-obtain official package |
+| Support matrix | OS, architecture, and tool versions within manifest | Stop; do not guess compatibility |
+| Privileges | root/sudo or declared operation permissions available | Stop; ask customer admin |
+| Customer directories | Root, config, data, log, and backup paths confirmed and absolute | Stop; never create default directories |
+| Disk space / inodes | Free bytes and inodes cover package, runtime, logs, data, rollback, and retention reserve | Stop; advise expanding capacity or changing directory |
+| Port conflict | Required ports free, or exact `lib` release / container / workload identity evidence present | Stop; list non-sensitive owners and ports |
+| Directory permissions | owner/group, mode, and runtime-user permission checks match manifest | Stop; ask admin to fix — never auto-fix |
+| Runtime identity | Existing process/container/workload uniquely binds to recorded service identity | Stop; never use broad `kill` |
+| Resource reserve | Memory, CPU, file descriptors, process limits, and rollback space meet manifest | Stop; advise adjusting customer resources |
+| Package contents | Required entrypoints, mode materials, permissions, and checksums pass | Stop; keep package unextracted to final dir |
+| Persistence confirmation table | Frontend, backend, `lib`, `conf`, database, MinIO/object storage, and other non-rebuildable resources each have confirmed target, backup, and restore ownership | Stop; output missing-items dry-run only |
 
-## 本机直接运行
+## Direct Host Execution
 
-| 检测项 | 通过条件 | 不通过处理 |
+| Check Item | Pass Criteria | On Failure |
 | --- | --- | --- |
-| 系统/架构 | 与 manifest 的 VM 支持矩阵一致 | 停止 |
-| 运行时 | 宿主机版本满足，或包内运行时校验通过 | 停止，不要求实施人员联网安装 |
-| 生命周期 | systemd unit 或声明的手动模式材料完整 | 停止，不猜停止命令 |
-| 用户/目录 | 运行账号和目录权限符合声明 | 停止 |
-| 健康/冒烟 | readiness、liveness、依赖和业务 smoke 命令存在 | 停止，不以进程存在代替验收 |
+| OS / architecture | Matches VM support matrix in manifest | Stop |
+| Runtime | Host version sufficient, or bundled runtime checksum passes | Stop — never ask implementers to install online |
+| Lifecycle | systemd unit or declared manual-mode materials complete | Stop — never guess stop commands |
+| User / directories | Runtime account and directory permissions match declaration | Stop |
+| Health / smoke | readiness, liveness, dependency, and business smoke commands exist | Stop — process existence never substitutes for acceptance |
 
 ## Docker
 
-| 检测项 | 通过条件 | 不通过处理 |
+| Check Item | Pass Criteria | On Failure |
 | --- | --- | --- |
-| Docker daemon | 已安装、运行且版本受支持 | 若包含经过验证的离线安装材料，可进入安装 Docker；否则停止 |
-| Compose/CLI | 版本和命令存在 | 停止 |
-| 镜像材料 | Registry digest、local image ID 或 archive SHA-256 与 manifest 一致 | 停止，不使用 latest-only |
-| 存储/端口 | Docker 磁盘、宿主目录、挂载权限和端口通过 | 停止 |
-| 端口冲突 | 宿主端口映射无不明占用者，容器端口与 Compose identity 一致 | 停止，不删除其他容器 |
-| 宿主机资源 | 每个 host-persistent 资源都有客户确认的绝对宿主机路径，目录边界、权限、空间、备份和恢复检查通过 | 停止，不创建容器 |
-| 镜像默认资源 | 前端、后端、`lib`、`conf` 默认资源存在；空覆盖目录会回退镜像默认值 | 停止，不允许依赖容器 writable layer |
-| 挂载清单 | 每个挂载有用途、只读、备份和恢复方法，且不覆盖 `/app`、`/app/bin`、`/app/lib`、`/app/html` 或 entrypoint | 停止，不创建匿名业务 volume |
-| 启动行为 | 受限出网启动不下载/安装资源 | 停止，保留失败证据 |
-| 容器身份 | project、container、release label、镜像 ID 和端口可唯一确定 | 停止，不使用宽泛删除 |
+| Docker daemon | Installed, running, and supported version | If verified offline install materials are bundled, may enter Docker install; otherwise stop |
+| Compose / CLI | Version and command available | Stop |
+| Image materials | Registry digest, local image ID, or archive SHA-256 match manifest | Stop — never use latest-only tags |
+| Storage / ports | Docker disk, host dirs, mount permissions, and ports pass | Stop |
+| Port conflict | Host port mappings have no unknown owner; container ports match Compose identity | Stop — never delete other containers |
+| Host resources | Every `host-persistent` resource has customer-confirmed absolute host path; boundary, permission, space, backup, and restore checks pass | Stop — do not create containers |
+| Image default resources | Frontend, backend, `lib`, `conf` defaults exist; empty override dirs fall back to image defaults | Stop — never rely on container writable layer |
+| Mount manifest | Every mount declares purpose, read-only flag, backup/restore method, and does not overwrite `/app`, `/app/bin`, `/app/lib`, `/app/html`, or entrypoint | Stop — never create anonymous business volumes |
+| Startup behavior | Egress-restricted startup downloads or installs nothing | Stop — preserve failure evidence |
+| Container identity | Project, container, release label, image ID, and ports uniquely identifiable | Stop — never use broad `docker rm` patterns |
 
-## Kubernetes（仅已有集群）
+## Kubernetes (Existing Clusters Only)
 
-| 检测项 | 通过条件 | 不通过处理 |
+| Check Item | Pass Criteria | On Failure |
 | --- | --- | --- |
-| kubectl | 命令存在且版本受支持 | 立即停止 |
-| kubeconfig/context | 明确指向客户确认的集群 | 立即停止，不使用默认 context 猜测 |
-| 集群连接 | API server 可访问且 TLS/认证通过 | 立即停止 |
-| Namespace | 目标命名空间存在且已客户确认 | 立即停止 |
-| 权限 | 能执行所需 get/apply/rollout/status 操作 | 立即停止 |
-| 节点/架构 | 节点满足镜像架构和资源要求 | 立即停止 |
-| 存储/暴露 | StorageClass、Ingress/LoadBalancer/NodePort 方案已确认 | 立即停止 |
-| 端口冲突 | Service/Ingress/NodePort 暴露边界无冲突且 workload identity 可唯一确定 | 立即停止，不创建资源 |
-| 镜像 | 集群可拉取或已完成离线导入 | 立即停止 |
-| 持久化资源 | 每个 cluster-persistent 资源使用现有且可绑定/已绑定 PVC/PV，Namespace、StorageClass、容量、访问模式和备份恢复证据一致 | 立即停止 |
-| 默认资源回退 | 前端、后端、`lib`、`conf` 的镜像默认资源存在；PVC 覆盖为空时可以使用镜像默认 | 立即停止 |
-| 禁止降级 | manifest 不包含 `hostPath`、匿名卷或节点本地目录替代 PVC/PV | 立即停止 |
+| kubectl | Command exists and version supported | Stop immediately |
+| kubeconfig / context | Explicitly points to customer-confirmed cluster | Stop immediately — never guess from default context |
+| Cluster connectivity | API server reachable, TLS and auth pass | Stop immediately |
+| Namespace | Target namespace exists and customer-confirmed | Stop immediately |
+| Permissions | Can run required get/apply/rollout/status verbs | Stop immediately |
+| Nodes / architecture | Nodes match image architecture and resource requirements | Stop immediately |
+| Storage / exposure | StorageClass and Ingress/LoadBalancer/NodePort scheme confirmed | Stop immediately |
+| Port conflict | Service/Ingress/NodePort exposure boundary has no conflict and workload identity is unique | Stop immediately — create no resources |
+| Images | Cluster can pull images or offline import completed | Stop immediately |
+| Persistence | Every `cluster-persistent` resource uses existing bindable/bound PVC/PV with matching Namespace, StorageClass, capacity, access mode, and backup/restore evidence | Stop immediately |
+| Default resource fallback | Frontend, backend, `lib`, `conf` image defaults exist; empty PVC override dirs may use image defaults | Stop immediately |
+| No degraded fallback | Manifests contain no `hostPath`, anonymous volumes, or node-local dir in place of PVC/PV | Stop immediately |
 
-Kubernetes 缺失集群或没有可用 PVC/PV 时，不安装 k3s、不创建集群、不使用 `hostPath`、不回退到 Docker 或本机运行。安装器只输出：集群地址、kubeconfig、context、Namespace、权限、镜像来源、PVC/PV、StorageClass、备份恢复和服务暴露方案清单。
+When a Kubernetes cluster or usable PVC/PV is missing, never install k3s, create a cluster, use `hostPath`, or fall back to Docker or direct host execution. The installer outputs only the checklist of items the customer must supply: cluster address, kubeconfig, context, Namespace, permissions, image source, PVC/PV, StorageClass, backup/restore plan, and service exposure plan.
 
-## 输出要求
+## Output Requirements
 
-每一项都要输出非敏感的结果：
+Every check outputs a non-sensitive line:
 
 ```text
-[通过] 部署包版本：2.4.1
-[通过] 客户部署根目录：/data/company/app
-[不通过] Docker daemon：未运行
-处理建议：请让客户管理员启动 Docker，然后重新执行 ./doctor.sh
-诊断包：/tmp/service-deploy-diagnostics-<timestamp>.tar.gz
+[PASS] Package version: 2.4.1
+[PASS] Customer deployment root: /data/company/app
+[FAIL] Docker daemon: not running
+Remediation: Ask the customer administrator to start Docker, then re-run ./doctor.sh
+Diagnostics package: /tmp/service-deploy-diagnostics-<timestamp>.tar.gz
 ```
 
-输出必须包含 preflight 报告绑定、磁盘可用字节/inode、权限检查结果和 dry-run 原因，但不得输出密码、Token、私钥、完整连接串或 kubeconfig 内容。
+Output must include preflight report binding, free disk bytes/inodes, permission check results, and dry-run reasons — and must never output passwords, tokens, private keys, full connection strings, or kubeconfig contents.

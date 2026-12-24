@@ -1,44 +1,44 @@
-# 固定架构参考
+# Fixed Architecture Reference
 
-本资料定义产品实现的固定工程边界。具体可靠性、交互、日志和代码质量规则由对应的权威 Skill 负责，本文件只规定如何把它们放进同一套可复用结构。
+This reference defines fixed engineering boundaries for product implementation. Specific reliability, interaction, logging, and code-quality rules are owned by their authoritative skills — this file only specifies how to place them into one reusable structure.
 
-## 工程布局
+## Project Layout
 
 ```text
 project/
 ├── frontend/
 │   ├── src/
-│   │   ├── main.ts           # 唯一应用入口
-│   │   ├── app/              # App 根组件、全局 Provider、错误边界
-│   │   ├── layouts/          # 页面壳层，不承载业务请求
-│   │   ├── router/           # 路由定义、守卫和权限跳转
-│   │   ├── views/            # 按业务模块分组的页面
+│   │   ├── main.ts           # Single application entry
+│   │   ├── app/              # Root App component, global providers, error boundary
+│   │   ├── layouts/          # Page shells, no business requests
+│   │   ├── router/           # Route definitions, guards, and permission redirects
+│   │   ├── views/            # Pages grouped by business module
 │   │   │   └── <module>/
 │   │   │       ├── <Page>.vue
-│   │   │       ├── components/ # 页面专属组件
-│   │   │       └── __tests__/  # 页面行为测试
-│   │   ├── components/       # 跨页面共享 UI 组件
-│   │   │   ├── base/         # 基础 UI 原语
-│   │   │   ├── business/     # 跨页面业务组件
-│   │   │   └── feedback/     # Loading、Empty、Error、Retry 等
-│   │   ├── stores/           # Pinia 跨页面状态，按业务命名
-│   │   ├── composables/      # 可复用交互和异步逻辑
-│   │   ├── api/              # API Client，按业务命名
-│   │   │   ├── http.ts       # 请求基础设施和错误归一化
-│   │   │   └── mocks/        # 可替换 Mock Adapter
-│   │   ├── types/            # API DTO、页面模型和共享类型
-│   │   ├── utils/            # 无业务副作用的通用工具
-│   │   ├── styles/           # SCSS token、全局样式和 Tailwind 入口
-│   │   ├── assets/           # Vite 处理的资源
-│   │   └── test/             # 测试初始化和共享 fixtures
-│   ├── public/               # 不参与构建处理的静态文件
-│   └── tests/e2e/            # 跨页面端到端测试
+│   │   │       ├── components/ # Page-specific components
+│   │   │       └── __tests__/  # Page behavior tests
+│   │   ├── components/       # Cross-page shared UI components
+│   │   │   ├── base/         # Base UI primitives
+│   │   │   ├── business/     # Cross-page business components
+│   │   │   └── feedback/     # Loading, Empty, Error, Retry, etc.
+│   │   ├── stores/           # Pinia cross-page state, named by business domain
+│   │   ├── composables/      # Reusable interaction and async logic
+│   │   ├── api/              # API clients, named by business domain
+│   │   │   ├── http.ts       # Request infrastructure and error normalization
+│   │   │   └── mocks/        # Swappable Mock Adapters
+│   │   ├── types/            # API DTOs, page models, and shared types
+│   │   ├── utils/            # General utilities with no business side effects
+│   │   ├── styles/           # SCSS tokens, global styles, and Tailwind entry
+│   │   ├── assets/           # Vite-processed assets
+│   │   └── test/             # Test setup and shared fixtures
+│   ├── public/               # Static files not processed by the build
+│   └── tests/e2e/            # Cross-page end-to-end tests
 └── backend/
     ├── src/main/java/.../
-    │   ├── interfaces/       # Controller、Request/Response DTO
-    │   ├── application/      # 用例、事务边界、权限协调
-    │   ├── domain/           # 业务规则、实体、值对象、Repository 接口
-    │   └── infrastructure/  # MyBatis-Plus、H2/MySQL、外部服务适配器
+    │   ├── interfaces/       # Controllers, Request/Response DTOs
+    │   ├── application/      # Use cases, transaction boundaries, permission coordination
+    │   ├── domain/           # Business rules, entities, value objects, Repository interfaces
+    │   └── infrastructure/   # MyBatis-Plus, H2/MySQL, external service adapters
     ├── src/main/resources/
     │   ├── application.yml
     │   ├── application-dev.yml
@@ -48,18 +48,18 @@ project/
     └── src/test/
 ```
 
-如果已有项目目录不同，优先保留已有稳定约定，但必须保留相同的依赖方向和职责边界。
+If an existing project's directories differ, preserve its stable conventions first — but keep the same dependency directions and responsibility boundaries.
 
-新项目 MUST 使用上述目录；已有项目只在新增能力涉及的边界增量补齐。页面按 `views/<module>/` 分组，页面专属组件放在页面目录内，跨页面稳定复用的组件放在共享 `components/`。API、Store 和类型分别放在对应技术目录，并按业务命名拆分文件。
+New projects MUST use the directories above; existing projects fill in boundaries incrementally only where a new capability touches them. Group pages in `views/<module>/`, keep page-specific components in the page directory, and put cross-page stably reused components in shared `components/`. API clients, stores, and types stay in their respective technical directories, split into files named by business domain.
 
-## 依赖方向
+## Dependency Direction
 
 ```text
 interfaces → application → domain
 infrastructure → application/domain ports
 ```
 
-前端依赖方向为：
+Frontend dependency direction:
 
 ```text
 router → views
@@ -68,15 +68,15 @@ stores / composables → api
 api → transport / mock adapter
 ```
 
-组件不得直接发起后端请求，页面不得直接拼接请求细节或引用 Mock；Mock 只能作为 API Client 的可替换适配器。页面、组件、Store、Composable 和 API Client 测试邻近源码，端到端测试统一放在 `frontend/tests/e2e/`。
+Components never make backend requests directly; pages never assemble request details or import mocks directly. Mocks exist only as swappable adapters of an API Client. Tests for pages, components, stores, composables, and API clients sit next to source; end-to-end tests all live in `frontend/tests/e2e/`.
 
-- Controller 只负责协议转换和调用用例，不承载业务规则。
-- Application Service 负责一次业务用例的编排和事务边界。
-- Domain 不依赖 Spring、MyBatis-Plus 或 HTTP 框架；简单 CRUD 也至少保持 Repository 接口边界。
-- Infrastructure 实现 Repository、外部服务和配置适配器。
-- API DTO、Persistence Model 和 Domain Model 分离；不得把 ORM Entity 直接作为 API 响应。
+- Controllers only convert protocols and invoke use cases — never hold business rules.
+- Application Services orchestrate a single business use case and define transaction boundaries.
+- Domain never depends on Spring, MyBatis-Plus, or HTTP frameworks; even simple CRUD keeps at least a Repository interface boundary.
+- Infrastructure implements Repository, external service, and config adapters.
+- Keep API DTO, Persistence Model, and Domain Model separate; never return an ORM Entity directly as an API response.
 
-## 持久化替换边界
+## Persistence Replacement Boundary
 
 ```java
 public interface DemoRepository {
@@ -86,26 +86,26 @@ public interface DemoRepository {
 }
 ```
 
-接口示例只表达业务需要的能力。MyBatis-Plus Mapper、DO、分页对象和数据库异常只能出现在 Infrastructure 内部；Application 和 Domain 不得接收这些类型。
+The interface example expresses only capabilities the business needs. MyBatis-Plus Mappers, DOs, pagination objects, and database exceptions may appear only inside Infrastructure; Application and Domain must never receive those types.
 
-## 数据库约束
+## Database Constraints
 
-- 默认使用 H2 运行项目，测试数据通过迁移和 seed 明确生成。
-- 需要 MySQL 兼容性时提供独立 Profile；不要依赖 H2 特有语法或隐式类型转换。
-- 迁移脚本必须可审查、可重复执行，并考虑旧代码与新代码短暂共存。
-- 列表查询必须有明确分页、稳定排序和上限。
-- 多表写入、状态变更和需要一致性的操作必须由 Application 层定义事务边界。
-- ID、时间、状态和软删除策略由业务模块明确，不让 ORM 默认行为成为隐式契约。
+- Run projects on H2 by default, with test data created explicitly via migrations and seeds.
+- Provide a separate Profile when MySQL compatibility is needed; do not rely on H2-specific syntax or implicit type conversions.
+- Migration scripts must be reviewable, repeatable, and consider short-term coexistence of old and new code.
+- List queries must have explicit pagination, stable ordering, and an upper limit.
+- Multi-table writes, state transitions, and consistency-critical operations must have transaction boundaries defined by the Application layer.
+- ID, time, status, and soft-delete policies are made explicit by the business module — ORM default behavior must not become an implicit contract.
 
-## 前端复用边界
+## Frontend Reuse Boundaries
 
-- 页面只负责组合页面结构和任务路径。
-- 组件只接收完成任务所需的最小稳定标识；需要完整数据时从 Store 或查询层读取。
-- Pinia 保存跨页面共享状态；局部输入、弹窗开关和临时 loading 留在组件或 Composable。
-- API Client 统一处理 base URL、traceId、错误结构和取消请求。
-- Tailwind 负责布局、间距和常规变体；SCSS 负责主题 token、复杂局部样式和确有必要的动画。
-- UI 原语优先复用项目已有组件库；没有合适能力时才组合或新增自定义组件。
+- Pages only compose page structure and task paths.
+- Components receive only the minimal stable identifier needed to complete a task; fetch full data from a store or query layer when needed.
+- Pinia holds cross-page shared state; local inputs, dialog open state, and transient loading stay in components or composables.
+- API Client handles base URL, traceId, error structure, and request cancellation centrally.
+- Tailwind handles layout, spacing, and standard variants; SCSS handles theme tokens, complex local styles, and genuinely necessary animations.
+- Prefer the project's existing component library for UI primitives; compose or add custom components only when no suitable capability exists.
 
-## 明确不引入
+## Explicitly Not Introduced by Default
 
-项目默认不引入微服务、消息队列、Redis、Kubernetes、真实支付或真实 OAuth。需要展示这些能力时，先建立端口和失败边界，再使用可替换的 Adapter。
+Projects do not introduce microservices, message queues, Redis, Kubernetes, real payments, or real OAuth by default. When such capabilities must be demonstrated, establish ports and failure boundaries first, then use swappable Adapters.

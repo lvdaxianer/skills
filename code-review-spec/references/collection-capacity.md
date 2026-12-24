@@ -1,168 +1,168 @@
-# 集合初始化容量规范
+# Collection Initial Capacity Standard
 
-> **强制要求**：创建集合时必须指定合理的初始容量，避免不必要的扩容开销。
+> **Mandatory**: Specify a sensible initial capacity when creating collections to avoid unnecessary resizing overhead.
 
-## 扩容机制说明
+## How Resizing Works
 
-大多数集合的默认容量较小（如 Java ArrayList 默认 10），当元素超过容量时会触发扩容：
-- **扩容开销**：创建新数组 + 复制旧数据
-- **性能影响**：多次扩容会导致额外内存分配和 CPU 消耗
-- **内存浪费**：扩容后可能预留过多空闲空间
+Default collection capacities are usually small (e.g. Java ArrayList defaults to 10), and exceeding capacity triggers a resize:
+- **Resize cost**: allocate a new backing array + copy old elements
+- **Performance impact**: repeated resizes add memory allocations and CPU work
+- **Memory waste**: resizing can also reserve far more capacity than needed
 
-## Java 示例
+## Java Examples
 
 ```java
-// 错误：未指定初始容量
-List<User> users = new ArrayList<>();  // 默认容量 10
-Map<Long, User> userMap = new HashMap<>();  // 默认容量 16
+// Wrong: no initial capacity specified
+List<User> users = new ArrayList<>();  // Default capacity 10
+Map<Long, User> userMap = new HashMap<>();  // Default capacity 16
 
-// 正确：根据预期元素数量指定容量
+// Correct: size for the expected element count
 int expectedSize = 100;
 List<User> users = new ArrayList<>(expectedSize);
 Map<Long, User> userMap = new HashMap<>(expectedSize);
 
-// 正确：实际容量 = expectedSize / loadFactor + 1
-// HashMap 默认 loadFactor = 0.75
+// Correct: HashMap capacity = expectedSize / loadFactor + 1
+// Default loadFactor is 0.75
 int expectedElements = 100;
 int mapCapacity = (int) (expectedElements / 0.75) + 1;
 Map<Long, User> userMap = new HashMap<>(mapCapacity);
 
-// 正确：使用集合工厂方法（Java 9+）
-List<User> users = List.of(user1, user2, user3);  // 固定大小，不可变
+// Correct: collection factory methods (Java 9+)
+List<User> users = List.of(user1, user2, user3);  // Fixed-size, immutable
 Set<User> userSet = Set.of(user1, user2, user3);
 
-// 正确：Guava 提供的便捷方法
+// Correct: Guava convenience helpers
 List<User> users = Lists.newArrayListWithExpectedSize(100);
 Map<Long, User> userMap = Maps.newHashMapWithExpectedSize(100);
 ```
 
-### 各种集合的默认容量
+### Default Capacities and Growth Factors
 
-| 集合类型 | 默认容量 | 扩容策略 |
+| Collection Type | Default Capacity | Growth Policy |
 |----------|----------|----------|
-| ArrayList | 10 | 1.5 倍 |
-| HashMap | 16 | 2 倍 |
-| HashSet | 16 | 2 倍 |
-| LinkedList | 0 | 无需扩容（链表） |
-| TreeMap | 0 | 无需扩容（红黑树） |
+| ArrayList | 10 | 1.5x |
+| HashMap | 16 | 2x |
+| HashSet | 16 | 2x |
+| LinkedList | 0 | No resize (linked nodes) |
+| TreeMap | 0 | No resize (red-black tree) |
 
-### 容量计算公式
+### Capacity Formula
 
 ```java
-// ArrayList：直接指定
+// ArrayList: specify directly
 List<T> list = new ArrayList<>(expectedSize);
 
-// HashMap/HashSet：考虑 loadFactor
-// 实际容量 = expectedSize / loadFactor + 1
+// HashMap/HashSet: account for loadFactor
+// Capacity = expectedSize / loadFactor + 1
 int capacity = (int) (expectedSize / 0.75f) + 1;
 Map<K, V> map = new HashMap<>(capacity);
 Set<T> set = new HashSet<>(capacity);
 ```
 
-## TypeScript 示例
+## TypeScript Examples
 
 ```typescript
-// TypeScript/JavaScript 的 Array 是动态数组，无需指定容量
-// 但可以预先分配大小（性能优化）
+// TypeScript/JavaScript Arrays are dynamic and need no capacity
+// But pre-allocation can still avoid repeated growth
 
-// 错误：逐个添加元素
+// Wrong: appending one by one without pre-allocation
 const users: User[] = [];
 for (let i = 0; i < 100; i++) {
-    users.push(fetchUser(i));  // 可能触发多次扩容
+    users.push(fetchUser(i));  // May resize multiple times
 }
 
-// 正确：预先分配（使用 fill + map）
+// Correct: pre-allocate with new Array + fill + map
 const users: User[] = new Array(100).fill(null).map((_, i) => fetchUser(i));
 
-// 正确：使用 Array.from
+// Correct: Array.from
 const users: User[] = Array.from({ length: 100 }, (_, i) => fetchUser(i));
 
-// Map/Set 无需预先指定容量
+// Map/Set need no upfront capacity
 const userMap = new Map<number, User>();
 const userSet = new Set<User>();
 ```
 
-## Python 示例
+## Python Examples
 
 ```python
-# Python 的 list 是动态数组，无需显式指定容量
-# 但可以预先分配以提高性能
+# Python lists are dynamic arrays — capacity cannot be set explicitly
+# But pre-sizing avoids repeated growth
 
-# 错误：逐个 append
+# Wrong: repeated append on an empty list
 users = []
 for i in range(100):
-    users.append(fetch_user(i))  # 可能触发多次扩容
+    users.append(fetch_user(i))  # May resize multiple times
 
-# 正确：预先分配大小
+# Correct: pre-allocated slots
 users = [None] * 100
 for i in range(100):
     users[i] = fetch_user(i)
 
-# 正确：使用列表推导式（推荐）
+# Correct: list comprehension (preferred)
 users = [fetch_user(i) for i in range(100)]
 
-# dict/set 无需预先指定容量
+# dict/set need no pre-sizing
 user_dict = {}
 user_set = set()
 ```
 
-## Go 示例
+## Go Examples
 
 ```go
-// Go 的 slice 需要使用 make 指定容量
+// Go slices accept an explicit capacity via make
 
-// 错误：未指定容量，可能多次扩容
+// Wrong: no capacity hint — repeated growth
 users := []User{}
 for i := 0; i < 100; i++ {
     users = append(users, fetchUser(i))
 }
 
-// 正确：使用 make 指定长度和容量
-users := make([]User, 0, 100)  // 长度 0，容量 100
+// Correct: make with length 0 and capacity 100
+users := make([]User, 0, 100)
 for i := 0; i < 100; i++ {
     users = append(users, fetchUser(i))
 }
 
-// 正确：直接创建指定长度
+// Correct: make with fixed length 100
 users := make([]User, 100)
 for i := 0; i < 100; i++ {
     users[i] = fetchUser(i)
 }
 
-// Map 指定初始容量（Go 1.11+）
-userMap := make(map[int64]User, 100)  // 提示预期大小
+// Map initial capacity hint
+userMap := make(map[int64]User, 100)
 ```
 
-## 容量选择原则
+## Capacity Selection Rules
 
-| 场景 | 容量选择 |
+| Scenario | Capacity Choice |
 |------|----------|
-| 已知确切数量 | 直接使用该数量 |
-| 大致范围 | 使用上限值 |
-| 完全未知 | 使用经验值或默认值 |
-| 数据量很大 | 分批处理，避免一次性大集合 |
+| Exact count known | Use that count |
+| Approximate range known | Use upper bound |
+| Completely unknown | Use a modest heuristic or default |
+| Very large dataset | Process in batches — avoid giant in-memory collections |
 
-## 特殊场景处理
+## Special Cases
 
-### 数据量不确定时
+### Uncertain Data Size
 
 ```java
-// 错误：盲目使用大容量，浪费内存
-List<User> users = new ArrayList<>(10000);  // 实际可能只有 10 个
+// Wrong: blindly huge capacity wastes memory
+List<User> users = new ArrayList<>(10000);  // Might only hold 10 items
 
-// 正确：使用默认容量 + 监控
-List<User> users = new ArrayList<>();  // 让集合自动扩容
+// Correct: sensible default sizing when truly unknown
+List<User> users = new ArrayList<>();
 
-// 正确：如果预估范围，使用保守值
+// Correct: when estimating a range, use a conservative bound
 List<User> users = new ArrayList<>(Math.max(10, estimatedSize / 10));
 ```
 
-### 批量操作时
+### During Batch Operations
 
 ```java
-// 正确：批量操作时指定容量
+// Correct: size result collection to input batch size
 public List<User> batchProcess(List<Long> userIds) {
-    List<User> results = new ArrayList<>(userIds.size());  // 容量 = 输入数量
+    List<User> results = new ArrayList<>(userIds.size());
     for (Long id : userIds) {
         results.add(fetchUser(id));
     }
@@ -170,25 +170,25 @@ public List<User> batchProcess(List<Long> userIds) {
 }
 ```
 
-### Map 的容量计算
+### HashMap Capacity Calculation
 
 ```java
-// 正确：精确计算 HashMap 容量
+// Correct: exact HashMap capacity formula
 public static int calculateHashMapCapacity(int expectedSize, float loadFactor) {
     return (int) (expectedSize / loadFactor) + 1;
 }
 
-// 使用示例
+// Example usage
 int expectedUsers = 1000;
 int capacity = calculateHashMapCapacity(expectedUsers, 0.75f);
 Map<Long, User> userMap = new HashMap<>(capacity);
 ```
 
-## 容量规范检查项
+## Capacity Checklist
 
-| 检查项 | 说明 |
+| Check Item | Description |
 |--------|------|
-| 是否指定初始容量 | 创建集合时是否指定合理容量 |
-| 容量是否合理 | 容量是否符合预期数据量 |
-| 是否避免过度分配 | 容量不要远大于实际需求 |
-| Map 是否考虑 loadFactor | HashMap/HashSet 容量计算要考虑负载因子 |
+| Initial capacity set | Collections are created with a sensible initial capacity |
+| Capacity reasonable | Capacity matches expected data volume |
+| No over-allocation | Capacity is not wildly larger than actual need |
+| Map loadFactor considered | HashMap/HashSet capacity accounts for load factor |

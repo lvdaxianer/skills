@@ -1,19 +1,18 @@
-# development-workflow 交接协议
+# development-workflow Handoff Protocol
 
-## 交接前提
+## Handoff Preconditions
 
-产品总控只有在运行状态为 `DEVELOPMENT_READY` 时才允许交接。交接适配器必须重新读取项目事实源并确认：
+The product orchestrator may hand off only when run state is `DEVELOPMENT_READY`. The handoff adapter re-reads the project fact store and confirms:
+- `prd/prd-verified.json` is structurally complete and its version matches both the run record and `handoff.json`.
+- `tasks.json` is non-empty and each task has a stable ID, acceptance link, and verification plan.
+- Every PRD acceptance criterion is covered by tasks and `handoff.json` has complete acceptance references.
+- Both product review and engineering review are referenced, and no `blocked` assumptions remain.
 
-- `prd/prd-verified.json` 结构完整，版本与运行记录和 `handoff.json` 一致。
-- `tasks.json` 非空，每条任务都有稳定 ID、验收关联和验证计划。
-- 每条 PRD 验收标准都有任务覆盖，并且 `handoff.json` 的验收引用完整。
-- 产品复检和研发复检均已引用，不能存在 `blocked` 假设。
+If any condition fails, return `DEVELOPMENT_HANDOFF_BLOCKED`, do not write a development execute message, and never fake `DEVELOPMENT_RUNNING`.
 
-任何一项不满足都返回 `DEVELOPMENT_HANDOFF_BLOCKED`，不写入开发执行消息，不伪造 `DEVELOPMENT_RUNNING`。
+## Automatic Handoff
 
-## 自动交接
-
-门禁通过后，适配器生成项目事实源中的 `handoff.md`，并向 `development-workflow` 追加一条：
+After gates pass, the adapter generates `handoff.md` in the project fact store and appends one message to `development-workflow`:
 
 ```yaml
 kind: request
@@ -27,10 +26,10 @@ input_refs:
   - .product/runs/<runId>/tasks.json
 ```
 
-只有目标为 `development-workflow`、动作是 `execute` 且状态为 `pending/processing` 的消息才进入工程 Skill 的执行队列。适配器同时把运行状态更新为 `DEVELOPMENT_RUNNING`，并追加审计事件；重复调用只返回已存在请求，不重复发送。
+Only messages targeting `development-workflow`, with action `execute` and status `pending`/`processing`, enter the engineering skill's execution queue. The adapter also updates run state to `DEVELOPMENT_RUNNING` and appends an audit event; repeated calls return the existing request without re-sending.
 
-## 工程 Skill 权威边界
+## Engineering Skill Authority Boundary
 
-交接适配器不复制或替代 `development-workflow` 的规则。工程 Skill 继续负责用户计划确认、任务 worktree、OpenSpec、TDD RED/GREEN、领域 review、逐任务提交、合并和最终审计。产品总控只提供冻结输入和可回放引用。
+The handoff adapter neither copies nor replaces `development-workflow` rules. The engineering skill continues to own user plan confirmation, task worktrees, OpenSpec, TDD RED/GREEN, domain reviews, per-task commits, merges, and final audit. The product orchestrator supplies only frozen inputs and replayable references.
 
-开发完成后，工程侧必须回写测试、验收和审计证据，产品总控再进入 `TASK_VERIFIED` 和最终部署决策；部署始终由用户最后明确授权后交给 `service-deployment`。
+After development completes, the engineering side must write back test, acceptance, and audit evidence before the product orchestrator enters `TASK_VERIFIED` and the final deployment decision — deployment is always handed to `service-deployment` only after final explicit user authorization.

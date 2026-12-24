@@ -281,13 +281,13 @@ config, unauthorized callers, and production incident debugging.
 
 ## Review Severity
 
-- `必须修复`: Unauthorized access, data loss, duplicate payment, duplicate core
+- `Must Fix`: Unauthorized access, data loss, duplicate payment, duplicate core
   data, production configuration risk, sensitive data leak, unrecoverable
   failure, or broken core backend flow.
-- `应该修复`: Weak idempotency, unclear transaction boundaries, concurrency
+- `Should Fix`: Weak idempotency, unclear transaction boundaries, concurrency
   risk, unstable error contract, missing validation, insufficient observability,
   unsafe migration path, retry ambiguity, or missing tests for high-risk
   behavior.
-- `可优化`: Performance tuning, clearer naming, smaller service boundaries,
+- `Nice to Have`: Performance tuning, clearer naming, smaller service boundaries,
   better diagnostics, more useful metrics, simpler recovery tooling, or improved
   developer experience.

@@ -1,26 +1,25 @@
-# service-deployment 可选交接协议
+# Optional service-deployment Handoff Protocol
 
-## 部署决策时机
+## Deployment Decision Timing
 
-只有开发、测试、验收和最终审计完成，运行状态进入 `FINAL_AUDIT_PASSED` 后，产品总控才会生成部署决策记录。控制平面先写入 `.product/runs/<runId>/deployment/dry-run.json`，返回：
+Only after development, testing, acceptance, and final audit complete and the run enters `FINAL_AUDIT_PASSED` does the product orchestrator generate a deployment decision record. The control plane writes `.product/runs/<runId>/deployment/dry-run.json` first and returns a Chinese operator prompt equivalent to:
 
 > 是否需要部署？请明确授权并提供部署参数；未授权不会执行真实部署。
 
-部署不是默认步骤。用户明确选择不部署时，运行可以进入 `VERIFIED_NOT_DEPLOYED`；没有明确选择时保持 `DEPLOYMENT_DECISION_REQUIRED`。
+Deployment is not a default step. When the user explicitly chooses not to deploy, the run may enter `VERIFIED_NOT_DEPLOYED`; without an explicit choice it stays in `DEPLOYMENT_DECISION_REQUIRED`.
 
-## dry-run 约束
+## dry-run Constraints
 
-dry-run 报告必须标记 `dry_run: true`，列出缺失的必需输入和已知的精确生命周期命令，不猜测部署根目录、服务名、健康检查、迁移安全性、停止命令或秘密。部署输入按 `service-deployment` 权威 Skill 校验，至少包括：
+A dry-run report must mark `dry_run: true`, list missing required inputs and known exact lifecycle commands, and never guess deployment root, service name, health checks, migration safety, stop commands, or secrets. Deployment inputs are validated per the authoritative `service-deployment` skill and include at least:
+- `DEPLOY_ROOT`, `service_name`, artifact, and its SHA-256;
+- External `config_path`, `runtime_target`, `lifecycle.mode`, and start/stop/status/readiness/liveness/smoke commands;
+- Migration strategy and retention; Docker targets also require Docker manifest, image identity, mount, and override evidence.
 
-- `DEPLOY_ROOT`、`service_name`、artifact 及其 SHA-256；
-- 外部 `config_path`、`runtime_target`、`lifecycle.mode` 和 start/stop/status/readiness/liveness/smoke 命令；
-- migration 策略和 retention；Docker 目标还必须提供 Docker manifest、镜像身份、挂载和 override 证据。
+Reports and messages never store passwords, tokens, private keys, complete sensitive connection URLs, or config file contents.
 
-报告和消息不保存密码、token、私钥、完整敏感连接 URL 或配置文件内容。
+## Handoff After Explicit Authorization
 
-## 明确授权后的交接
-
-仅当当前请求包含 `approved: true`、操作者、授权原因且部署参数完整合法时，才向 `service-deployment` 追加：
+Only when the current request includes `approved: true`, an operator, an authorization reason, and complete, valid deployment parameters do we append to `service-deployment`:
 
 ```yaml
 kind: request
@@ -30,13 +29,13 @@ from: prodflow
 to: service-deployment
 ```
 
-适配器只发送可审计输入引用和经过脱敏的参数摘要，不执行 shell、systemd、Docker、SSH 或真实服务切换。`service-deployment` 继续负责部署前置校验、不可变 release、健康矩阵、回滚、保留策略和最终发布证据。
+The adapter sends only auditable input references and redacted parameter summaries — it never executes shell, systemd, Docker, SSH, or real service switches itself. `service-deployment` continues to own pre-deploy validation, immutable releases, health matrix, rollback, retention policy, and final release evidence.
 
-## 失败和幂等
+## Failure and Idempotency
 
-- 未授权：只生成/更新 dry-run，不发送执行消息。
-- 用户明确选择不部署：记录 `VERIFIED_NOT_DEPLOYED`、操作者、原因和 dry-run 发布凭证。
-- 参数缺失：返回 `DEPLOYMENT_INPUT_REQUIRED`，不发送执行消息。
-- 参数非法：返回稳定错误码，不执行写操作之外的部署动作。
-- 相同 run 的部署请求使用固定 correlation ID，重复调用只返回已有请求，不重复发布。
-- 部署结果必须回写事实源；没有健康、业务 smoke、loaded-artifact 和 release record 证据，不得标记 `DEPLOYED`。
+- Unauthorized: only generate/update dry-run — never send an execute message.
+- User explicitly declines deployment: record `VERIFIED_NOT_DEPLOYED`, operator, reason, and dry-run release evidence.
+- Missing parameters: return `DEPLOYMENT_INPUT_REQUIRED` and send no execute message.
+- Invalid parameters: return a stable error code and perform no deployment action beyond writing the diagnostic record.
+- Deployment requests for the same run use a fixed correlation ID — repeated calls return the existing request rather than publishing again.
+- Deployment results must be written back to the fact store: without health, business smoke, loaded-artifact, and release record evidence, never mark `DEPLOYED`.

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/service-deploy/frontend-release-manifest.schema.json",
   "title": "Nginx Frontend Release Manifest",
-  "description": "描述 html/releases/factory/<release-id> 中不可变前端静态版本的非敏感元数据。",
+  "description": "Non-sensitive metadata describing an immutable frontend static release in html/releases/factory/<release-id>.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -42,7 +42,7 @@
     },
     "default_module": {
       "type": "boolean",
-      "description": "只有明确为 true 时，部署侧才可配置 / 到 /factory/ 的跳转。"
+      "description": "Only when explicitly true may the deployment configure a redirect from / to /factory/."
     },
     "files": {
       "type": "array",

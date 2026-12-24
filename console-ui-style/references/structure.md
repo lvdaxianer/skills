@@ -1,87 +1,87 @@
-# 结构规范
+# Structure Specification
 
-SKILL.md 中"结构要点"的完整版。所有主题通用，不随色板改变。
+The full version of the "Structure Essentials" in SKILL.md. Common to all themes — never changes with the palette.
 
-## 1. 整体布局：窄左侧栏 + 主内容区
+## 1. Overall Layout: Narrow Left Sidebar + Main Content Area
 
-- 左侧导航**窄**（仅图标 + 短标签，宽度约 64–88px），既表达内容又突出。
-- 左侧栏使用**与主内容区明显不同的颜色**，形成强视觉分割。
-- 左侧栏顶部放品牌 logo，中部是导航项（图标在上、小字标签在下），底部放用户/设置/语言切换等次要操作。
-- 主内容区：顶部一条细面包屑/标题栏（含搜索框、用户头像、状态徽标），下方是页面内容。
-- 页面内容头部使用"面包屑小标签（英文大写、浅色）+ 大标题 + 一行灰色描述文案"的三层结构。
-- **顶部栏右侧固定顺序**：搜索框 → 状态徽标 → 用户区（头像 + 名称/角色 + 退出按钮）。
-- 头像点击弹出用户菜单（popover 风格）：个人信息、语言/主题切换、退出登录；"退出"为红色文字项置底。
-- **面包屑与侧栏联动**：页头小标签必须能反推出侧栏选中项，交付前检查两者一致，不出现"面包屑在 A 模块、侧栏高亮 B"的漂移。
+- Left navigation is **narrow** (icon + short label only, ~64–88px wide) — expressive yet prominent.
+- The left sidebar uses a **color clearly distinct from the main content area** for strong visual separation.
+- Left sidebar layout: brand logo at top, nav items in the middle (icon above, small text label below), and secondary actions at bottom (user, settings, language switcher).
+- Main content area: a thin breadcrumb/title bar on top (with search box, user avatar, status badge), and page content below.
+- Page content header uses a three-tier structure: "small breadcrumb/eyebrow label (uppercase English, accent/muted color) + large title + one-line gray description".
+- **Fixed top-right bar order**: search box → status badge → user area (avatar + name/role + logout button).
+- Clicking the avatar opens a user menu (popover style): profile info, language/theme switcher, logout. "Logout" is a red text item pinned at the bottom.
+- **Breadcrumb ↔ sidebar linkage**: The page-header eyebrow label must map back to the selected sidebar item. Check both are consistent before delivery — never "breadcrumb in module A, sidebar highlighting B".
 
-## 2. 多语言（硬性要求）
+## 2. Internationalization (Mandatory)
 
-- 所有页面**必须做多语言**，至少中文和英文；不允许把中文字符串硬编码在组件里。
-- 全部文案走 i18n 键值（如 `t('user.list.title')`），按页面/模块组织语言文件，`zh` 与 `en` 键完全对齐。
-- 语言切换入口放顶部栏用户菜单（见第 1 节），切换后即时生效并记住选择。
-- 文案按语义写、不拼接句子（避免中英文语序不同导致断句错误）；时间、数字按当前语言区域格式化，ID/代码不翻译。
-- 英文小标签（面包屑、页头 eyebrow）是装饰性大写英文，同样走 i18n，切换语言后跟随变化。
+- All pages **must be internationalized** with at least Chinese and English. Never hardcode Chinese strings inside components.
+- All copy goes through i18n keys (e.g. `t('user.list.title')`). Organize locale files by page/module with `zh` and `en` keys strictly aligned.
+- The language switcher lives in the top-bar user menu (see Section 1). Switching takes effect immediately and persists the choice.
+- Write copy semantically without concatenating sentence fragments (avoids word-order bugs across Chinese and English). Format dates and numbers by the current locale; never translate IDs or code.
+- Uppercase English eyebrow labels (breadcrumbs, page-header eyebrows) are decorative styling labels — they too go through i18n and update when the language switches (or follow the i18n label mapping).
 
-## 3. 分辨率适配（硬性要求）
+## 3. Resolution Adaptation (Mandatory)
 
-- PC 端一切页面以 **1440 × 900 为设计基准分辨率**，所有布局必须在该分辨率下完整可用：无横向滚动条、无内容截断、无遮挡重叠。
-- 1280–1440 的窄屏兜底：允许布局压缩（列减少、工具栏换行），但必须无横向滚动、可用；不做移动端深度适配。
-- 禁止写死像素宽度导致小屏溢出：主内容区自适应（flex/grid），列表列宽用 minmax 或百分比，操作列可压缩或收纳。
-- 抽屉宽度用 `min(560px, 90vw)` 这类上限写法，低分辨率下不挤爆内容区。
-- 超宽屏（1920 及以上）内容区限制最大宽度 1600px 居中，两侧留白，避免表格行过长难读。
-- 验收时在 1440 × 900 视口实际渲染检查一遍，再往上验 1920 宽屏；两类视口都无问题才算完成。
+- All PC pages use **1440 × 900 as the design baseline resolution**. Every layout must be fully usable there: no horizontal scrollbar, no clipped content, no overlapping.
+- 1280–1440 narrow fallback: layout compression is allowed (fewer columns, wrapping toolbars), but no horizontal scrolling and must remain usable. No deep mobile adaptation required.
+- Never hardcode pixel widths that cause overflow on smaller screens: main content adapts via flex/grid, table column widths use `minmax` or percentages, and action columns can compress or collapse into "⋯".
+- Drawer width uses capped expressions like `min(560px, 90vw)` so it never crushes content on lower resolutions.
+- On ultrawide screens (1920 and above), cap the content container at `max-width: 1600px` centered with side whitespace to avoid unreadably long table rows.
+- At acceptance, actually render and check in a 1440 × 900 viewport, then verify at 1920 width. Both must be clean.
 
-## 4. 子菜单：悬停浮出式
+## 4. Submenus: Hover Flyout
 
-- 导航项有子菜单时**不在侧栏内展开**，而是选中/悬停时在侧栏**右侧浮出一张小菜单浮层**（带标题 + 子项列表），带阴影和圆角，类似 popover。浮层颜色跟随当前主题。
-- 浮层出现时侧栏对应项保持高亮（左侧小竖条或浅色底）。
-- 浮层**紧贴侧栏右缘**，垂直方向与选中项对齐弹出。
-- 子菜单**最多浮出两级**；再深的层级放进页面内（页面左侧子导航或顶部 Tab 承接），不做浮层套浮层。
-- 浮层子项用列表式排版（可选圆点前缀），hover 有清晰的高亮背景。
+- Nav items with children **never expand inside the sidebar**. On select/hover, float a **small popover menu to the right of the sidebar** (title + child item list) with shadow and rounded corners. Popover colors follow the current theme.
+- While the flyout is visible, the corresponding sidebar item stays highlighted (small left vertical bar or light background).
+- The flyout sits **flush against the sidebar's right edge** and aligns vertically with the selected item.
+- At most **two flyout levels**. Deeper hierarchy moves into the page (left in-page sub-navigation or top tabs) — never popovers inside popovers beyond that.
+- Flyout child items use list layout (optional dot prefix) with a clear hover highlight background.
 
-## 5. 列表页：紧凑风格
+## 5. List Pages: Compact Style
 
-- 紧凑行高（约 36–40px），行内信息密度高：左侧类型徽标 + 主名称（粗体）+ 次要说明（灰色小字），中间多列字段，右侧时间/IP/状态。
-- 表格无重边框，用**细分隔线**和行 hover 浅色背景区分。
-- 顶部工具栏：类型 Tab（药丸状分段控件）+ 搜索框 + 结果筛选下拉 + 总数统计。
-- 状态用彩色小圆点 + 文字（成功绿 / 失败红）。
-- 斑马纹不要，卡片式包裹整个表格（浅色底 + 圆角 + 细边框）。
-- **分页**：固定页码分页，不用无限滚动——页底右侧"共 N 条 + 页码"，支持跳页；管理/审计类页面需要定位历史数据。
-- **行内操作**：一行最多直接露出 2 个操作按钮，更多收纳进"⋯"下拉；危险操作（删除等）放"⋯"内且红色，点击后需二次确认。
+- Compact row height (~36–40px) with dense information: left type badge + primary name (bold) + secondary note (small gray text), multiple field columns in the middle, time/IP/status on the right.
+- No heavy table borders — use **hairline dividers** and a light hover background.
+- Top toolbar: type tabs (pill-shaped segmented control) + search box + filter dropdown + total count.
+- Status shown as a colored dot + text (green for success / red for failure).
+- No zebra stripes. Wrap the table in a single card container (light background + rounded corners + hairline border).
+- **Pagination**: Fixed page-number pagination — never infinite scroll. Bottom-right shows "Total N + page numbers" with page jump, since admin/audit pages need to locate historical records.
+- **Inline row actions**: At most 2 action buttons directly visible per row; extras collapse into a "⋯" dropdown. Dangerous actions (like delete) go inside "⋯" in red and require a second confirmation click/modal.
 
-## 6. 卡片网格页（实体对象展示）
+## 6. Card Grid Pages (Entity Objects)
 
-用于项目、应用、工作区等**实体对象**的展示页（区别于第 4 节的密集数据列表）。两者按内容选择：对象数量少、每个对象信息多→卡片网格；记录多、字段 flat→紧凑列表。
+For pages displaying **entity objects** such as projects, applications, or workspaces (as opposed to dense record lists in Section 5). Choose by content: fewer objects with rich info each → card grid; many records with flat fields → compact list.
 
-- **卡片结构**（自上而下）：
-  1. 顶行：彩色圆点 + 类型标签（左，12px 次要色）⋯ 更多操作（右，hover 才明显）；
-  2. 对象名（粗体标题）+ 一行灰色描述；
-  3. 统计行：关键指标，如"0 个工作区 · 1 位成员"，12px 次要色；
-  4. 时间等辅助信息（等宽、12px）；
-  5. 细分隔线；
-  6. 底部操作行：左侧主操作（绿色文字 + ↗，如"新建工作区"），右侧次要操作（"工作区管理"）。
-- **点击行为**：点卡片主体进入该对象（详情页/工作区），管理操作收在 ⋯ 或底部操作行。
-- **分辨率适配**：网格用 `grid-template-columns: repeat(auto-fill, minmax(320px, 1fr))`，列间距 16px；1440 宽下约 3 列，1920 约 4 列，更窄时自动 2 列、1 列，卡片宽度始终自适应不溢出。
-- 卡片白底 + 细边框 + 12px 圆角，hover 允许轻微上浮（translateY(-2px)）+ 轻阴影加深，过渡 150–200ms，不做大位移或缩放动画。
+- **Card structure** (top to bottom):
+  1. Top row: colored dot + type tag (left, 12px secondary color) ⋯ more actions (right, prominent only on hover);
+  2. Object name (bold title) + one-line gray description;
+  3. Stats row: key metrics, e.g. "0 workspaces · 1 member", 12px secondary color;
+  4. Auxiliary info like timestamp (monospace, 12px);
+  5. Hairline divider;
+  6. Bottom action row: primary action on left (accent/green text + ↗, e.g. "New Workspace"), secondary action on right (e.g. "Manage Workspaces").
+- **Click behavior**: Clicking the card body enters the object (detail page / workspace); management actions stay in "⋯" or the bottom action row.
+- **Responsive columns**: Use `grid-template-columns: repeat(auto-fill, minmax(320px, 1fr))` with 16px gap — ~3 columns at 1440, ~4 at 1920, auto-dropping to 2 then 1 on narrower screens without overflow.
+- Card styling: white background + hairline border + 12px radius. Hover may slightly lift (`translateY(-2px)`) with a slightly deeper shadow over 150–200ms — no large movement or scale animations.
 
-## 7. 一切弹框都用右侧抽屉（Drawer）
+## 7. Every Dialog Uses a Right-Side Drawer
 
-- **任何弹框/弹窗（详情、表单、确认、编辑、创建等）都从右侧滑出抽屉**，不用居中的 modal 对话框。
-- 宽度按内容定：详情/表单约 480–560px，简单确认可更窄；背景内容加半透明遮罩变暗，点击遮罩或右上角 × 关闭。
-- 抽屉头部：主题色小标签（英文大写）+ 标题 + 右上角关闭按钮。
-- 详情类抽屉主体为"标签 + 值"的键值描述列表，行间细分隔线；值过长（JSON/ID）等宽字体显示。
-- 表单类抽屉主体为纵向表单字段 + 底部固定操作栏（主按钮 + 取消）。
-- **嵌套**：抽屉里再点详情/编辑，用**覆盖式推入第二层抽屉**（第二层从右侧再滑入盖住第一层），第二层头部带返回箭头可逐级退回，不跳转路由；最多两层，更深的交互回到页面完成。
-- **提交**：提交按钮带 loading 态（转圈 + 文案变为"提交中"）并防重复点击；成功后关闭抽屉 + 右上角 toast 提示。
+- **Every popup/dialog (detail, form, confirm, edit, create) slides in as a drawer from the right** — never a centered modal.
+- Width by content: ~480–560px for detail/form, narrower for simple confirmations. Background dims under a semi-transparent overlay; clicking overlay or top-right × closes it.
+- Drawer header: theme-accent small label (uppercase English) + title + close button at top-right.
+- Detail drawer body: key-value description list ("label + value") with hairline dividers between rows; long values (JSON/ID) in monospace.
+- Form drawer body: vertical form fields + fixed bottom action bar (primary button + cancel).
+- **Nesting**: Clicking detail/edit inside a drawer pushes a **second drawer overlaying from the right** on top of the first (without route navigation). The second drawer header has a back arrow to step back level by level. Maximum two levels — deeper interactions return to the page.
+- **Submit**: Submit button shows loading state (spinner + label switches to "Submitting...") and prevents duplicate clicks. On success, close the drawer and show a top-right toast.
 
-## 8. 路由切换动画
+## 8. Route Transition Animation
 
-- 页面切换时在顶部显示一条**细进度条**（取主题强调色，类似 NProgress），从 0 快速推进、完成时淡出。
-- 页面内容本身淡入/轻微上移的过渡即可，不要花哨动画。
+- Show a **thin progress bar at the top** during page navigation (theme accent color, NProgress style) that advances quickly from 0 and fades out on completion.
+- Page content itself only needs a gentle fade-in / slight upward shift — no flashy animations.
 
-## 9. 登录页：左侧品牌宣讲 + 右侧表单
+## 9. Login Page: Left Brand Pitch + Right Form
 
-- 左右 50/50 分栏（或左 45%）。
-- **左侧深色品牌区**（纯色或细网格纹理背景，取主题深色）：顶部 logo + 产品名；中部大标语（英文小标签 + 中文大标题两行 + 描述段落）；下方 2 列 × 3 行的特性卡片网格（半透明描边卡片：图标 + 标题 + 一句说明）；底部版本号等小字。
-- **右侧表单区**：英文小标签（如 WELCOME BACK）+ 大标题 + 副文案；表单字段（用户名、密码带可见切换、记住我复选框、验证码 + 换一张）；主按钮为主题色大圆角按钮；按钮下灰色小字提示。
-- 登录成功 → 跳转后显示**全屏主题深色加载页**：居中 logo + 细进度条 + 文案（如"正在进入工作台"），持续约 1–1.5s 后进入首页。
-- **校验与错误**：字段校验错误显示在字段下方红色小字（见 feedback.md）；登录失败 toast 提示"用户名或密码错误"，不区分是用户名错还是密码错；同一账号连续失败 5 次后登录按钮进入 30s 倒计时冷却。
+- Split 50/50 (or 45% left).
+- **Left dark brand area** (solid color or subtle grid texture background from the theme's dark tone): logo + product name at top; large slogan in the middle (English eyebrow label + two-line large heading + description paragraph); a 2-column × 3-row feature card grid below (translucent-bordered cards: icon + title + one-line description); small footer text like version number at bottom.
+- **Right form area**: English eyebrow label (e.g. `WELCOME BACK`) + large title + subtitle; form fields (username, password with visibility toggle, remember-me checkbox, captcha + refresh link); primary button as a large rounded theme-colored button; small gray hint text below button.
+- On login success → after redirect, show a **full-screen dark theme loading page**: centered logo + thin progress bar + text (e.g. "Entering workspace"), lasting ~1–1.5s before entering the home page.
+- **Validation and errors**: Field validation errors appear as small red text below the field (see feedback.md). Failed login shows a toast like "Invalid username or password" (never revealing which one was wrong). After 5 consecutive failures on the same account, the login button enters a 30-second countdown cooldown.

@@ -4,106 +4,105 @@ description: "Generate a safe, structured, copy-ready handoff package from the c
 compatibility: "No external tools or runtime dependencies required."
 ---
 
-# 会话上下文交接
+# Session Context Handoff
 
-在用户准备切换会话、担心上下文丢失，或明确要求“总结上下文 / 生成交接信息 / 保留重要信息”时使用本 skill。目标不是复述聊天，而是生成新会话可以直接继续工作的事实包。
+Use this skill when the user is about to switch sessions, is worried about losing context, or explicitly asks to "summarize context / generate handoff info / preserve important information". The goal is not to recap the chat, but to produce a fact package that a new session can pick up directly.
 
-## 核心规则
+## Core Rules
 
-1. **只整理当前会话中可追溯的信息。** 用户消息、已经执行的工具输出和已明确确认的结论可以作为事实；计划、猜测、未执行的命令和“也许可以”不能写成已完成事项。
-2. **不猜测。** 没有可靠证据的字段写成“未提供”或“待确认”，尤其是服务器、端口、路径、分支、仓库地址、部署方式和命令。
-3. **区分状态。** 已确认事实、已完成事项、已确认决策、待确认问题、风险和下一步必须分开，不能把建议写成决定。
-4. **保留可操作上下文。** 如果会话中出现，优先保留项目路径、仓库地址、分支、worktree、服务器/环境、端口、部署命令、测试命令、关键文件和失败结果。
-5. **先脱敏再输出。** 任何密码、Token、API Key、私钥、Cookie、Authorization 值、带认证的连接字符串或疑似秘密都必须替换为 `[已脱敏]`。不要在输出中复述秘密的原文、前后片段或可逆变形；无法确认是否敏感时也按敏感处理，并提示通过安全渠道补充。
-6. **不新增事实。** 不要因为当前工具可以访问某个目录或服务器，就把未在本次交接范围内的实时信息自动加入；只有会话中已有证据或用户明确要求检查时才可加入。
-7. **保持复制边界。** 最终回复只输出一个 Markdown 代码块，代码块外不要添加标题、解释、道歉或额外建议。这样用户可以直接点击聊天界面的复制按钮。
+1. **Only organize information traceable to the current session.** User messages, executed tool outputs, and explicitly confirmed conclusions count as facts. Plans, guesses, unexecuted commands, and "maybe we could" must not be written as completed items.
+2. **Do not guess.** Write fields without reliable evidence as `Not provided` (`未提供`) or `To confirm` (`待确认`), especially servers, ports, paths, branches, repository URLs, deployment methods, and commands.
+3. **Distinguish states.** Keep confirmed facts, completed items, confirmed decisions, open questions, risks, and next steps separate. Never write a suggestion as a decision.
+4. **Preserve actionable context.** When present in the session, prioritize project paths, repository URLs, branches, worktrees, servers/environments, ports, deployment commands, test commands, key files, and failure results.
+5. **Redact before output.** Any password, token, API key, private key, cookie, Authorization value, credential-bearing connection string, or suspected secret must be replaced with `[REDACTED]` (`[已脱敏]`). Do not reproduce the original secret, surrounding fragments, or reversible transforms in the output. When unsure whether something is sensitive, treat it as sensitive and tell the user to supply it through a secure channel.
+6. **Do not add new facts.** Do not automatically include live information just because a tool can access a directory or server; include it only if there is evidence in the session or the user explicitly asks to check it.
+7. **Keep the copy boundary clean.** The final reply must contain only one Markdown code block, with no headings, explanations, apologies, or extra suggestions outside the block, so the user can click the chat UI's copy button directly.
 
-## 触发与模式
+## Triggers and Modes
 
-- 用户说“我要换会话”“帮我保留上下文”“生成交接信息”“总结重要信息”“方便新会话继续”等，直接触发。
-- 用户显式调用 `/context-handoff` 时直接触发。
-- 默认使用**标准版**：覆盖所有固定字段，但压缩重复描述。
-- 用户要求“简洁版”时，只保留目标、项目、当前状态、关键路径/命令、待办、阻塞和下一步；仍然保留安全标记和缺失字段。
-- 用户要求“完整版”时，补充决策依据、验证结果、失败尝试、风险、未决问题和证据来源。
-- 用户指定字段时，优先满足指定字段，但仍保留安全脱敏、事实标记和“下一步”字段。
+- Directly trigger when the user says things like "switch to a new session" / `我要换会话`, `帮我保留上下文`, `生成交接信息`, `总结重要信息`, or `方便新会话继续`.
+- Directly trigger when the user explicitly invokes `/context-handoff`.
+- By default use the **standard** mode: cover all fixed fields while compressing repetitive descriptions.
+- When the user asks for a "concise version" (`简洁版`), keep only goal, project, current status, key paths/commands, todos, blockers, and next steps; still keep safety markers and missing-field markers.
+- When the user asks for a "full version" (`完整版`), add decision rationale, verification results, failed attempts, risks, open questions, and evidence sources.
+- When the user specifies fields, prioritize those fields while still keeping secret redaction, fact status markers, and the "Next Steps" field.
 
-## 抽取流程
+## Extraction Workflow
 
-按以下顺序在内部扫描上下文，完成后只输出交接包：
+Scan the context internally in this order; once finished, output only the handoff package:
 
-1. 确定当前任务目标，以及新会话必须知道的背景。
-2. 收集项目和环境事实：项目名、用途、本地路径、仓库、分支、worktree、服务器、环境、端口和部署方式。
-3. 收集执行状态：已完成、正在进行、失败或回滚的步骤，以及最近一次可靠验证结果。
-4. 收集决策和约束：用户明确选择的方案、不能违反的限制、接口/数据/兼容性要求。
-5. 收集行动项：按优先级列出下一步、阻塞项、待确认问题和风险。
-6. 对每一项标注状态：`已确认`、`待确认`、`未提供` 或 `推断（不要当作事实）`。能避免推断时优先不写推断。
-7. 做一次敏感信息扫描，再渲染最终 Markdown。扫描到秘密时只保留字段用途，不保留原值。
-8. 检查输出：所有已完成事项都有会话证据；未提供的运行信息没有被补全；没有输出任何秘密；只存在一个代码块。
+1. Identify the current task goal and the background a new session must know.
+2. Collect project and environment facts: project name, purpose, local path, repository, branch, worktree, server, environment, ports, and deployment method.
+3. Collect execution status: completed steps, in-progress steps, failed or rolled-back steps, and the most recent reliable verification result.
+4. Collect decisions and constraints: approaches explicitly chosen by the user, non-negotiable constraints, and interface/data/compatibility requirements.
+5. Collect action items: next steps by priority, blockers, open questions, and risks.
+6. Tag each item with its status: `Confirmed` (`已确认`), `To confirm` (`待确认`), `Not provided` (`未提供`), or `Inferred (do not treat as fact)` (`推断（不要当作事实）`). Prefer omitting inferences when they can be avoided.
+7. Run a sensitive-data scan before rendering the final Markdown. When a secret is found, keep only the field's purpose, never its value.
+8. Check the output: every completed item has session evidence; missing runtime info was not filled in; no secrets are output; exactly one code block exists.
 
-## 固定输出模板
+## Fixed Output Template
 
-按以下结构输出。字段没有信息时保留字段并写 `未提供` 或 `待确认`，不要删除关键字段来掩盖缺失信息。命令、路径和仓库地址应放在代码格式中；敏感值只能写 `[已脱敏]`。
+Output using the structure below (render labels and values in the user's language; for Chinese users use the Chinese labels shown in parentheses or translate the headings to Chinese). Keep fields with no information and write `Not provided` (`未提供`) or `To confirm` (`待确认`) rather than deleting key fields to hide gaps. Put commands, paths, and repository URLs in code formatting; write sensitive values only as `[REDACTED]`.
 
-    # 会话交接包
+    # Session Handoff Package (会话交接包)
 
-    ## 1. 当前目标
-    - 目标：
-    - 背景/成功标准：
-    - 模式：标准版 / 简洁版 / 完整版
+    ## 1. Current Goal (当前目标)
+    - Goal (目标):
+    - Background / success criteria (背景/成功标准):
+    - Mode (模式): standard / concise / full (标准版 / 简洁版 / 完整版)
 
-    ## 2. 项目与仓库
-    - 项目：
-    - 本地路径：
-    - 仓库地址：
-    - 当前分支：
-    - worktree：
+    ## 2. Project & Repository (项目与仓库)
+    - Project (项目):
+    - Local path (本地路径):
+    - Repository URL (仓库地址):
+    - Current branch (当前分支):
+    - Worktree:
 
-    ## 3. 服务器与运行环境
-    - 环境：
-    - 主机/连接方式：
-    - 端口：
-    - 运行时与版本：
-    - 部署方式/命令：
-    - 说明：未提供的信息必须明确标记
+    ## 3. Server & Runtime Environment (服务器与运行环境)
+    - Environment (环境):
+    - Host / connection method (主机/连接方式):
+    - Port (端口):
+    - Runtime & version (运行时与版本):
+    - Deployment method / command (部署方式/命令):
+    - Note (说明): missing info must be explicitly marked
 
-    ## 4. 当前状态
-    - 状态：未开始 / 进行中 / 已完成 / 被阻塞
-    - 已完成：
-    - 进行中：
-    - 最近验证结果：
-    - 失败尝试或回滚：
+    ## 4. Current Status (当前状态)
+    - Status (状态): Not started / In progress / Completed / Blocked (未开始 / 进行中 / 已完成 / 被阻塞)
+    - Completed (已完成):
+    - In progress (进行中):
+    - Latest verification result (最近验证结果):
+    - Failed attempts or rollbacks (失败尝试或回滚):
 
-    ## 5. 已确认的决策与约束
-    - 决策：
-    - 约束：
-    - 不要改变的内容：
+    ## 5. Confirmed Decisions & Constraints (已确认的决策与约束)
+    - Decisions (决策):
+    - Constraints (约束):
+    - Do not change (不要改变的内容):
 
-    ## 6. 关键文件与命令
-    - 文件：
-    - 测试命令：
-    - 构建/启动命令：
-    - 其他关键命令：
+    ## 6. Key Files & Commands (关键文件与命令)
+    - Files (文件):
+    - Test commands (测试命令):
+    - Build / start commands (构建/启动命令):
+    - Other key commands (其他关键命令):
 
-    ## 7. 待办与下一步
-    1. [高/中/低] 待办事项 — 完成标准：
-    2. [高/中/低] 待办事项 — 完成标准：
+    ## 7. Todos & Next Steps (待办与下一步)
+    1. [High/Medium/Low] Todo item — Done when:
+    2. [High/Medium/Low] Todo item — Done when:
 
-    ## 8. 待确认问题、风险与阻塞
-    - 待确认：
-    - 风险：
-    - 阻塞：
+    ## 8. Open Questions, Risks & Blockers (待确认问题、风险与阻塞)
+    - To confirm (待确认):
+    - Risks (风险):
+    - Blockers (阻塞):
 
-    ## 9. 新会话启动提示
-    请基于以上交接包继续工作。先确认“当前目标”和“下一步”，不要重复询问已经列出的事实；对标记为“待确认/未提供”的内容先向用户确认。
+    ## 9. Prompt to Start the New Session (新会话启动提示)
+    Please continue from this handoff package. Confirm "Current Goal" and "Next Steps" first, do not re-ask facts already listed, and ask the user about items marked "To confirm / Not provided" before proceeding.
 
-## 质量与安全检查
+## Quality and Safety Check
 
-输出前逐项检查：
-
-- 是否只有一个 Markdown 代码块？
-- 是否包含用户请求的字段，以及标准字段中的目标、状态、待办和下一步？
-- 是否把计划误写成完成，把建议误写成决策，或把推断误写成事实？
-- 是否明确标出服务器、路径、分支、端口等缺失信息？
-- 是否脱敏了所有密码、Token、私钥、Cookie、认证 URL 和疑似秘密？
-- 是否保留了失败结果、风险和未决方案，而不是只留下“进展顺利”？
-- 新会话是否能仅凭这份交接包判断接下来做什么？
+Check each item before outputting:
+- Is there exactly one Markdown code block?
+- Does it contain the requested fields plus the standard goal, status, todos, and next steps?
+- Did you avoid writing plans as done, suggestions as decisions, or inferences as facts?
+- Are missing servers, paths, branches, ports, etc. explicitly marked?
+- Are all passwords, tokens, private keys, cookies, authenticated URLs, and suspected secrets redacted?
+- Are failure results, risks, and unresolved options preserved instead of only "everything went smoothly"?
+- Can a new session tell what to do next using this package alone?

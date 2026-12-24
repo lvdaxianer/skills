@@ -1,59 +1,58 @@
-# 设计图到交互状态参考
+# Design-to-Interaction State Reference
 
-设计图通常只展示理想成功状态。实现前必须把可见设计转换成任务、状态和恢复路径；具体交互红线以 `frontend-interaction-guidelines` 为准。
+Design images usually show only the ideal success state. Before implementing, turn the visible design into tasks, states, and recovery paths; concrete interaction red lines are governed by `frontend-interaction-guidelines`.
 
-## 设计输入解析
+## Design Input Extraction
 
-从文字或图片提取：
+Extract from text or images:
+- Pages, routes, and page hierarchy
+- Primary content, metadata, status badges, and action entry points
+- Primary actions, secondary actions, and destructive actions
+- Form fields, required fields, defaults, validation messages, and submission method
+- List pagination, filtering, search, sorting, and selection behavior
+- Modals, drawers, menus, tooltips, drag-and-drop, and keyboard paths
+- Layout constraints on desktop, tablet, mobile, and narrow screens
 
-- 页面、路由和页面层级
-- 主要内容、元数据、状态标签和操作入口
-- 主操作、次操作和破坏性操作
-- 表单字段、必填项、默认值、校验提示和提交方式
-- 列表分页、筛选、搜索、排序和选择行为
-- 弹窗、抽屉、菜单、Tooltip、拖拽和键盘路径
-- 桌面、平板、移动端和窄屏下的布局约束
+Write anything an image cannot confirm into "Design Assumptions" — never silently invent business rules.
 
-图片无法确认的内容写入“设计假设”，不要默默编造业务规则。
+## Page State Matrix
 
-## 页面状态矩阵
+Check every page for at least:
 
-每个页面至少检查：
-
-| 状态 | 需要说明的内容 |
+| State | What to Specify |
 | --- | --- |
-| 初始/加载 | 页面级还是局部 loading，是否使用 skeleton |
-| 成功 | 主内容、操作结果和后续路径 |
-| 空数据 | 为什么为空，是否提供下一步操作 |
-| 无结果 | 搜索/筛选条件和清除路径 |
-| 错误 | 用户可理解的原因、重试和保留输入 |
-| 无权限 | 隐藏、禁用或说明原因 |
-| 离线/超时 | 是否可重试、是否保留草稿 |
-| 长任务 | 进度、取消、后台运行和恢复 |
-| 窄屏 | 内容收缩、换行、滚动和操作可达性 |
+| Initial / loading | Page-level or local loading, and whether skeleton screens are used |
+| Success | Main content, action results, and next path |
+| Empty | Why it is empty and whether a next-step action is offered |
+| No results | Search/filter criteria and how to clear them |
+| Error | User-understandable cause, retry, and preserving user input |
+| No permission | Hidden, disabled, or explained why |
+| Offline / timeout | Whether retryable and whether draft is preserved |
+| Long-running task | Progress, cancel, background run, and resume |
+| Narrow screen | Content wrapping/reflow, scrolling, and action reachability |
 
-## 操作状态矩阵
+## Operation State Matrix
 
-对保存、提交、删除、发布、上传、批量操作和搜索逐项定义：
+Define item by item for save, submit, delete, publish, upload, batch actions, and search:
 
 ```text
-触发前 → 触发中 → 成功 → 失败 → 重试/撤销/恢复
+Before trigger → During → Success → Failure → Retry / Undo / Recover
 ```
 
-- 触发后立即进入 loading/disabled，防止重复请求。
-- 删除和不可逆操作必须先确认；确认文案说明后果。
-- 乐观更新必须有回滚或可见恢复路径。
-- 搜索、筛选、分页和标签切换不能让过期响应覆盖较新的状态。
-- 批量操作说明“当前页”还是“全部结果”，并处理部分成功。
+- Immediately enter loading/disabled on trigger to prevent duplicate requests.
+- Delete and irreversible operations require confirmation first, with copy explaining consequences.
+- Optimistic updates must have rollback or visible recovery paths.
+- Search, filter, pagination, and tab switches must prevent stale responses from overwriting newer state.
+- Batch actions state whether scope is "current page" or "all results" and handle partial success.
 
-## 组件与状态边界
+## Component and State Boundaries
 
-- 页面组件负责任务路径和布局组合。
-- 可复用组件接收最小稳定标识，不接收为了方便而传递的完整实体或大对象图。
-- Store 保存跨组件、跨路由需要共享的状态；输入、弹窗和局部请求状态优先留在组件或 Composable。
-- 相同产品状态使用相同的文案、位置、颜色、时机和恢复方式。
-- 项目已有组件库提供能力时，必须先复用；自定义组件要记录搜索过的组件能力和无法复用的原因。
+- Page components own task paths and layout composition.
+- Reusable components receive minimal stable identifiers — not full entities or large object graphs passed for convenience.
+- Stores hold state shared across components and routes; inputs, dialogs, and local request states stay in components or composables first.
+- The same product state uses consistent copy, placement, color, timing, and recovery behavior.
+- When the project's existing component library provides a capability, reuse it first; custom components must record which component capabilities were searched and why they could not be reused.
 
-## 视觉验证边界
+## Visual Verification Boundary
 
-视觉核对关注布局层级、间距、颜色、字体、响应式和状态反馈；行为测试关注可操作结果。不要用 snapshot 掩盖交互缺失，也不要把一次性设计稿中的静态内容硬编码成不可复用组件。
+Visual comparison checks layout hierarchy, spacing, color, typography, responsiveness, and state feedback; behavior tests check actionable outcomes. Never hide missing interactions behind snapshots, and never hardcode static text from a one-off mockup into a non-reusable component.
