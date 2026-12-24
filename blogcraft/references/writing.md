@@ -39,7 +39,7 @@ Use tables or lists whenever any condition holds:
 ## Rhythm & text-image interleaving
 
 - Follow dense reasoning with a short 10-20 character sentence (not a slogan).
-- Every 3-4 paragraphs of text, give a diagram, a mood-matched meme/illustration beat, or a code block.
+- Every 3-4 paragraphs of text, give an example card (bad vs. good / prompt→output), a diagram, a mood-matched meme beat, or a code block. For skill introductions prefer concrete example cards and memes over flowcharts.
 - Put technical figures where the reader is puzzled; put funny meme images right after a relatable pain point or punchline ("哎呀，翻车了！"), never as random decoration.
 - Pattern: text introduces concept → figure shows the whole → text points at parts of the figure → code grounds it; or text sets up the pain → meme lands the emotion → short explanation ties it back.
 - After a figure, one sentence pulls attention to a specific detail — do not repeat the figure's labels.

@@ -24,6 +24,6 @@ The outline shown to the user must contain all of the following:
 - **Cost / counter-argument per major point**: note where each claim costs complexity so the draft does not read like an ad.
 - **3-5 title candidates**: include at least one punchy hook-style title; avoid textbook-style labels.
 - **Section-by-section outline**: each section lists its points AND the evidence backing them (code / data / scenario).
-- **Visual / figure plan**: position, visual kind (`archify <mode>` or `meme`), and purpose (technical clarity or emotional beat such as "哎呀，翻车了！") of every figure (mix rules in [diagrams.md](diagrams.md)).
+- **Visual / figure plan**: position, visual kind (`example` card, `meme`, or `archify <mode>`), and purpose (concrete input/output proof, structural clarity, or emotional beat such as "哎呀，翻车了！") of every figure — for simple skill intros keep flowcharts to 0–1 and favor `example` + `meme` (rules in [diagrams.md](diagrams.md)).
 
 Do not write prose until the user approves the outline. Skip this gate in revision mode unless the user asks for restructuring.
