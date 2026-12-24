@@ -20,7 +20,7 @@ update
 
 ![哎呀，翻车了梗图](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@4a8de8f26208c30c7c9039db019d5c87b3d770a0/artifacts/commit-skill-era/11-meme-oops.png)
 
-*“哎呀，翻车了”——三个月后对着 git log 考古的人，大概就是这个表情。*
+*图 1：“哎呀，翻车了”——三个月后对着 git log 考古的人，大概就是这个表情。*
 
 对照提交规范，这类随手单行提交输得很整齐：
 
@@ -38,11 +38,11 @@ update
 
 那把提交交给 AI 不就行了？方向对，但只说一句“帮我写个 commit”还不够。
 
-![把 Commit 交给 AI：职责重新分工](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@24040234bad9e819e9d7d74462923ae0be51c432/artifacts/commit-skill-era/01-commit-workflow.png)
+![随手一行与规范 Full 对比示例图](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@32cce20b606453a5216fac575d3a7d904853f4a9/artifacts/commit-skill-era/ex-vague-vs-full.png)
 
-*图 1：新的分工里，人负责意图和边界确认，AI 负责读 diff、套规则和自检，Git 只负责执行与保存。*
+*图 2：左边是随手一行，右边是按 examples.md 生成的 Full 三段示例。*
 
-注意看图里两条边界：人不再负责背格式，但仍然要确认提交范围和拆分结果；AI 负责生成与自检，但 `commit` skill 本身是提示词约束，不是自动拦截的 Git 钩子。这个区别后面讲代价时还会展开。
+人不再负责背格式，只给意图和边界确认；AI 负责把 body 和 Refs 按规则写全。不过要记住：`commit` skill 本身是提示词约束，不是自动拦截的 Git 钩子——提交范围和落盘结果仍要人确认。
 
 ## 二、让 AI 随便写，为什么还是会漂移？
 
@@ -74,7 +74,7 @@ Refs: English commit convention
 
 ![一条合规 Commit Message 的四路输入](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@24040234bad9e819e9d7d74462923ae0be51c432/artifacts/commit-skill-era/02-commit-inputs.png)
 
-*图 2：合规消息不是模型凭空编出来的，代码 diff、历史语境、任务来源和规则骨架一起决定输出。*
+*图 3：合规消息不是模型凭空编出来的，代码 diff、历史语境、任务来源和规则骨架一起决定输出。*
 
 图里最值得留意的是左上角和右下角的关系：代码 diff 主要回答“改了什么”，而 Footer 里的任务编号、`Refs:` 或 `Fixes:` 回答“为什么改、对应哪件事”。如果人把任务来源藏起来，AI 再聪明也只能看着 diff 猜动机。
 
@@ -116,7 +116,7 @@ AI 把这张表放进上下文后，选 emoji 就是查表填空，不再靠审�
 
 ![从真实错位到查表修正](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@24040234bad9e819e9d7d74462923ae0be51c432/artifacts/commit-skill-era/09-good-vs-bad.png)
 
-*图 3：左边是仓库里的真实错位写法，右边按 type 查表把 emoji 改回匹配项。*
+*图 4：左边是仓库里的真实错位写法，右边按 type 查表把 emoji 改回匹配项。*
 
 ### 2. 默认 Full Style，Simple 只能是显式例外
 
@@ -132,9 +132,9 @@ AI 把这张表放进上下文后，选 emoji 就是查表填空，不再靠审�
 
 单行 Simple 骨架只在用户明确要求时启用，比如你在指令里带上 `--style=simple`。注意，这不是某个二进制程序的参数解析器，而是写给 Agent 看的显式口令：你用 `/commit --style=simple` 或“用 `--style=simple` 帮我提交”，是在告诉 Agent 这次允许省略 body 和 footer。
 
-![Full Style 与 Simple Style 的两条路径](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@24040234bad9e819e9d7d74462923ae0be51c432/artifacts/commit-skill-era/06-full-vs-simple.png)
+![Full 与 Simple 输出对比示例图](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@32cce20b606453a5216fac575d3a7d904853f4a9/artifacts/commit-skill-era/ex-full-vs-simple.png)
 
-*图 4：默认路径始终三段齐全，Simple 旁路必须由显式口令触发。*
+*图 5：默认 Full 三段齐全；Simple 只有同一行标题，需显式要求才启用。*
 
 配套的正文与脚注规则也很具体：
 
@@ -164,11 +164,11 @@ EOF
 
 这里真正干活的是 `'EOF'` 上的单引号：它让 shell 原样保留里面的换行和特殊字符，不做变量展开。对 Agent 来说，这也是比连续拼三四个 `-m` 更不容易丢空行结构的写法。
 
-![一次 /commit 的真实交互时序](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@24040234bad9e819e9d7d74462923ae0be51c432/artifacts/commit-skill-era/03-commit-sequence.png)
+![谁把换行写成字了梗图](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@32cce20b606453a5216fac575d3a7d904853f4a9/artifacts/commit-skill-era/meme-newline.png)
 
-*图 5：一次完整提交流程里，加载规范和对照清单都发生在执行 `git commit` 之前。*
+*图 6：手搓多行命令把换行写成字面字符时的崩溃现场——HEREDOC 专治这个。*
 
-图 5 把顺序固定下来了：先读 `git status` 和 diff，再加载 `SKILL.md` 与示例，自检通过后走 HEREDOC 提交，最后把 commit hash 和拆分结果汇报给你。顺序一旦固定，“先随便写个标题，提交后再说”的习惯就被卡掉了。
+用 HEREDOC 把生成与落盘分开，Agent 可以先按清单把消息改到合规，再一次写进 Git。不用连续拼三四个 `-m`，也不用赌 shell 怎么解析转义字符。
 
 ## 四、比格式更值钱的：让 AI 把一锅粥拆成原子提交
 
@@ -206,17 +206,13 @@ Refs: order export feature
 
 但这里有个前提：别把整个工作区糊成一团再丢给 AI 猜边界。比较稳的说法是“把认证和导出相关改动拆成两次提交，先给我看分组再执行”，或者先自己理好暂存范围再让它逐组提交。
 
-![把混合工作区拆成原子提交](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@24040234bad9e819e9d7d74462923ae0be51c432/artifacts/commit-skill-era/07-atomic-splitting.png)
-
-*图 6：按意图归组后分别暂存和落盘，每组都有自己的 type、scope 与 Refs。*
-
 提交前的自检回路也被写成了 9 条清单：英文 subject/body、emoji 匹配、标题长度建议 ≤50、body 非空、footer 含 `Refs:` 等追溯信息、body 与 footer 间有空行、Claude 协作署名、OpenSpec 任务带对应 Refs。Agent 发现缺项时应该补齐再提交，而不是带着半成品硬闯。
 
-![提交前的自检回路：不合格就重写](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@24040234bad9e819e9d7d74462923ae0be51c432/artifacts/commit-skill-era/04-commit-gate.png)
+![这次提交一次过审梗图](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@32cce20b606453a5216fac575d3a7d904853f4a9/artifacts/commit-skill-era/meme-pass.png)
 
-*图 7：默认 Full Style 不合格就打回重写；Simple 单行只是用户显式要求的旁路。*
+*图 7：9 条清单全部过一遍再落盘，提交历史干净得让人想多看两眼。*
 
-看图 7 的回环就明白：规范的价值不在“写出来好看”，而在于给 Agent 一个打回重写的判断依据。以前你跟 AI 说“写规范点”，它不知道什么叫规范点；现在不合规的三个硬条件写得清清楚楚，它没理由把“差不多”当成交付标准。
+规范的价值不在“写出来好看”，而在于给 Agent 一个打回重写的判断依据。以前你跟 AI 说“写规范点”，它不知道什么叫规范点；现在不合规的三个硬条件写得清清楚楚，它没理由把“差不多”当成交付标准。
 
 ## 五、反方观点：把 Commit 交给 AI，代价和坑有哪些？
 
@@ -253,7 +249,7 @@ Refs: order export feature
 
 ![commit skill 的文件结构与外部协作](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@24040234bad9e819e9d7d74462923ae0be51c432/artifacts/commit-skill-era/05-skill-architecture.png)
 
-*图 9：安装时要复制整个 `commit/` 目录，只拿一个 `SKILL.md` 会漏掉 `references/examples.md` 里的完整示例。*
+*图 9：安装时要复制整个 commit/ 目录，只拿一个 SKILL.md 会漏掉 references/examples.md 里的完整示例。*
 
 按仓库 README 的安装方式，克隆后直接复制目录即可：
 
@@ -286,9 +282,9 @@ cp -R "./commit" "$SKILL_TARGET/"
 2. **指定精简单行**：明确说“用 `--style=simple` 提交”，只保留带 emoji 的标题。
 3. **拆原子提交**：说“按功能把当前改动拆成独立提交，遵循 commit skill，先列分组再执行”。
 
-![日常使用的三条口令与一条底线](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@24040234bad9e819e9d7d74462923ae0be51c432/artifacts/commit-skill-era/10-daily-usage.png)
+![Simple 口令与产出示例图](https://cdn.jsdelivr.net/gh/lvdaxianer/skills@32cce20b606453a5216fac575d3a7d904853f4a9/artifacts/commit-skill-era/ex-simple-prompt.png)
 
-*图 10：三条口令按场景混用，但落盘前核对暂存范围这条底线不变。*
+*图 10：日常口令对应的具体产出示例——你说什么格式，AI 按对应骨架交付。*
 
 用完之后你会获得什么？不是“以后不用看 git log”这种空话，而是三点看得见的变化：提交历史能靠 type 和 scope 快速过滤；每条记录都有一段解释当初为什么改，而不只是改了哪几个文件；排查线上问题时，`Refs:` 和 OpenSpec 任务号能把提交接回当初的需求上下文。
 
