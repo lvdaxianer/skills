@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "commit skill 的文件结构与外部协作",
+    "subtitle": "精简入口放红线，完整示例放 references；上游工作流引用它作为提交格式权威",
+    "output": "05-skill-architecture.html",
+    "viewBox": [980, 580]
+  },
+  "components": [
+    { "id": "devflow", "type": "backend", "label": "development-workflow", "sublabel": "逐任务开发循环", "pos": [36, 110], "size": [190, 64], "tag": "调用方" },
+    { "id": "user", "type": "external", "label": "直接使用", "sublabel": "/commit 或口头要求", "pos": [36, 410], "size": [190, 64] },
+    { "id": "skill", "type": "security", "label": "commit skill", "sublabel": "提交格式领域权威", "pos": [330, 250], "size": [160, 72], "tag": "domain authority" },
+    { "id": "skillmd", "type": "backend", "label": "SKILL.md", "sublabel": "红线 / 对照表 / 清单", "pos": [600, 110], "size": [190, 64] },
+    { "id": "examples", "type": "cloud", "label": "examples.md", "sublabel": "位于 references/ 目录", "pos": [600, 254], "size": [190, 64] },
+    { "id": "readme", "type": "frontend", "label": "README.md", "sublabel": "另有 README.zh-CN.md", "pos": [600, 410], "size": [190, 64] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "commit/ 自包含目录", "wraps": ["skill", "skillmd", "examples", "readme"] }
+  ],
+  "connections": [
+    { "from": "devflow", "to": "skill", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "from": "user", "to": "skill", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "from": "skill", "to": "skillmd", "variant": "default", "fromSide": "right", "toSide": "left" },
+    { "from": "skill", "to": "examples", "label": "按需读取", "variant": "dashed", "fromSide": "right", "toSide": "left", "route": "straight", "labelDy": -18, "labelDx": -26 },
+    { "from": "skill", "to": "readme", "variant": "default", "fromSide": "right", "toSide": "left" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "单一格式权威", "items": ["development-workflow 把提交格式交给 commit", "code-review-spec 与 git-branch-worktree 负责相邻领域"] },
+    { "dot": "amber", "title": "安装要复制整个目录", "items": ["只复制 SKILL.md 会漏掉 references/examples.md", "支持 Claude Code、Codex 与通用 Agent skills 目录"] }
+  ]
+}

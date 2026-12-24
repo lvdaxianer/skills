@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "一次 /commit 的真实交互时序",
+    "subtitle": "从读取变更到 HEREDOC 提交：规则在生成前加载，检查在落盘前完成",
+    "output": "03-commit-sequence.html",
+    "viewBox": [820, 760]
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "你", "sublabel": "发起人" },
+    { "id": "agent", "type": "backend", "label": "Agent", "sublabel": "执行者" },
+    { "id": "skill", "type": "security", "label": "commit", "sublabel": "规范 skill" },
+    { "id": "git", "type": "database", "label": "Git", "sublabel": "命令行" }
+  ],
+  "segments": [
+    { "from": 150, "to": 320, "label": "读取上下文" },
+    { "from": 335, "to": 505, "label": "规则与自检" },
+    { "from": 518, "to": 680, "label": "执行与汇报" }
+  ],
+  "messages": [
+    { "from": "user", "to": "agent", "y": 215, "label": "/commit 帮我提交", "variant": "emphasis" },
+    { "from": "agent", "to": "git", "y": 258, "label": "git status / diff", "variant": "default" },
+    { "from": "git", "to": "agent", "y": 298, "label": "diff 与变更文件", "variant": "return" },
+    { "from": "agent", "to": "skill", "y": 375, "label": "加载 SKILL.md", "variant": "default" },
+    { "from": "skill", "to": "agent", "y": 413, "label": "红线 + 骨架 + 示例", "variant": "return" },
+    { "from": "agent", "to": "skill", "y": 453, "label": "对照检查清单", "variant": "security" },
+    { "from": "skill", "to": "agent", "y": 491, "label": "通过 / 补齐缺项", "variant": "return" },
+    { "from": "agent", "to": "git", "y": 552, "label": "HEREDOC git commit", "variant": "emphasis" },
+    { "from": "git", "to": "agent", "y": 594, "label": "commit hash", "variant": "return" },
+    { "from": "agent", "to": "user", "y": 636, "label": "汇报提交与拆分结果", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "agent", "from": 215, "to": 642, "type": "backend" },
+    { "participant": "skill", "from": 375, "to": 495, "type": "security" },
+    { "participant": "git", "from": 552, "to": 598, "type": "database" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "关键顺序", "items": ["先看 diff，再定 type 和 scope", "先读规则，再生成消息", "先过清单，再调 git commit"] },
+    { "dot": "orange", "title": "HEREDOC 防坑", "items": ["用 <<'EOF' 原样保留换行", "避免单引号里写字面 \\n", "多段 body 与 footer 一次写全"] }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "commit skill 管什么、不管什么",
+    "subtitle": "左半边是 SKILL.md 直接约束的格式与流程；右半边需要外部工具或人来兜底",
+    "output": "08-skill-boundaries.html",
+    "viewBox": [980, 520]
+  },
+  "components": [
+    { "id": "subject", "type": "backend", "label": "标题与 emoji", "sublabel": "英文 + 11 类查表", "pos": [46, 96], "size": [190, 62] },
+    { "id": "bodyft", "type": "backend", "label": "Body 与 Footer", "sublabel": "非空与 Refs 追溯", "pos": [46, 192], "size": [190, 62] },
+    { "id": "heredoc", "type": "backend", "label": "HEREDOC 与拆分", "sublabel": "多行安全与原子性", "pos": [46, 288], "size": [190, 62] },
+    { "id": "hook", "type": "security", "label": "机械拦截", "sublabel": "hook / commitlint / CI", "pos": [560, 96], "size": [210, 62] },
+    { "id": "scope", "type": "security", "label": "暂存范围与密钥", "sublabel": "git status 与 diff 审查", "pos": [560, 192], "size": [210, 62] },
+    { "id": "push", "type": "security", "label": "push 与 merge 策略", "sublabel": "推送授权和合并方式", "pos": [560, 288], "size": [210, 62] }
+  ],
+  "boundaries": [
+    { "kind": "security-group", "label": "SKILL.md 直接约束", "wraps": ["subject", "bodyft", "heredoc"] },
+    { "kind": "region", "label": "需要外部工具或人兜底", "wraps": ["hook", "scope", "push"] }
+  ],
+  "connections": [],
+  "cards": [
+    { "dot": "rose", "title": "最大误区", "items": ["把提示词 skill 当成强制 Git 钩子", "目录里没有 hook、校验脚本或 CI 配置"] },
+    { "dot": "emerald", "title": "合理搭配", "items": ["skill 负责让 AI 按统一标准写和拆", "团队另配 commitlint 或 CI 做硬门禁"] }
+  ]
+}

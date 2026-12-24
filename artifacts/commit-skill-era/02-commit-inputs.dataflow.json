@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "一条合规 Commit Message 的四路输入",
+    "subtitle": "正文与脚注不是凭空编的：变更事实、历史语境、任务来源与规则骨架一起汇入",
+    "output": "02-commit-inputs.html",
+    "viewBox": [980, 720]
+  },
+  "stages": [
+    { "label": "事实来源" },
+    { "label": "规则约束" },
+    { "label": "Agent 组装" },
+    { "label": "消息三段" }
+  ],
+  "nodes": [
+    { "id": "diff", "type": "backend", "label": "代码 diff", "sublabel": "改了哪些文件", "stage": 0, "row": 0, "tag": "what" },
+    { "id": "log", "type": "database", "label": "历史 log", "sublabel": "仓库语境与风格", "stage": 0, "row": 2 },
+    { "id": "task", "type": "external", "label": "任务上下文", "sublabel": "需求 / 决策 / 编号", "stage": 0, "row": 4, "tag": "why" },
+    { "id": "skillmd", "type": "security", "label": "SKILL.md", "sublabel": "3 条红线 + 清单", "stage": 1, "row": 1, "tag": "硬规则" },
+    { "id": "examples", "type": "cloud", "label": "examples.md", "sublabel": "完整段落样例", "stage": 1, "row": 3, "tag": "参照" },
+    { "id": "compose", "type": "backend", "label": "按骨架组装", "sublabel": "选 type / scope / emoji", "stage": 2, "row": 2, "tag": "HEREDOC" },
+    { "id": "header", "type": "frontend", "label": "Header", "sublabel": "emoji type(scope): 描述", "stage": 3, "row": 0 },
+    { "id": "body", "type": "frontend", "label": "Body", "sublabel": "至少 1 行 what/why", "stage": 3, "row": 2 },
+    { "id": "footer", "type": "frontend", "label": "Footer", "sublabel": "Refs: / Fixes: 等", "stage": 3, "row": 4 }
+  ],
+  "flows": [
+    { "from": "diff", "to": "skillmd", "label": "变更事实", "classification": "只读上下文", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "from": "log", "to": "skillmd", "label": "历史语境", "classification": "参考", "variant": "default", "fromSide": "right", "toSide": "left" },
+    { "from": "task", "to": "examples", "label": "任务来源", "classification": "追溯依据", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "from": "skillmd", "to": "compose", "label": "格式红线", "classification": "必须遵守", "variant": "security", "fromSide": "right", "toSide": "left" },
+    { "from": "examples", "to": "compose", "label": "样例结构", "classification": "参照", "variant": "default", "fromSide": "right", "toSide": "left" },
+    { "from": "compose", "to": "header", "label": "标题行", "classification": "≤50 字符建议", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "from": "compose", "to": "body", "label": "正文段", "classification": "每行 ≤72 字符", "variant": "emphasis", "fromSide": "right", "toSide": "left", "route": "straight" },
+    { "from": "compose", "to": "footer", "label": "脚注段", "classification": "空行分隔", "variant": "emphasis", "fromSide": "right", "toSide": "left" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "为什么比人写得更全", "items": ["AI 刚写完代码，diff 和决策还在上下文里", "人凭记忆写标题，AI 按骨架逐格填内容", "Refs 能把提交接回任务与决策"] },
+    { "dot": "amber", "title": "别把输入搞脏", "items": ["未暂存的无关文件别混进来", "diff 里没体现的原因要由人补充", "Footer 至少保留 Refs 追溯信息"] }
+  ]
+}

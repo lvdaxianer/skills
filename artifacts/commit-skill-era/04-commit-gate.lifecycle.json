@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "提交前的自检回路：不合格就重写",
+    "subtitle": "默认 Full Style 走完整三段；只有显式要求时才允许切换到 Simple 单行",
+    "output": "04-commit-gate.html",
+    "viewBox": [980, 660]
+  },
+  "lanes": [
+    { "id": "main", "label": "默认 Full Style 主流程" },
+    { "id": "exceptions", "label": "不合规修正" },
+    { "id": "terminal", "label": "落盘结果" }
+  ],
+  "states": [
+    { "id": "collect", "type": "start", "label": "收集变更", "sublabel": "确认暂存范围", "lane": "main", "col": 0, "step": "01", "tag": "diff" },
+    { "id": "draft", "type": "active", "label": "起草三段消息", "sublabel": "英文 Header/Body", "lane": "main", "col": 1, "step": "02", "tag": "Full" },
+    { "id": "gate", "type": "decision", "label": "9 项清单自检", "sublabel": "emoji / 空行 / Refs", "lane": "main", "col": 2, "step": "03", "tag": "gate" },
+    { "id": "commit", "type": "active", "label": "执行提交", "sublabel": "HEREDOC 多行", "lane": "main", "col": 3, "step": "04", "tag": "git" },
+    { "id": "history", "type": "success", "label": "可追溯历史", "sublabel": "原子且格式一致", "lane": "main", "col": 4, "step": "05", "tag": "done" },
+    { "id": "rework", "type": "failure", "label": "打回重写", "sublabel": "补 body / 换 emoji", "lane": "exceptions", "col": 0, "tag": "回到 02" },
+    { "id": "committed", "type": "success", "label": "生成 commit", "sublabel": "返回 commit hash", "lane": "terminal", "col": 1, "tag": "已落盘" }
+  ],
+  "transitions": [
+    { "from": "gate", "to": "rework", "label": "不合规", "variant": "security", "fromSide": "bottom", "toSide": "top", "route": "straight", "labelAt": [462, 240] },
+    { "from": "rework", "to": "draft", "label": "重起草", "variant": "dashed", "fromSide": "left", "toSide": "bottom", "via": [[310, 307], [310, 232], [248, 232]], "labelAt": [292, 222] },
+    { "from": "commit", "to": "committed", "variant": "emphasis", "fromSide": "bottom", "toSide": "top", "route": "straight" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Full Style 默认项", "items": ["英文 subject 与 body", "标题以匹配 type 的 emoji 开头", "非空 body + 含 Refs 的 footer"] },
+    { "dot": "amber", "title": "Simple 是显式例外", "items": ["必须由用户显式要求才启用", "例如传入 --style=simple，只写标题单行", "检查清单中的 body/footer 要求随之豁免"] }
+  ]
+}

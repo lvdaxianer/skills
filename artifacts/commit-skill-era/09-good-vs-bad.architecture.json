@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "从真实错位到查表修正",
+    "subtitle": "左边三条取自本仓库 git log，右边按 11 类 type-emoji 对照表逐项改回",
+    "output": "09-good-vs-bad.html",
+    "viewBox": [980, 520]
+  },
+  "components": [
+    { "id": "bad1", "type": "external", "label": "📝 chore", "sublabel": "归档容器增量目录变更", "pos": [44, 90], "size": [220, 62] },
+    { "id": "bad2", "type": "external", "label": "✅ fix", "sublabel": "完成统一目录最终审计", "pos": [44, 196], "size": [220, 62] },
+    { "id": "bad3", "type": "external", "label": "✅ feat", "sublabel": "增加依赖探针与重启门禁契约", "pos": [44, 302], "size": [220, 62] },
+    { "id": "good1", "type": "backend", "label": "🔧 chore", "sublabel": "归档容器增量目录变更", "pos": [540, 90], "size": [220, 62] },
+    { "id": "good2", "type": "backend", "label": "🐛 fix", "sublabel": "完成统一目录最终审计", "pos": [540, 196], "size": [220, 62] },
+    { "id": "good3", "type": "backend", "label": "✨ feat", "sublabel": "增加依赖探针与重启门禁契约", "pos": [540, 302], "size": [220, 62] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "仓库历史里的错位写法", "wraps": ["bad1", "bad2", "bad3"] },
+    { "kind": "security-group", "label": "按 type-emoji 对照表修正后", "wraps": ["good1", "good2", "good3"] }
+  ],
+  "connections": [
+    { "from": "bad1", "to": "good1", "label": "chore 配 🔧", "variant": "emphasis", "fromSide": "right", "toSide": "left", "route": "straight" },
+    { "from": "bad2", "to": "good2", "label": "fix 配 🐛", "variant": "emphasis", "fromSide": "right", "toSide": "left", "route": "straight" },
+    { "from": "bad3", "to": "good3", "label": "feat 配 ✨", "variant": "emphasis", "fromSide": "right", "toSide": "left", "route": "straight" }
+  ],
+  "cards": [
+    { "dot": "rose", "title": "人最容易错的地方", "items": ["把表情当成情绪装饰，而不是 type 的视觉编码", "审计通过就想用 ✅，哪怕 type 写的是 fix"] },
+    { "dot": "emerald", "title": "交给 AI 后", "items": ["type 先定，emoji 由 type 查表唯一决定", "想换图标就得连 type 一起改"] }
+  ]
+}

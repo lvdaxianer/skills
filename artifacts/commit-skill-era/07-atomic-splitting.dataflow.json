@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "把混合工作区拆成原子提交",
+    "subtitle": "以 examples.md 的登录 + 订单导出场景为例：按变更意图分组，分别暂存和落盘",
+    "output": "07-atomic-splitting.html",
+    "viewBox": [820, 680]
+  },
+  "stages": [
+    { "label": "混合工作区" },
+    { "label": "按意图分组" },
+    { "label": "原子提交" }
+  ],
+  "nodes": [
+    { "id": "mixed", "type": "external", "label": "混合改动", "sublabel": "登录 + 订单导出", "stage": 0, "row": 2, "tag": "未拆分" },
+    { "id": "gauth", "type": "backend", "label": "认证变更组", "sublabel": "JWT 相关改动", "stage": 1, "row": 1, "tag": "auth" },
+    { "id": "gorder", "type": "backend", "label": "导出变更组", "sublabel": "Excel 导出改动", "stage": 1, "row": 3, "tag": "order" },
+    { "id": "cauth", "type": "database", "label": "Commit 1", "sublabel": "feat(auth)", "stage": 2, "row": 1, "tag": "✨" },
+    { "id": "corder", "type": "database", "label": "Commit 2", "sublabel": "feat(order)", "stage": 2, "row": 3, "tag": "✨" }
+  ],
+  "flows": [
+    { "from": "mixed", "to": "gauth", "label": "auth 改动", "classification": "按文件或 hunk", "variant": "emphasis" },
+    { "from": "mixed", "to": "gorder", "label": "order 改动", "classification": "按文件或 hunk", "variant": "emphasis" },
+    { "from": "gauth", "to": "cauth", "label": "独立暂存", "classification": "各自 Refs", "variant": "emphasis", "route": "straight" },
+    { "from": "gorder", "to": "corder", "label": "独立暂存", "classification": "各自 Refs", "variant": "emphasis", "route": "straight" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "AI 拆分的优势", "items": ["刚写完代码，改动意图还在上下文里", "对照 diff 按主题归组，再逐组提交"] },
+    { "dot": "orange", "title": "人的兜底动作", "items": ["先让 AI 列出分组方案再执行", "每组提交前核对暂存区范围"] }
+  ]
+}

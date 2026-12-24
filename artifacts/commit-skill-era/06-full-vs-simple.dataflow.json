@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Full Style 与 Simple Style 的两条路径",
+    "subtitle": "Full 是默认主路；Simple 只在用户给出显式口令时放行",
+    "output": "06-full-vs-simple.html",
+    "viewBox": [780, 680]
+  },
+  "stages": [
+    { "label": "触发条件" },
+    { "label": "消息骨架" },
+    { "label": "提交结果" }
+  ],
+  "nodes": [
+    { "id": "default", "type": "external", "label": "默认请求", "sublabel": "帮我提交 / /commit", "stage": 0, "row": 1 },
+    { "id": "explicit", "type": "security", "label": "显式口令", "sublabel": "--style=simple", "stage": 0, "row": 3, "tag": "例外" },
+    { "id": "fullpkg", "type": "backend", "label": "三段骨架", "sublabel": "Header / Body / Footer", "stage": 1, "row": 1, "tag": "Full" },
+    { "id": "simplepkg", "type": "cloud", "label": "单行标题", "sublabel": "仅 Header", "stage": 1, "row": 3, "tag": "Simple" },
+    { "id": "fullout", "type": "database", "label": "Full 提交", "sublabel": "含 body 与 Refs", "stage": 2, "row": 1 },
+    { "id": "simpleout", "type": "database", "label": "Simple 提交", "sublabel": "仅标题落盘", "stage": 2, "row": 3 }
+  ],
+  "flows": [
+    { "from": "default", "to": "fullpkg", "label": "默认路径", "classification": "无需额外参数", "variant": "emphasis", "route": "straight" },
+    { "from": "fullpkg", "to": "fullout", "label": "完整三段", "classification": "空行分隔", "variant": "emphasis", "route": "straight" },
+    { "from": "explicit", "to": "simplepkg", "label": "显式豁免", "classification": "用户明确要求", "variant": "security", "route": "straight" },
+    { "from": "simplepkg", "to": "simpleout", "label": "精简落盘", "classification": "不带 body/footer", "variant": "dashed", "route": "straight" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "默认永远写全", "items": ["普通一句话提交通常走 Full", "Body 写 what 与 why，Footer 留追溯"] },
+    { "dot": "amber", "title": "口令写在对话里", "items": ["--style=simple 是给 Agent 的约定口令", "不是独立二进制程序的参数解析器"] }
+  ]
+}

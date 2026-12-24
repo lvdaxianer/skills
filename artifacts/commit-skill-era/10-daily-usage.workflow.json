@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "日常使用的三条口令与一条底线",
+    "subtitle": "普通提交、精简单行、原子拆分可以按场景混用，落盘前核对范围这条不变",
+    "output": "10-daily-usage.html"
+  },
+  "lanes": [
+    { "id": "you", "label": "你：发出指令" },
+    { "id": "agent", "label": "Agent 执行" },
+    { "id": "git", "label": "Git：提交落盘" }
+  ],
+  "nodes": [
+    { "id": "ask", "lane": "you", "col": 0, "type": "external", "label": "选一种说法", "sublabel": "Full / 精简 / 拆分" },
+    { "id": "mode", "lane": "agent", "col": 1, "type": "backend", "label": "识别模式", "sublabel": "默认 Full" },
+    { "id": "draft", "lane": "agent", "col": 3, "type": "security", "label": "起草并自检", "sublabel": "按 9 条清单核对", "tag": "先审范围" },
+    { "id": "land", "lane": "git", "col": 5, "type": "database", "label": "生成提交", "sublabel": "返回 hash 与摘要" }
+  ],
+  "edges": [
+    { "from": "ask", "to": "mode", "label": "触发", "variant": "emphasis", "fromSide": "bottom", "toSide": "top", "route": "drop" },
+    { "from": "mode", "to": "draft", "variant": "default" },
+    { "from": "draft", "to": "land", "label": "通过后执行", "variant": "emphasis", "fromSide": "bottom", "toSide": "top", "route": "drop" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "普通提交", "items": ["说“帮我提交”或 /commit", "自动走英文 Full 三段"] },
+    { "dot": "emerald", "title": "精简单行", "items": ["明说 --style=simple", "只保留 emoji + type 标题"] },
+    { "dot": "amber", "title": "原子拆分", "items": ["说“按功能拆分，先列分组”", "确认分组后逐组提交"] }
+  ]
+}

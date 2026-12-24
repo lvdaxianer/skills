@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "把 Commit 交给 AI：职责重新分工",
+    "subtitle": "人给意图与确认边界，Agent 读 diff、套规范、过清单，Git 负责落盘",
+    "output": "01-commit-workflow.html"
+  },
+  "lanes": [
+    { "id": "human", "label": "人：意图与边界" },
+    { "id": "agent", "label": "Agent 处理" },
+    { "id": "git", "label": "Git：暂存与落盘" }
+  ],
+  "nodes": [
+    { "id": "h_ask", "lane": "human", "col": 0, "type": "external", "label": "提出提交需求", "sublabel": "帮我提交 / /commit" },
+    { "id": "h_review", "lane": "human", "col": 5, "type": "frontend", "label": "确认结果", "sublabel": "核对拆分与范围" },
+    { "id": "a_diff", "lane": "agent", "col": 1, "type": "backend", "label": "读取变更上下文", "sublabel": "status / diff / log" },
+    { "id": "a_rule", "lane": "agent", "col": 3, "type": "security", "label": "套规范并自检", "sublabel": "SKILL.md 红线清单", "tag": "Full 默认" },
+    { "id": "g_commit", "lane": "git", "col": 5, "type": "database", "label": "落盘提交", "sublabel": "HEREDOC git commit" }
+  ],
+  "edges": [
+    { "from": "h_ask", "to": "a_diff", "label": "触发", "variant": "emphasis", "fromSide": "bottom", "toSide": "top", "route": "drop" },
+    { "from": "a_diff", "to": "a_rule", "variant": "default" },
+    { "from": "a_rule", "to": "g_commit", "label": "合规消息", "variant": "emphasis", "fromSide": "bottom", "toSide": "top", "route": "drop" },
+    { "from": "g_commit", "to": "h_review", "label": "提交哈希", "variant": "dashed", "fromSide": "top", "toSide": "bottom", "route": "straight" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "人不再手搓格式", "items": ["不再背 11 种 type 和 emoji", "不再纠结换行与空行", "只说明意图与特殊例外"] },
+    { "dot": "emerald", "title": "AI 负责上下文", "items": ["从 diff 提炼 what 与 why", "把无关改动拆成原子提交", "按清单逐项核对后执行"] },
+    { "dot": "amber", "title": "边界要说清", "items": ["skill 是提示词约束，不是钩子", "暂存范围仍需人确认", "默认不替你擅自 push"] }
+  ]
+}
