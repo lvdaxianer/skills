@@ -15,6 +15,7 @@ Use this flow when the user asks to modify an existing article — never rerun t
 | "语气太生硬 / 太正式" | Rewrite diction, sentence length, transitions, and metaphors only; keep code and structure |
 | "来个狠点的标题" | Update H1 in place, offer 2-3 alternative styles; check whether the cover title needs updating too |
 | "太简单了" | Identify what is missing (depth? trade-offs? walkthrough?) and add focused sections — do not pad word count |
+| "太像说明书 / 改成讲故事" | Treat as a requested structural rewrite (not minimal diff): pick `detective` / `growth` / `showdown` per [planning.md](planning.md) and [writing.md](writing.md), design a named/concrete protagonist with a blind spot and a causal chain that passes the section swap test, keep the existing thesis, verified code, real evidence, and image URLs, label any fictional/composite persona and dialogue in the opening while keeping code and metrics real, confirm the seven-gate outline before rewriting prose, then re-run all seven gates on the prose |
 | "这个不要了" | Delete the specified block and repair surrounding transitions |
 | "图片都看不到" | Diagnose local-vs-remote URL first, fix via [cdn.md](cdn.md); never rewrite body text to "fix" images |
 | "格式不对 / 改用表格" | Apply tables/lists per [writing.md](writing.md) and fix broken Markdown nesting; run the checker |

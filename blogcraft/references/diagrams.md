@@ -28,7 +28,7 @@ Why the cap on flowcharts for simple skills: a reader learning a skill wants to 
   - Data movement / model transformations → Track A `dataflow`
   - "坏的长什么样 vs 好的长什么样" / "我说了什么 → 它产出了什么" / 终端或消息输出长什么样 → **Track B `example` card**
   - "翻车", "崩溃", "真香", reader self-recognition ("也许你就这样提交的") → **Track C `meme` illustration**
-- Put every figure in the **outline** before drafting: position + track/kind (`archify <mode>` / `example` / `meme`) + purpose (logic, concrete proof, or emotional beat).
+- Put every figure in the **outline** before drafting: position + track/kind (`archify <mode>` / `example` / `meme`) + purpose (logic, concrete proof, or emotional beat). In story mode, attach figures to story beats (翻车 meme at the failed attempt, `compare` card for failed vs. working behavior, diagram at the mechanism reveal) — never draw a flowchart that merely retells the plot's steps.
 
 ## Track A: Technical diagrams via archify
 

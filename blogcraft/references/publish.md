@@ -46,7 +46,7 @@ EOF
 
 ## Delivery checklist
 
-- [ ] Article Markdown (clear thesis + trade-offs, checker passes, CDN image URLs)
+- [ ] Article Markdown (clear thesis + trade-offs, all seven story gates re-verified on final prose including section swap test and visible character change, fictional/composite opening label present when needed, technical density intact, checker passes, CDN image URLs)
 - [ ] Platform summary (WeChat ≤120 chars) and platform link adaptation
 - [ ] Diagram PNGs + archify source JSONs (density rule satisfied)
 - [ ] Cover PNG + HTML source (WeChat scenario)
