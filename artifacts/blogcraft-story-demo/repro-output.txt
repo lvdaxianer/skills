@@ -1,0 +1,20 @@
+[1] message-only log
+failed: simulated-store-timeout
+
+[2] wrapper without cause (upstream sees wrapper stack only)
+top line: java.lang.RuntimeException: order create failed
+has Caused by: false
+
+[3] wrapper with cause (upstream stack includes original cause)
+top line: java.lang.RuntimeException: order create failed
+has Caused by: true
+cause line: Caused by: java.lang.IllegalStateException: simulated-store-timeout
+
+[4] ThreadLocal on reused pool worker without propagation/clear
+fresh worker initial mdc: null
+order-A leaked trace-A; order-B worker sees traceId=trace-A
+
+[5] submitter snapshot + worker restore/clear (decorator pattern)
+task A(order-A) -> mdc=trace-A
+task B(order-B) -> mdc=trace-B
+clean caller task sees clean worker -> mdc=null
